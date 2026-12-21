@@ -1,0 +1,528 @@
+/* LearnOnVolt: le scene in 3D vero.
+   Una scena arriva come elenco di solidi (rec3d.py); qui diventa un modello Three.js che si gira col dito.
+   Un solo canvas per tutta l'app: passa da una schermata all'altra. */
+(function () {
+'use strict';
+var T = window.THREE;
+var L3 = window.LOV3D = { ok: false, defs: {} };
+if (!T) return;
+T.Object3D.DefaultUp.set(0, 0, 1);                      // le scene hanno la z verso l'alto
+var SREF = 2.5, DEG = Math.PI / 180;
+var VIEW = new T.Vector3(1, 1, 0.9).normalize();        // il lato da cui le scene sono state disegnate
+var YAX = new T.Vector3(0, 1, 0);
+var HALO = '#FF7A1A', BEAD = '#FFF0B0';
+
+// ------------------------------------------------------------------ piccoli attrezzi
+function V(p) { return new T.Vector3(p[0], p[1], p[2]); }
+function Bucket() { this.pos = []; this.nor = []; }
+function pushGeom(b, g, m4) {
+  if (m4) g.applyMatrix4(m4);
+  var ng = g.index ? g.toNonIndexed() : g;
+  var p = ng.attributes.position.array, n = ng.attributes.normal.array, i;
+  for (i = 0; i < p.length; i++) { b.pos.push(p[i]); b.nor.push(n[i]); }
+  g.dispose(); if (ng !== g) ng.dispose();
+}
+var M4 = new T.Matrix4(), Q = new T.Quaternion(), D3 = new T.Vector3();
+function stick(b, a, c, r, seg) {                       // un tratto di tubo da a a c
+  var len = a.distanceTo(c);
+  if (len < 1e-3) return;
+  D3.subVectors(c, a).normalize();
+  Q.setFromUnitVectors(YAX, D3);
+  M4.makeRotationFromQuaternion(Q);
+  M4.setPosition((a.x + c.x) / 2, (a.y + c.y) / 2, (a.z + c.z) / 2);
+  pushGeom(b, new T.CylinderGeometry(r, r, len, seg, 1, true), M4);
+}
+function knob(b, p, r, seg) { M4.makeTranslation(p.x, p.y, p.z); pushGeom(b, new T.SphereGeometry(r, seg, Math.max(4, seg >> 1)), M4); }
+function tube(b, pts, r, seg) {
+  seg = seg || 8;
+  for (var i = 0; i < pts.length; i++) { knob(b, pts[i], r, seg); if (i) stick(b, pts[i - 1], pts[i], r, seg); }
+}
+function pathOf(pts) {                                   // lunghezze cumulate di una spezzata
+  var acc = [0], i;
+  for (i = 1; i < pts.length; i++) acc.push(acc[i - 1] + pts[i - 1].distanceTo(pts[i]));
+  return { pts: pts, acc: acc, len: acc[acc.length - 1] };
+}
+function pointAt(path, s, out) {
+  var acc = path.acc, i = 1;
+  while (i < acc.length - 1 && acc[i] < s) i++;
+  var a = path.pts[i - 1], c = path.pts[i], t = (s - acc[i - 1]) / Math.max(1e-6, acc[i] - acc[i - 1]);
+  return out.set(a.x + (c.x - a.x) * t, a.y + (c.y - a.y) * t, a.z + (c.z - a.z) * t);
+}
+var texCache = {};
+function radialTex(color, inner) {
+  var k = color + '|' + inner;
+  if (texCache[k]) return texCache[k];
+  var c = document.createElement('canvas'); c.width = c.height = 128;
+  var g = c.getContext('2d'), gr = g.createRadialGradient(64, 64, 0, 64, 64, 64), col = new T.Color(color);
+  var rgb = Math.round(col.r * 255) + ',' + Math.round(col.g * 255) + ',' + Math.round(col.b * 255);
+  gr.addColorStop(0, 'rgba(' + rgb + ',' + inner + ')'); gr.addColorStop(0.35, 'rgba(' + rgb + ',' + (inner * 0.45) + ')'); gr.addColorStop(1, 'rgba(' + rgb + ',0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+  var tx = new T.CanvasTexture(c); tx.userData.shared = true;
+  return (texCache[k] = tx);
+}
+function gridTex(kind, ink) {
+  var c = document.createElement('canvas'); c.width = c.height = 256;
+  var g = c.getContext('2d'), u = 256;
+  function line(x0, y0, x1, y1, w, a) { g.globalAlpha = a; g.lineWidth = w; g.beginPath(); g.moveTo(x0 * u, y0 * u); g.lineTo(x1 * u, y1 * u); g.stroke(); }
+  g.strokeStyle = g.fillStyle = ink;
+  if (kind === 'mat') {                                  // tessera da 40: righe ogni 8, marcate ogni 40
+    [0.1, 0.3, 0.7, 0.9].forEach(function (t) { line(t, 0, t, 1, 1.6, 0.2); line(0, t, 1, t, 1.6, 0.2); });
+    line(0.5, 0, 0.5, 1, 2.6, 0.42); line(0, 0.5, 1, 0.5, 2.6, 0.42);
+  } else if (kind === 'blue') {                          // tessera da 20
+    line(0.75, 0, 0.75, 1, 2.2, 0.2); line(0, 0.75, 1, 0.75, 2.2, 0.2);
+    line(0.25, 0, 0.25, 1, 3.2, 0.36); line(0, 0.25, 1, 0.25, 3.2, 0.36);
+  } else {                                               // tessera da 10: un puntino
+    g.globalAlpha = 0.5; g.beginPath(); g.arc(128, 128, 13, 0, 7); g.fill();
+  }
+  var t = new T.CanvasTexture(c);
+  t.wrapS = t.wrapT = T.RepeatWrapping;
+  return t;
+}
+function fadeTex(color) {                                // trasparente al centro, pieno ai bordi: il piano sfuma nello sfondo
+  var c = document.createElement('canvas'); c.width = c.height = 256;
+  var g = c.getContext('2d'), gr = g.createRadialGradient(128, 128, 0, 128, 128, 128), col = new T.Color(color);
+  var rgb = Math.round(col.r * 255) + ',' + Math.round(col.g * 255) + ',' + Math.round(col.b * 255);
+  gr.addColorStop(0, 'rgba(' + rgb + ',0)'); gr.addColorStop(0.3, 'rgba(' + rgb + ',0)'); gr.addColorStop(0.62, 'rgba(' + rgb + ',0.82)'); gr.addColorStop(0.8, 'rgba(' + rgb + ',1)'); gr.addColorStop(1, 'rgba(' + rgb + ',1)');
+  g.fillStyle = gr; g.fillRect(0, 0, 256, 256);
+  return new T.CanvasTexture(c);
+}
+function textMesh(op, lift) {
+  var px = 64, font = (op.weight || 600) + ' ' + px + "px 'Barlow Semi Condensed', Arial, sans-serif";
+  var c = document.createElement('canvas'), g = c.getContext('2d');
+  g.font = font;
+  var w = Math.ceil(g.measureText(op.txt).width) + 8, asc = Math.ceil(px * 0.86), desc = Math.ceil(px * 0.26);
+  c.width = w; c.height = asc + desc;
+  g = c.getContext('2d'); g.font = font; g.fillStyle = op.col; g.textBaseline = 'alphabetic'; g.fillText(op.txt, 4, asc);
+  var tex = new T.CanvasTexture(c); tex.anisotropy = 4;
+  var k = op.size / px, W = w * k, o = V(op.o), u = V(op.u).normalize(), v = V(op.v).normalize();
+  var x0 = op.anchor === 'middle' ? -W / 2 : op.anchor === 'end' ? -W : 0;
+  var n = new T.Vector3().crossVectors(u, v); if (n.dot(VIEW) < 0) n.negate();
+  o.addScaledVector(n, lift);
+  function pt(x, y) { return [o.x + u.x * x + v.x * y, o.y + u.y * x + v.y * y, o.z + u.z * x + v.z * y]; }
+  var a = pt(x0, desc * k), b = pt(x0 + W, desc * k), d = pt(x0 + W, -asc * k), e = pt(x0, -asc * k);
+  var geo = new T.BufferGeometry();
+  geo.setAttribute('position', new T.Float32BufferAttribute([].concat(a, b, d, a, d, e), 3));
+  geo.setAttribute('uv', new T.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1], 2));
+  return new T.Mesh(geo, new T.MeshBasicMaterial({ map: tex, transparent: true, opacity: op.op == null ? 1 : op.op, depthWrite: false, side: T.DoubleSide }));
+}
+
+// ------------------------------------------------------------------ dal JSON al modello
+function Model(def) {
+  var self = this;
+  this.def = def;
+  this.scene = new T.Scene();
+  this.holes = {}; this.dyn = {}; this.classes = {}; this.flows = []; this.pops = []; this.blinks = []; this.tagged = []; this.anchors = {};
+  this.vals = {}; this.focusTag = null; this.world = null; this.boxes = {}; this.boxesDet = {};
+  this.scene.add(new T.HemisphereLight(0xffffff, 0xb9c3d2, 0.74));
+  var sun = new T.DirectionalLight(0xffffff, 0.46); sun.position.set(0.55, 0.3, 0.85); this.scene.add(sun);
+  var seq = 0;
+  function lift() { seq++; return 0.03 + 0.012 * (seq % 48); }
+
+  function buildGroup(ops, parent, holeOwner) {
+    var buckets = {}, order = [];
+    function bucket(kind, color, opacity, op) {
+      var key = kind + '|' + color + '|' + (opacity == null ? 1 : opacity) + '|' + (op && op.tag || '') + '|' + (op && op.det ? 1 : 0);
+      if (!buckets[key]) { buckets[key] = { kind: kind, color: color, opacity: opacity == null ? 1 : opacity, tag: op && op.tag || null, det: !!(op && op.det), b: new Bucket(), lines: [] }; order.push(key); }
+      return buckets[key];
+    }
+    ops.forEach(function (op) {
+      if (op.t === 'g') { var g = new T.Group(); parent.add(g); register(g, op.hole, op.cls); if (op.dyn) self.dyn[op.dyn] = g; buildGroup(op.kids, g, g); return; }
+      if (op.hole) { var hg = new T.Group(); parent.add(hg); register(hg, op.hole, null); var one = {}; for (var k in op) if (k !== 'hole') one[k] = op[k]; one.unlit = 1; buildGroup([one], hg, hg); return; }
+      var i, B, pts, r;
+      switch (op.t) {
+        case 'floor': self.world = op; break;
+        case 'box':
+          M4.makeTranslation(op.p[0] + op.s[0] / 2, op.p[1] + op.s[1] / 2, op.p[2] + op.s[2] / 2);
+          pushGeom(bucket(op.unlit ? 'F' : 'L', op.c, op.op, op).b, new T.BoxGeometry(op.s[0], op.s[1], op.s[2]), M4); break;
+        case 'cyl':
+          var g2 = new T.CylinderGeometry(op.r, op.r, op.len, 22);
+          if (op.axis === 'z') g2.rotateX(Math.PI / 2); else if (op.axis === 'x') g2.rotateZ(-Math.PI / 2);
+          var e = op.axis === 'x' ? [op.len / 2, 0, 0] : op.axis === 'y' ? [0, op.len / 2, 0] : [0, 0, op.len / 2];
+          M4.makeTranslation(op.c[0] + e[0], op.c[1] + e[1], op.c[2] + e[2]);
+          pushGeom(bucket('L', op.col, op.op, op).b, g2, M4); break;
+        case 'sph':
+          M4.makeTranslation(op.c[0], op.c[1], op.c[2]);
+          pushGeom(bucket(op.unlit ? 'F' : 'L', op.col, op.op, op).b, new T.SphereGeometry(op.r * (op.unlit ? 1.02 : 1), 24, 16), M4); break;
+        case 'cable':
+          pts = op.pts.map(V); r = Math.max(0.55, op.w / 2);
+          if (op.col2) {                                 // giallo-verde: tratti alternati
+            var pth = pathOf(pts), step = 2.4, s = 0, n = 0, a = new T.Vector3(), c = new T.Vector3();
+            while (s < pth.len) { var s2 = Math.min(pth.len, s + step); pointAt(pth, s, a); pointAt(pth, s2, c); stick(bucket('L', n % 2 ? op.col2 : op.col, 1, op).b, a.clone(), c.clone(), r, 8); s = s2; n++; }
+            pts.forEach(function (p) { knob(bucket('L', op.col, 1, op).b, p, r, 8); });
+          } else tube(bucket('L', op.col, 1, op).b, pts, r, 8);
+          break;
+        case 'halo':
+          pts = op.pts.map(V); r = Math.max(0.55, op.w / 2);
+          tube(bucket('H', op.col, 0.4, op).b, pts, r * 1.55, 10);
+          tube(bucket('H', op.col, 0.13, op).b, pts, r * 2.7, 10);
+          break;
+        case 'flow': self.flows.push({ path: pathOf(op.pts.map(V)), parent: parent, tag: op.tag || null }); break;
+        case 'line':
+          pts = op.pts.map(V);
+          if (op.w >= 0.5 && !op.dash) {
+            if (op.w >= 4) tube(bucket('L', op.col, 0.3, op).b, pts, op.w / 2, 14);       // un tubo: si vede dentro
+            else tube(bucket('L', op.col, op.op, op).b, pts, op.w / 2, 8);
+          } else {
+            B = bucket('N', op.col, op.op, op);
+            if (op.dash) {
+              var pd = pathOf(pts), on = op.dash[0], off = op.dash[1] == null ? op.dash[0] : op.dash[1], t0 = 0, p0 = new T.Vector3(), p1 = new T.Vector3();
+              while (t0 < pd.len) { pointAt(pd, t0, p0); pointAt(pd, Math.min(pd.len, t0 + on), p1); B.lines.push(p0.x, p0.y, p0.z, p1.x, p1.y, p1.z); t0 += on + off; }
+            } else for (i = 1; i < pts.length; i++) B.lines.push(pts[i - 1].x, pts[i - 1].y, pts[i - 1].z, pts[i].x, pts[i].y, pts[i].z);
+          }
+          break;
+        case 'poly': case 'disc': case 'ring': case 'shadow':
+          if (op.t === 'disc' || op.t === 'ring') { pts = []; for (i = 0; i < 28; i++) pts.push(new T.Vector3(op.c[0] + op.r * Math.cos(i / 28 * 6.2832), op.c[1] + op.r * Math.sin(i / 28 * 6.2832), op.c[2])); }
+          else pts = op.pts.map(V);
+          var nrm = new T.Vector3(), ab = new T.Vector3(), ac = new T.Vector3();
+          for (i = 2; i < pts.length && nrm.lengthSq() < 1e-6; i++) nrm.crossVectors(ab.subVectors(pts[1], pts[0]), ac.subVectors(pts[i], pts[0]));
+          nrm.normalize(); if (nrm.dot(VIEW) < 0) nrm.negate();
+          var up = lift();
+          if (op.t === 'shadow') { up = 0.02; var cen = new T.Vector3(); pts.forEach(function (p) { cen.add(p); }); cen.multiplyScalar(1 / pts.length); pts = pts.map(function (p) { return p.clone().sub(cen).multiplyScalar(1.07).add(cen); }); }
+          pts.forEach(function (p) { p.addScaledVector(nrm, up); });
+          var fill = op.t === 'shadow' ? op.col : op.t === 'ring' ? null : op.fill;
+          if (fill) {
+            var ux = new T.Vector3().subVectors(pts[1], pts[0]).normalize(), vx = new T.Vector3().crossVectors(nrm, ux);
+            var flat = pts.map(function (p) { var d = new T.Vector3().subVectors(p, pts[0]); return new T.Vector2(d.dot(ux), d.dot(vx)); });
+            var tris = T.ShapeUtils.triangulateShape(flat, []);
+            B = bucket('F', fill, op.t === 'shadow' ? Math.min(0.5, op.op * 1.7) : (op.fo != null ? op.fo : op.op), op).b;
+            tris.forEach(function (tr) { tr.forEach(function (ix) { B.pos.push(pts[ix].x, pts[ix].y, pts[ix].z); B.nor.push(nrm.x, nrm.y, nrm.z); }); });
+          }
+          var stroke = op.t === 'ring' ? op.col : op.stroke;
+          if (stroke) {
+            B = bucket('N', stroke, op.op, op);
+            var loop = pts.concat([pts[0]]);
+            if (op.dash) { var pl = pathOf(loop), q0 = new T.Vector3(), q1 = new T.Vector3(), tt = 0; while (tt < pl.len) { pointAt(pl, tt, q0); pointAt(pl, Math.min(pl.len, tt + op.dash[0]), q1); B.lines.push(q0.x, q0.y, q0.z + 0.02, q1.x, q1.y, q1.z + 0.02); tt += op.dash[0] + (op.dash[1] || op.dash[0]); } }
+            else for (i = 1; i < loop.length; i++) B.lines.push(loop[i - 1].x, loop[i - 1].y, loop[i - 1].z, loop[i].x, loop[i].y, loop[i].z);
+          }
+          break;
+        case 'text': var tm = textMesh(op, lift()); tm.userData.tag = op.tag || null; tm.userData.det = !!op.det; parent.add(tm); self.tagged.push(tm); break;
+        case 'glow':
+          var sp = new T.Sprite(new T.SpriteMaterial({ map: radialTex(op.col, 0.6), transparent: true, depthWrite: false }));
+          sp.position.set(op.c[0], op.c[1], op.c[2]); sp.scale.set(op.r * 2.3, op.r * 2.3, 1); sp.userData.tag = op.tag || null; parent.add(sp); self.tagged.push(sp); break;
+        case 'pool':
+          var pm = new T.Mesh(new T.PlaneGeometry(op.r * 2, op.r * 2), new T.MeshBasicMaterial({ map: radialTex(op.col, 0.75), transparent: true, depthWrite: false }));
+          pm.position.set(op.c[0], op.c[1], op.c[2] + 0.08); pm.userData.tag = op.tag || null; parent.add(pm); self.tagged.push(pm); break;
+      }
+    });
+    order.forEach(function (key) {
+      var q = buckets[key], mesh, mat, geo;
+      if (q.b.pos.length) {
+        geo = new T.BufferGeometry();
+        geo.setAttribute('position', new T.Float32BufferAttribute(q.b.pos, 3));
+        geo.setAttribute('normal', new T.Float32BufferAttribute(q.b.nor, 3));
+        var tr = q.opacity < 1;
+        if (q.kind === 'L') mat = new T.MeshLambertMaterial({ color: q.color, transparent: tr, opacity: q.opacity, depthWrite: !tr });
+        else if (q.kind === 'H') mat = new T.MeshBasicMaterial({ color: q.color, transparent: true, opacity: q.opacity, depthWrite: false });
+        else mat = new T.MeshBasicMaterial({ color: q.color, transparent: tr, opacity: q.opacity, depthWrite: !tr, side: T.DoubleSide });
+        mesh = new T.Mesh(geo, mat);
+        if (q.kind === 'H') mesh.renderOrder = 3; else if (tr) mesh.renderOrder = 2;
+        mesh.userData.tag = q.tag; mesh.userData.det = q.det; mesh.userData.base = q.opacity;
+        parent.add(mesh); self.tagged.push(mesh);
+        if (q.tag && q.kind !== 'H') {
+          geo.computeBoundingBox();
+          var bx = (q.det ? self.boxesDet : self.boxes), bb = bx[q.tag] || (bx[q.tag] = new T.Box3());
+          bb.union(geo.boundingBox);
+        }
+      }
+      if (q.lines.length) {
+        geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(q.lines, 3));
+        mesh = new T.LineSegments(geo, new T.LineBasicMaterial({ color: q.color, transparent: q.opacity < 1, opacity: q.opacity }));
+        mesh.userData.tag = q.tag; mesh.userData.det = q.det; mesh.userData.base = q.opacity;
+        parent.add(mesh); self.tagged.push(mesh);
+      }
+    });
+  }
+  function register(g, hole, cls) {
+    if (hole) { (self.holes[hole] = self.holes[hole] || []).push(g); g.visible = false; }
+    if (cls) (self.classes[cls] = self.classes[cls] || []).push(g);
+  }
+  this.root = new T.Group(); this.scene.add(this.root);
+  buildGroup(def.ops, this.root, null);
+
+  // il piano di lavoro: la sua griglia e la sfumatura verso lo sfondo
+  if (this.world) {
+    var tile = { mat: 40, blue: 20, cad: 10 }[this.world.kind], size = 1800;
+    var gt = gridTex(this.world.kind, def.ink); gt.repeat.set(size / tile, size / tile);
+    var fl = new T.Mesh(new T.PlaneGeometry(size, size), new T.MeshBasicMaterial({ map: gt, transparent: true, depthWrite: false }));
+    fl.position.set(def.center[0], def.center[1], this.world.z); fl.renderOrder = -2; this.scene.add(fl);
+    var fd = new T.Mesh(new T.PlaneGeometry(size, size), new T.MeshBasicMaterial({ map: fadeTex(def.edge), transparent: true, depthWrite: false }));
+    fd.position.set(def.center[0], def.center[1], this.world.z + 0.01); fd.renderOrder = -1; this.scene.add(fd);
+    this.floor = fl;
+  }
+  // i trattini della corrente: perline che scorrono lungo il filo
+  var beadGeo = new T.SphereGeometry(1.12, 10, 8), beadMat = new T.MeshBasicMaterial({ color: BEAD });
+  this.beadGeo = null;
+  this.flows.forEach(function (f) {
+    f.n = Math.max(2, Math.floor(f.path.len / 5.2));
+    f.mesh = new T.InstancedMesh(beadGeo, beadMat, f.n);
+    f.mesh.frustumCulled = false; f.mesh.userData.tag = f.tag; f.parent.add(f.mesh); self.tagged.push(f.mesh);
+  });
+  for (var id in (def.anchors || {})) this.anchors[id] = V(def.anchors[id]);
+  this.tagged.forEach(function (o) { if (o.userData.det) o.visible = false; });
+}
+Model.prototype.set = function (vals) {
+  var name, i, v, list, now = performance.now();
+  for (name in this.holes) {
+    v = +vals[name] || 0; list = this.holes[name];
+    for (i = 0; i < list.length; i++) { list[i].visible = v > 0.001; fadeTo(list[i], v); }
+  }
+  for (name in this.classes) {
+    v = vals[name] || ''; list = this.classes[name];
+    if (v === 'pop' && this.vals[name] !== 'pop') for (i = 0; i < list.length; i++) this.pops.push({ g: list[i], t0: now });
+    if (v !== this.vals[name]) for (i = 0; i < list.length; i++) { list[i].userData.blink = v === 'blink'; if (v !== 'blink') list[i].userData.off = false; }
+    this.vals[name] = v;
+  }
+};
+function fadeTo(g, v) {                                  // un'opacità a metà vale solo per i pezzi che stanno da soli nel loro gruppo
+  if (v <= 0.001) return;
+  g.children.forEach(function (m) { if (m.material && m.userData.base != null && !m.isInstancedMesh) { var o = m.userData.base * Math.min(1, v); if (m.material.opacity !== o) { m.material.opacity = o; m.material.transparent = o < 1; } } else if (m.isSprite) m.material.opacity = Math.min(1, v); });
+}
+Model.prototype.tick = function (now, dt) {
+  var i, f, k, moving = false, p = new T.Vector3();
+  for (i = this.pops.length - 1; i >= 0; i--) {
+    var a = this.pops[i], t = (now - a.t0) / 650;
+    if (t >= 1) { a.g.position.z = 0; this.pops.splice(i, 1); }
+    else { var e = 1 - Math.pow(1 - t, 3); a.g.position.z = 30 * (1 - e) * (1 + 0.25 * Math.sin(t * 9) * (1 - t)); }
+    moving = true;
+  }
+  for (var name in this.classes) { var list = this.classes[name]; for (i = 0; i < list.length; i++) if (list[i].userData.blink) { list[i].userData.off = (now % 1000) > 500; moving = true; } }
+  for (i = 0; i < this.flows.length; i++) {
+    f = this.flows[i];
+    if (!shown(f.mesh)) continue;
+    var off = (now * 0.0105) % (f.path.len / f.n);
+    for (k = 0; k < f.n; k++) { pointAt(f.path, (k * f.path.len / f.n + off) % f.path.len, p); M4.makeTranslation(p.x, p.y, p.z); f.mesh.setMatrixAt(k, M4); }
+    f.mesh.instanceMatrix.needsUpdate = true; moving = true;
+  }
+  return moving;
+};
+Model.prototype.focus = function (tag) {
+  tag = tag || null;
+  if (tag === this.focusTag) return false;
+  this.focusTag = tag;
+  var hasDet = tag && this.boxesDet[tag], i, o, t;
+  for (i = 0; i < this.tagged.length; i++) {
+    o = this.tagged[i]; t = o.userData.tag;
+    o.visible = tag ? (t === tag && (hasDet ? o.userData.det : !o.userData.det)) : !o.userData.det;
+  }
+  return true;
+};
+Model.prototype.boxOf = function (tag) { var b = this.boxesDet[tag] || this.boxes[tag]; return b ? { lo: [b.min.x, b.min.y, b.min.z], hi: [b.max.x, b.max.y, b.max.z] } : null; };
+Model.prototype.walls = function (cam) {                 // un muro tra te e la stanza si fa quasi trasparente
+  var ws = this.def.walls, i, j, o, hide;
+  if (!ws || this.focusTag) return;
+  for (i = 0; i < ws.length; i++) {
+    hide = cam.getComponent(ws[i].axis) < ws[i].at;
+    for (j = 0; j < this.tagged.length; j++) { o = this.tagged[j]; if (o.userData.tag === ws[i].tag && o.material && o.userData.ghost !== hide) { o.userData.ghost = hide; o.material.transparent = hide; o.material.opacity = hide ? 0.1 : 1; o.material.depthWrite = !hide; o.material.needsUpdate = true; } }
+  }
+};
+function shown(o) { while (o) { if (!o.visible || o.userData.off) return false; o = o.parent; } return true; }
+
+// ------------------------------------------------------------------ canvas, camera, gesti
+var renderer = null, canvas = null, camera = null, rafId = 0, last = 0;
+var cur = null;                                          // { host, model, opts, cam... }
+function ensure() {
+  if (renderer) return true;
+  try {
+    canvas = document.createElement('canvas');
+    canvas.setAttribute('aria-hidden', 'true');
+    canvas.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%;display:block;touch-action:none;outline:none';
+    renderer = new T.WebGLRenderer({ canvas: canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
+    renderer.setClearColor(0x000000, 0);
+    camera = new T.PerspectiveCamera(30, 1, 8, 6000);
+    wire();
+    L3.ok = true;
+  } catch (e) { renderer = null; L3.ok = false; }
+  return L3.ok;
+}
+function modelOf(name) {
+  var d = L3.defs[name];
+  if (!d) return null;
+  if (!d.model) d.model = new Model(d);
+  return d.model;
+}
+function dirOf(az, pol, out) { return out.set(Math.sin(pol) * Math.cos(az), Math.sin(pol) * Math.sin(az), Math.cos(pol)); }
+function fitDist(lo, hi, az, pol, w, h, top, bottom) {   // la distanza a cui il solido lo..hi sta nella fascia libera dello schermo
+  var c = new T.Vector3((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2), d = dirOf(az, pol, new T.Vector3());
+  var right = new T.Vector3().crossVectors(new T.Vector3(0, 0, 1), d).normalize(), up = new T.Vector3().crossVectors(d, right).normalize();
+  var mx = 0, my = 0, i, p = new T.Vector3();
+  for (i = 0; i < 8; i++) { p.set(i & 1 ? hi[0] : lo[0], i & 2 ? hi[1] : lo[1], i & 4 ? hi[2] : lo[2]).sub(c); mx = Math.max(mx, Math.abs(p.dot(right))); my = Math.max(my, Math.abs(p.dot(up))); }
+  var band = Math.max(60, h - top - bottom), tan = Math.tan(camera.fov * DEG / 2);
+  var need = Math.max(my / (band / h), mx / (w / h) * 1.0);      // metà altezza del quadro che serve, in unità
+  return { c: c, dist: need / tan / 0.84 };
+}
+function place() {
+  if (!cur) return;
+  var c = cur, d = dirOf(c.az, c.pol, new T.Vector3());
+  camera.position.copy(c.tgt).addScaledVector(d, c.dist);
+  camera.up.set(0, 0, 1); camera.lookAt(c.tgt);
+  camera.aspect = c.w / c.h;
+  camera.setViewOffset(c.w, c.h, 0, -(c.top - c.bottom) / 2, c.w, c.h);
+  camera.updateMatrixWorld();
+}
+function resize() {
+  var c = cur, r = c.host.getBoundingClientRect(), pr = Math.min(2, window.devicePixelRatio || 1);
+  var w = Math.max(1, c.host.clientWidth), h = Math.max(1, c.host.clientHeight);
+  var bw = Math.max(1, Math.round(r.width * pr)), bh = Math.max(1, Math.round(r.height * pr));
+  if (canvas.width !== bw || canvas.height !== bh) renderer.setSize(bw, bh, false);
+  if (c.w !== w || c.h !== h) { c.w = w; c.h = h; refit(false); }
+}
+function refit(jump) {                                   // ricalcola la distanza giusta per quello che si guarda
+  var c = cur, m = c.model, f;
+  var fb = m.focusTag ? m.boxOf(m.focusTag) : null;
+  if (fb) f = fitDist(fb.lo, fb.hi, c.gaz, c.gpol, c.w, c.h, c.top, c.bottom + 8);
+  else f = fitDist(m.def.lo, m.def.hi, (m.def.az == null ? 45 : m.def.az) * DEG, (m.def.pol == null ? 54.74 : m.def.pol) * DEG, c.w, c.h, c.top, c.bottom);
+  c.fit = f.dist; c.gtgt = f.c; c.gdist = f.dist * (c.zoom || 1);
+  if (jump) { c.tgt.copy(c.gtgt); c.dist = c.gdist; c.az = c.gaz; c.pol = c.gpol; }
+}
+function frame(now) {
+  rafId = requestAnimationFrame(frame);
+  if (!cur || document.hidden) return;
+  var dt = Math.min(60, now - last) || 16; last = now;
+  var c = cur, k = 1 - Math.exp(-dt / 110);
+  resize();
+  if (c.opts.spin && !c.down && now - c.touched > 2500) c.gaz += dt * 0.00007;
+  var moving = Math.abs(c.gaz - c.az) + Math.abs(c.gpol - c.pol) > 1e-4 || Math.abs(c.gdist - c.dist) > 0.05 || c.gtgt.distanceToSquared(c.tgt) > 0.01;
+  c.az += (c.gaz - c.az) * k; c.pol += (c.gpol - c.pol) * k; c.dist += (c.gdist - c.dist) * k; c.tgt.lerp(c.gtgt, k);
+  var anim = c.model.tick(now, dt);
+  if (!(moving || anim || c.dirty)) return;
+  c.dirty = false;
+  place();
+  c.model.walls(camera.position);
+  renderer.render(c.model.scene, camera);
+  pins();
+}
+var PV = new T.Vector3();
+function pins() {
+  var c = cur; if (!c || !c.pins) return;
+  var els = c.pins.querySelectorAll('[data-at]'), i, el, a;
+  for (i = 0; i < els.length; i++) {
+    el = els[i]; a = c.model.anchors[el.getAttribute('data-at')];
+    if (!a) { el.style.display = 'none'; continue; }
+    PV.copy(a).project(camera);
+    if (PV.z > 1 || Math.abs(PV.x) > 1.15 || Math.abs(PV.y) > 1.15) { el.style.display = 'none'; continue; }
+    el.style.display = '';
+    el.style.transform = 'translate3d(' + ((PV.x * 0.5 + 0.5) * c.w).toFixed(1) + 'px,' + ((-PV.y * 0.5 + 0.5) * c.h).toFixed(1) + 'px,0)';
+  }
+}
+// gesti: un dito gira, due dita (o la rotella) avvicinano
+var ptr = {};
+function onDown(e) {
+  if (!cur) return;
+  ptr[e.pointerId] = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t: performance.now() };
+  cur.down = true; cur.touched = performance.now();
+  try { canvas.setPointerCapture(e.pointerId); } catch (x) {}
+}
+function onMove(e) {
+  var p = ptr[e.pointerId]; if (!p || !cur) return;
+  var ids = Object.keys(ptr), c = cur, sc = c.host.getBoundingClientRect().width / c.w || 1;
+  if (ids.length === 1) {
+    c.gaz -= (e.clientX - p.x) / sc * 0.0085; c.gpol = Math.max(c.polMin, Math.min(c.polMax, c.gpol - (e.clientY - p.y) / sc * 0.0065));
+  } else if (ids.length === 2) {
+    var o = ptr[ids[0] == e.pointerId ? ids[1] : ids[0]];
+    var d0 = Math.hypot(p.x - o.x, p.y - o.y), d1 = Math.hypot(e.clientX - o.x, e.clientY - o.y);
+    if (d0 > 8) zoomBy(d0 / d1);
+  }
+  p.x = e.clientX; p.y = e.clientY; c.touched = performance.now(); c.dirty = true;
+}
+function onUp(e) {
+  var p = ptr[e.pointerId]; delete ptr[e.pointerId];
+  if (!cur) return;
+  cur.down = Object.keys(ptr).length > 0;
+  if (p && e.type === 'pointerup' && Math.hypot(e.clientX - p.x0, e.clientY - p.y0) < 7 && performance.now() - p.t < 450) tap(e);
+}
+function zoomBy(f) { var c = cur; c.zoom = Math.max(0.3, Math.min(1.7, (c.zoom || 1) * f)); c.gdist = c.fit * c.zoom; c.dirty = true; c.touched = performance.now(); }
+function onWheel(e) { if (!cur) return; e.preventDefault(); zoomBy(Math.exp(e.deltaY * 0.0012)); }
+var RC = new T.Raycaster(), NDC = new T.Vector2();
+function tap(e) {
+  var c = cur, r = canvas.getBoundingClientRect();
+  if (!c.opts.onPick && !c.opts.onTap) return;
+  NDC.set((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+  RC.setFromCamera(NDC, camera);
+  var hits = RC.intersectObject(c.model.root, true), i, o, picked = null;
+  for (i = 0; i < hits.length; i++) {
+    o = hits[i].object;
+    if (o.isSprite || o.isLine || o.isLineSegments || o.isInstancedMesh || !shown(o) || o.userData.ghost || (o.material && o.material.opacity < 0.5)) continue;
+    if (!o.userData.tag) continue;
+    if (o.userData.tag.charAt(0) !== '~') picked = o.userData.tag;
+    break;                                               // un muro davanti ferma il tocco
+  }
+  if (picked && c.opts.onPick) c.opts.onPick(picked);
+  if (c.opts.onTap) {
+    var z = c.opts.planeZ || 0, d = RC.ray.direction, o3 = RC.ray.origin, t = Math.abs(d.z) > 1e-6 ? (z - o3.z) / d.z : -1;
+    c.opts.onTap(picked, t > 0 ? { x: o3.x + d.x * t, y: o3.y + d.y * t } : null, { o: [o3.x, o3.y, o3.z], d: [d.x, d.y, d.z] });
+  }
+}
+
+// ------------------------------------------------------------------ quello che usano le schermate
+// host: l'elemento che ospita il canvas; pins: il contenitore dei punti toccabili; opts: { top, bottom, spin, onPick }
+L3.mount = function (host, name, pinsEl, opts) {
+  if (!ensure()) return false;
+  var model = modelOf(name);
+  if (!model) return false;
+  opts = opts || {};
+  var same = cur && cur.model === model && cur.host === host;
+  var A0 = (model.def.az == null ? 45 : model.def.az) * DEG, P0 = (model.def.pol == null ? 54.74 : model.def.pol) * DEG;
+  if (!same) {
+    var keep = cur && cur.model === model ? cur : null;
+    cur = { host: host, model: model, opts: opts, w: 0, h: 0, top: opts.top || 0, bottom: opts.bottom || 0, zoom: 1, down: false, touched: 0, dirty: true,
+      az: keep ? keep.az : A0, pol: keep ? keep.pol : P0, gaz: keep ? keep.gaz : A0, gpol: keep ? keep.gpol : P0,
+      dist: 400, gdist: 400, tgt: new T.Vector3(), gtgt: new T.Vector3(), polMin: 12 * DEG, polMax: 86 * DEG, fit: 400 };
+    if (canvas.parentNode !== host) host.appendChild(canvas);
+    cur.w = Math.max(1, host.clientWidth); cur.h = Math.max(1, host.clientHeight);
+    refit(true);
+  } else { cur.opts = opts; cur.top = opts.top || 0; cur.bottom = opts.bottom || 0; }
+  cur.pins = pinsEl || null; cur.dirty = true;
+  if (!rafId) { last = performance.now(); rafId = requestAnimationFrame(frame); }
+  return true;
+};
+function scrap(model) {
+  model.scene.traverse(function (o) {
+    if (o.geometry && o.geometry !== model.beadGeo) o.geometry.dispose();
+    var m = o.material;
+    if (m) { if (m.map && !m.map.userData.shared) m.map.dispose(); m.dispose(); }
+  });
+}
+L3.show = function (host, def, pinsEl, opts) {
+  if (!ensure()) return false;
+  var old = cur && cur.host === host && cur.model.def.live ? cur : null;
+  def.live = true;
+  var model = new Model(def);
+  if (old) {
+    var was = old.model.def, grew = was.hi[2] !== def.hi[2] || was.lo[2] !== def.lo[2] || was.hi[0] !== def.hi[0] || was.hi[1] !== def.hi[1];
+    scrap(old.model); old.model = model; old.opts = opts || {}; old.pins = pinsEl || null; old.dirty = true;
+    if (grew) { refit(false); old.gpol = Math.max(old.polMin, Math.min(old.polMax, (def.pol == null ? 54.74 : def.pol) * DEG)); }   // il banco è diventato più alto o più basso: la camera si riadatta piano
+    return true;
+  }
+  if (L3.defs.__live && L3.defs.__live.model && !(cur && cur.model === L3.defs.__live.model)) scrap(L3.defs.__live.model);
+  L3.defs.__live = def; def.model = model;
+  return L3.mount(host, '__live', pinsEl, opts);
+};
+L3.set = function (vals) { if (cur) { cur.model.set(vals); cur.dirty = true; } };
+L3.focus = function (tag) {
+  if (!cur || !cur.model.focus(tag)) return;
+  var c = cur;
+  c.zoom = 1;
+  if (tag) { c.polMin = 4 * DEG; c.polMax = 176 * DEG; } else { c.polMin = 12 * DEG; c.polMax = 86 * DEG; c.gpol = Math.max(c.polMin, Math.min(c.polMax, c.gpol)); }
+  refit(false); c.dirty = true;
+};
+L3.move = function (name, x, y, z) { var g = cur && cur.model.dyn[name]; if (g && (g.position.x !== x || g.position.y !== y || g.position.z !== z)) { g.position.set(x, y, z); cur.dirty = true; } };   // sposta un gruppo che si muove da solo (il magnete che cade)
+L3.sync = function () { if (cur) { place(); pins(); cur.dirty = true; } };
+L3.reset = function () { if (cur) { var d = cur.model.def, a0 = (d.az == null ? 45 : d.az) * DEG; cur.gaz = a0 + Math.round((cur.az - a0) / (2 * Math.PI)) * 2 * Math.PI; cur.gpol = (d.pol == null ? 54.74 : d.pol) * DEG; cur.zoom = 1; refit(false); cur.dirty = true; } };
+L3.unmount = function (host) {
+  if (cur && (!host || cur.host === host)) { cur = null; if (canvas && canvas.parentNode) canvas.parentNode.removeChild(canvas); }
+};
+L3.project = function (x, y, z) {                        // dove cade sullo schermo un punto della scena (per le prove)
+  if (!cur) return null;
+  place(); PV.set(x, y, z).project(camera);
+  var r = canvas.getBoundingClientRect();
+  return { x: r.left + (PV.x * 0.5 + 0.5) * r.width, y: r.top + (-PV.y * 0.5 + 0.5) * r.height };
+};
+L3.debug = function () { return cur ? { az: cur.az, pol: cur.pol, dist: cur.dist, w: cur.w, h: cur.h, fit: cur.fit, calls: renderer.info.render.calls, tris: renderer.info.render.triangles } : null; };
+L3.view = function (az, pol, zoom) { if (cur) { if (az != null) cur.gaz = cur.az = az * DEG; if (pol != null) cur.gpol = cur.pol = pol * DEG; if (zoom) { cur.zoom = zoom; cur.gdist = cur.dist = cur.fit * zoom; } cur.dirty = true; } };
+function wire() {
+  canvas.addEventListener('pointerdown', onDown); canvas.addEventListener('pointermove', onMove);
+  canvas.addEventListener('pointerup', onUp); canvas.addEventListener('pointercancel', onUp);
+  canvas.addEventListener('wheel', onWheel, { passive: false });
+  canvas.addEventListener('dblclick', function () { L3.reset(); });
+}
+})();

@@ -40,6 +40,8 @@ def freeze(svg, vals):
 
 
 def earth(sc, pts, sw=2.8):
+    if hasattr(sc, 'striped'):
+        return sc.striped(pts, YG_Y, YG_G, sw)
     sc.line(pts, shade(YG_G, 0.6), sw + 1.6)
     sc.line(pts, YG_Y, sw)
     sc.line(pts, YG_G, sw, dash='3.5 3.5', cap='butt', track=False)
@@ -143,9 +145,12 @@ def casa(sc, mode='lab'):
         for i in range(1, 3):
             sc.line([(i * 24, 0, 0), (i * 24, Ly, 0)], '#D6DCE4', 0.8, track=False)
             sc.line([(0, i * 24, 0), (Lx, i * 24, 0)], '#D6DCE4', 0.8, track=False)
-    A(f'<polygon points="{fmt(sc.circle_pts((xN, yLamp, 0), 24, "z"))}" fill="{sc.rad("#FFD45C", 0.75, 0.0, 0.3)}" opacity="{H("on")}"></polygon>')
+    sc.pool((xN, yLamp, 0), 24, '#FFD45C', 'on')
+    sc.tag('~wx')
     sc.box(-t, -t, 0, t, Ly + t, Hh, '#DDE2E9', top='#FFFFFF', front='#BCC5D0', side='#E2E6EC')
+    sc.tag('~wy')
     sc.box(-t, -t, 0, Lx + t, t, Hh, '#DDE2E9', top='#FFFFFF', front='#F5F7FA', side='#BCC5D0')
+    sc.tag()
     sc.line([(0, 0, 0), (0, 0, Hh)], '#C9D0DA', 1, track=False)
 
     # 1 · linea dalla rete e contatore ------------------------------------
@@ -153,12 +158,15 @@ def casa(sc, mode='lab'):
     sc.halo([(0, Ly + 10, 38), (0, 71, 38)])
     sc.cable([(0, Ly + 10, 38), (0, 71, 38)], BROWN, W)
     sc.cable([(0, Ly + 10, 34.5), (0, 71, 34.5)], BLUE, W)
+    sc.tag('contatore')
     sc.box(0, 59, 26, 3, 12, 18, '#D5D9DE', top='#F2F4F6', front='#B4BAC2', side='#D9DDE3', stroke=FIX, sw=0.5)
     sc.poly([(3, 61.5, 37), (3, 68.5, 37), (3, 68.5, 41.5), (3, 61.5, 41.5)], '#1F2A38')
     sc.poly([(3, 62.5, 30), (3, 64.5, 30), (3, 64.5, 32), (3, 62.5, 32)], '#E0453A')
     if not mini:
         sc.text_plane((3.1, 67.9, 40.6), (0, -1, 0), (0, 0, -1), '0428', 3.3, '#9BE8B0', 700, extra=' aria-hidden="true"')
+        sc.tag()
         sc.text_plane((0.2, 71, 46.2), (0, -1, 0), (0, 0, -1), 'rete', 5.4, '#6B7786', 600)
+    sc.tag()
     sc.close()
 
     # 2 · quadro -------------------------------------------------------
@@ -166,16 +174,19 @@ def casa(sc, mode='lab'):
     sc.halo([(0, 59, 38), (0, 56, 38)])
     sc.cable([(0, 59, 38), (0, 56, 38)], BROWN, W)
     sc.cable([(0, 59, 34.5), (0, 56, 34.5)], BLUE, W)
+    sc.tag('quadro')
     sc.box(0, 40, 26, 3.5, 16, 18, '#F3F4F6', top='#FFFFFF', front='#C5CBD3', side='#FBFCFD', stroke=FIX, sw=0.5)
     sc.poly([(3.5, 42, 31), (3.5, 54, 31), (3.5, 54, 40), (3.5, 42, 40)], '#2B3644')
     for i in range(4):
         y0 = 43 + i * 2.75
         sc.poly([(3.5, y0, 33), (3.5, y0 + 2, 33), (3.5, y0 + 2, 38), (3.5, y0, 38)], '#E9EDF1')
         sc.poly([(3.5, y0 + 0.4, 35.6), (3.5, y0 + 1.6, 35.6), (3.5, y0 + 1.6, 37.4), (3.5, y0 + 0.4, 37.4)], '#39424F')
+    sc.tag()
     sc.close()
 
     # 3 · il primo cavo: tubo con fase, neutro e terra fino alle scatole ---------
     grp(sc, 3, dev)
+    sc.tag('cavi')
     sc.line([(0, 46, 44), (0, 46, zL), (0, 0, zL), (38, 0, zL)], '#C6CDD7', 6.5 * sc.s, track=False)
     sc.halo([(0, 46, 44), (0, 46, zL), (0, 34, zL)])
     if not dev:
@@ -200,6 +211,7 @@ def casa(sc, mode='lab'):
         earth(sc, [(0, 22, zPE), (0, 0, zPE), (38, 0, zPE)], W)
         sc.cable([(0, 22, zL), (0, 0, zL), (38, 0, zL)], BROWN, W)
         sc.cable([(0, 22, zN), (0, 0, zN), (38, 0, zN)], BLUE, W)
+    sc.tag()
     sc.close()
 
     # 5 · l'interruttore (laboratorio): scende la fase, risale il ritorno ----------
@@ -216,8 +228,10 @@ def casa(sc, mode='lab'):
 
     # scatole di derivazione ---------------------------------------------
     grp(sc, 3, dev)
+    sc.tag('cavi')
     sc.box(0, 22, 41, 2, 12, 15, '#E9ECF0', top='#FFFFFF', front='#C5CBD3', side='#F1F3F6', stroke=FIX, sw=0.5)
     sc.box(38, 0, 41, 12, 2, 15, '#E9ECF0', top='#FFFFFF', front='#FBFCFD', side='#C5CBD3', stroke=FIX, sw=0.5)
+    sc.tag()
     sc.close()
 
     # interruttori a parete ------------------------------------------------
@@ -236,17 +250,22 @@ def casa(sc, mode='lab'):
         sc.close()
 
     if dev:
+        sc.tag('A')
         sc.box(0, 21, 17, 1.2, 14, 14, '#FFFFFF', top='#FFFFFF', front='#C9CED6', side='#FFFFFF', stroke=FIX, sw=0.5)
         rocker_left('a1', True)
         rocker_left('a2', False)
+        sc.tag('B')
         sc.box(37, 0, 17, 14, 1.2, 14, '#FFFFFF', top='#FFFFFF', front='#FFFFFF', side='#C9CED6', stroke=FIX, sw=0.5)
         rocker_right('b1', True)
         rocker_right('b2', False)
+        sc.tag()
     else:
         grp(sc, 5)
+        sc.tag('interruttore')
         sc.box(37, 0, 17, 14, 1.2, 14, '#FFFFFF', top='#FFFFFF', front='#FFFFFF', side='#C9CED6', stroke=FIX, sw=0.5)
         rocker_right('on', True)
         rocker_right('off', False)
+        sc.tag()
         sc.close()
 
     # 4 · la lampada: i fili salgono al soffitto ----------------------------
@@ -256,11 +275,17 @@ def casa(sc, mode='lab'):
     earth(sc, [(xPE, 0, 56), (xPE, 0, Hh), (xPE, yLamp, Hh), (xN - 1.5, yLamp, Hh - 1)], W)
     sc.cable([(xN, 0, 56), (xN, 0, Hh), (xN, yLamp, Hh)], BLUE, W)
     sc.cable([(xR, 0, 56), (xR, 0, Hh), (xR, yLamp, Hh), (xN + 1.5, yLamp, Hh - 1)], DARK if dev else BROWN, W)
+    sc.tag('lampada')
     sc.cyl((xN, yLamp, Hh - 2), 3.6, 2, 'z', '#F3F4F6')
     sc.line([(xN, yLamp, Hh - 2), (xN, yLamp, 46)], '#2B3440', 1.8)
     sc.cyl((xN, yLamp, 43), 2.5, 3, 'z', '#C9A227')
     bulb(sc, (xN, yLamp, 38), 5.6, 'on', 15 * sc.s)
+    sc.tag()
     sc.close()
+
+    if getattr(sc, 'rec', False) and not dev:
+        contatore_dentro(sc, W)
+        quadro_dentro(sc, W)
 
     if mini:
         return
@@ -284,6 +309,106 @@ def casa(sc, mode='lab'):
         sc.text_plane((0.2, 28, 13.5), (0, -1, 0), (0, 0, -1), 'A', 8.5, '#3B4554', 700, 'middle')
         sc.text_plane((44, 0.2, 13.5), (1, 0, 0), (0, 0, -1), 'B', 8.5, '#3B4554', 700, 'middle')
         sc.text_plane((5, 0.2, 36.4), (1, 0, 0), (0, 0, -1), 'navette', 5.4, '#6B7786', 600)
+
+
+# ---------------------------------------------------------------------------
+# I pezzi da esplorare: modelli più ricchi, solo per il 3D vero. Compaiono quando il pezzo resta da solo;
+# {{xc}} è quello che si vede a pezzo chiuso, {{xo}} quello che compare aprendolo.
+# ---------------------------------------------------------------------------
+def _scritta(sc, x, y, z, txt, size=1.5, col='#39424F', anchor='middle', weight=600):
+    """Una scritta sul frontale, leggibile da dentro la stanza."""
+    sc.text_plane((x, y, z), (0, -1, 0), (0, 0, -1), txt, size, col, weight, anchor)
+
+
+def contatore_dentro(sc, W):
+    sc.tag('contatore', detail=True)
+    sc.box(0, 59, 26, 1.0, 12, 18, '#C9CED6')                                  # piastra di fondo
+    for z, col in ((38, BROWN), (34.5, BLUE)):                                 # arrivo dalla rete e partenza verso il quadro
+        sc.cable([(1.6, 74.5, z), (1.6, 70.2, z)], col, W)
+        sc.cable([(1.6, 59.8, z), (1.6, 55.5, z)], col, W)
+    # chiuso: il frontale col display, il coprimorsetti sigillato
+    sc.open('xc')
+    sc.box(1.0, 59.3, 31.2, 2.7, 11.4, 12.5, '#F2F4F6')
+    sc.poly([(3.7, 61.2, 37), (3.7, 68.8, 37), (3.7, 68.8, 41.8), (3.7, 61.2, 41.8)], '#1F2A38')
+    _scritta(sc, 3.72, 68.2, 40.6, '00428', 3.0, '#9BE8B0', 'start', 700)
+    _scritta(sc, 3.72, 62.9, 40.6, 'kWh', 1.2, '#9BE8B0', 'start')
+    sc.poly([(3.7, 62.2, 33.4), (3.7, 63.6, 33.4), (3.7, 63.6, 34.8), (3.7, 62.2, 34.8)], '#E0453A')
+    _scritta(sc, 3.72, 64.2, 34.5, 'impulsi', 1.0, '#6B7786', 'end')
+    sc.cyl((3.7, 67.2, 34.1), 0.9, 0.35, 'x', '#D5D9DE')                         # tasto
+    sc.box(1.0, 59.3, 26.3, 2.3, 11.4, 4.9, '#DADFE5')                           # coprimorsetti
+    sc.cyl((3.3, 65, 28.6), 0.7, 0.3, 'x', YG_Y)                                 # sigillo
+    _scritta(sc, 3.32, 65, 27.3, 'sigillo del distributore', 0.85, '#6B7786')
+    sc.close()
+    # aperto: morsetti, shunt di misura, relè di distacco, scheda con chip e display
+    sc.open('xo')
+    for y in (69.4, 60.6):
+        for z in (38, 34.5):
+            sc.box(1.0, y - 1.0, z - 1.0, 1.8, 2.0, 2.0, BRASS)
+            sc.cyl((2.8, y, z), 0.55, 0.25, 'x', '#6B7585')
+    sc.box(1.3, 65.6, 37.5, 0.8, 2.9, 1.0, '#C9793A')                            # shunt: una barretta di resistenza nota
+    sc.box(1.2, 61.6, 36.4, 2.0, 4.0, 3.2, '#2F6FD6')                            # relè di distacco
+    sc.cable([(1.6, 68.4, 34.5), (1.6, 61.6, 34.5)], BLUE, W * 0.7)             # il neutro passa dritto
+    sc.box(1.0, 60.2, 40, 0.5, 9.6, 3.6, '#15734C')                              # scheda di misura
+    sc.box(1.5, 61, 40.6, 0.6, 2.4, 2.4, '#20262E')                              # chip
+    sc.box(1.5, 64, 40.4, 0.7, 5.4, 2.8, '#1F2A38')                              # display
+    _scritta(sc, 2.22, 69.1, 42.6, '00428', 2.0, '#9BE8B0', 'start', 700)
+    sc.line([(1.5, 66.6, 38.5), (1.5, 66.6, 40)], '#E6C619', 1.2)                # i due fili che leggono la caduta sullo shunt
+    sc.line([(1.5, 67.6, 38.5), (1.5, 67.6, 40)], '#E6C619', 1.2)
+    _scritta(sc, 2.12, 67, 36.6, 'shunt', 1.0, '#39424F')
+    _scritta(sc, 3.22, 63.6, 37.6, 'relè', 1.1, '#FFFFFF')
+    _scritta(sc, 2.82, 69.4, 32.4, 'L  N', 1.0, '#39424F')
+    _scritta(sc, 1.02, 65, 29.6, 'dalla rete', 1.0, '#6B7786', 'start')
+    _scritta(sc, 1.02, 65, 28.2, 'al quadro', 1.0, '#6B7786', 'end')
+    sc.close()
+    sc.tag()
+
+
+def quadro_dentro(sc, W):
+    sc.tag('quadro', detail=True)
+    sc.box(0, 40, 26, 1.0, 16, 18, '#E3E7EC')                                    # fondo
+    for y0, y1, z0, z1 in ((40, 56, 26, 26.8), (40, 56, 43.2, 44), (40, 40.8, 26, 44), (55.2, 56, 26, 44)):
+        sc.box(1.0, y0, z0, 3.2, y1 - y0, z1 - z0, '#F3F4F6')                    # cornice
+    sc.box(1.0, 41.4, 34.2, 0.5, 13.2, 1.6, STEEL)                               # guida DIN
+    mods = [(50.0, 4.4, 'Id', '30 mA'), (46.9, 2.4, 'C10', 'luci'), (43.8, 2.4, 'C16', 'prese')]
+    for y0, w, a, b in mods:
+        sc.box(1.5, y0, 30.5, 2.3, w, 9, '#F4F6F8')
+        sc.poly([(3.82, y0 + 0.3, 33.6), (3.82, y0 + w - 0.3, 33.6), (3.82, y0 + w - 0.3, 37.4), (3.82, y0 + 0.3, 37.4)], '#DDE2E9')
+        sc.box(3.8, y0 + w / 2 - 0.55, 35.4, 1.0, 1.1, 1.7, '#2B3440')            # leva su: inserito
+        _scritta(sc, 3.84, y0 + w / 2, 32.9, a, 0.95, '#39424F')
+        _scritta(sc, 3.84, y0 + w / 2, 31.7, b, 0.8, '#6B7786')
+    sc.box(3.8, 51.0, 34.2, 0.35, 0.9, 0.9, YG_Y)                                 # tasto di prova del differenziale
+    _scritta(sc, 3.84, 51.45, 33.75, 'T', 0.6, '#39424F')
+    sc.box(1.0, 42, 27.3, 1.1, 7.5, 0.9, BRASS)                                   # barra di terra
+    for y in (43, 44.8, 46.6, 48.4):
+        sc.cyl((2.1, y, 27.75), 0.32, 0.2, 'x', '#6B7585')
+    # il cablaggio: dal contatore al differenziale, da lì ai due magnetotermici, e su verso il tubo
+    for z, col, yt in ((38, BROWN, 53.4), (34.5, BLUE, 51.0)):
+        sc.cable([(1.6, 58.4, z), (1.6, 55.0, z)], col, W)
+    sc.cable([(1.6, 55.0, 38), (1.6, 54.7, 40.6), (1.6, 53.4, 40.6), (1.6, 53.4, 39.5)], BROWN, W * 0.7)
+    sc.cable([(1.6, 55.0, 34.5), (1.2, 54.9, 41.6), (1.6, 51.0, 41.6), (1.6, 51.0, 39.5)], BLUE, W * 0.7)
+    sc.box(1.6, 44.6, 29.3, 0.5, 9.4, 0.7, '#C9793A')                             # pettine: porta la fase ai magnetotermici
+    for y in (53.4, 48.1, 45.0):
+        sc.box(1.7, y - 0.25, 29.6, 0.3, 0.5, 1.0, '#C9793A')
+    sc.cable([(1.6, 51.0, 30.5), (1.6, 51.0, 28.6), (1.2, 49.8, 28.6), (1.2, 49.8, 41.6), (1.2, 49, 42.4), (1.2, 49, 46.5)], BLUE, W * 0.7)
+    sc.cable([(1.6, 48.1, 39.5), (1.6, 48.1, 41.2), (1.6, 46, 42.2), (1.6, 46, 46.5)], BROWN, W * 0.7)
+    sc.cable([(1.6, 45.0, 39.5), (1.6, 45.0, 42.0)], BROWN, W * 0.7)
+    earth(sc, [(1.6, 43, 27.75), (1.2, 42.4, 29), (1.2, 42.4, 42), (1.2, 43, 43), (1.2, 43, 46.5)], W * 0.7)
+    _scritta(sc, 1.02, 44.3, 42.9, 'alle prese', 0.8, '#6B7786', 'start')
+    _scritta(sc, 1.62, 54.6, 30.0, 'pettine', 0.8, '#39424F', 'start')
+    _scritta(sc, 2.12, 49.3, 26.95, 'terra', 0.8, '#39424F', 'start')
+    # chiuso: la calotta che copre i fili e lo sportello fumé
+    sc.open('xc')
+    sc.poly([(4.25, 40.6, 26.6), (4.25, 55.4, 26.6), (4.25, 55.4, 30.4), (4.25, 40.6, 30.4)], '#F7F8FA')
+    sc.poly([(4.25, 40.6, 39.6), (4.25, 55.4, 39.6), (4.25, 55.4, 43.4), (4.25, 40.6, 43.4)], '#F7F8FA')
+    sc.poly([(4.25, 40.6, 30.4), (4.25, 43.6, 30.4), (4.25, 43.6, 39.6), (4.25, 40.6, 39.6)], '#F7F8FA')
+    sc.poly([(4.25, 54.6, 30.4), (4.25, 55.4, 30.4), (4.25, 55.4, 39.6), (4.25, 54.6, 39.6)], '#F7F8FA')
+    sc.poly([(5.2, 40.3, 26.3), (5.2, 55.7, 26.3), (5.2, 55.7, 43.7), (5.2, 40.3, 43.7)], '#2B3644', '#8A929C', 0.8, ' fill-opacity="0.32"')
+    sc.close()
+    # aperto: lo sportello girato di lato
+    sc.open('xo')
+    sc.poly([(4.2, 40.3, 26.3), (15.5, 35.2, 26.3), (15.5, 35.2, 43.7), (4.2, 40.3, 43.7)], '#2B3644', '#8A929C', 0.8, ' fill-opacity="0.32"')
+    sc.close()
+    sc.tag()
 
 
 # ---------------------------------------------------------------------------
@@ -391,17 +516,23 @@ def banco(sc):
 
     # 1 · la pila
     grp(sc, 1)
+    sc.tag('pila')
     battery9v(sc, 6, 26)
+    sc.tag()
     sc.close()
 
     # 4 · resistenza e LED, dietro la lampadina
     grp(sc, 4)
     sc.halo(red2, w=2.6)
     sc.cable(red2, RED, 2.6)
+    sc.tag('resled')
     sc.line(mid2, '#9AA3AF', 1.8)
     resistor(sc, 71, 16, 4, variants=True)
+    sc.tag()
     sc.cable(blk2, '#2B3440', 2.6)
+    sc.tag('resled')
     led(sc, 91, 16, 4, 'led')
+    sc.tag()
     sc.close()
 
     # 2 · il filo e la lampadina
@@ -409,19 +540,25 @@ def banco(sc):
     sc.halo(red1)
     sc.cable(red1, RED, 2.8)
     sc.cable(blk1, '#2B3440', 2.8)
+    sc.tag('lampadina')
     holder(sc, 'on', 70, 36)
+    sc.tag()
     sc.close()
 
     # 3 · l'interruttore
     grp(sc, 3)
+    sc.tag('interruttore')
     knife(sc, 'k1', 'k0', 56, 55.5)
+    sc.tag()
     sc.close()
 
     # 5 · il multimetro
     grp(sc, 5)
+    sc.tag('multimetro')
     meter(sc, 8, 52)
     sc.cable([(27, 54, 5), (34, 50, 9), (43, 38, 11.5), (46, 31.5, 10.2)], RED, 1.9)
     sc.cable([(23, 54, 5), (36, 52, 8), (45, 46, 11), (46.3, 41.6, 11)], '#2B3440', 1.9)
+    sc.tag()
     sc.close()
 
     if mini:
@@ -490,6 +627,7 @@ def scheda(sc):
     # 1 · il laminato ramato
     grp(sc, 1)
     sc.shadow([(0, 0, 0), (100, 0, 0), (100, 70, 0), (0, 70, 0)], dz=0, grow=2.6, op=0.2, col='#05030B')
+    sc.tag('scheda')
     sc.box(0, 0, 0, 100, 70, Z, '#B79C5E', top='#C7AE72', front='#A88F54', side='#8F7945')
     sc.close()
     sc.open('c1', f' class="{H("cl1")}"')
@@ -510,19 +648,23 @@ def scheda(sc):
     if not mini:
         for sgm in ([(54, 20), (74, 20), (74, 40), (54, 40), (54, 20)], [(0.5, 29), (10.5, 29), (10.5, 47), (0.5, 47), (0.5, 29)]):
             sc.line([(x, y, Z) for x, y in sgm], '#F2F5F3', 0.9, track=False)
-        A(f'<polygon points="{fmt(sc.circle_pts((38, 16, Z), 5.2, "z", 28))}" fill="none" stroke="#F2F5F3" stroke-width="0.9"></polygon>')
+        sc.ring((38, 16, Z), 5.2, '#F2F5F3', 0.9)
         for txt, x, y in [('J1', 2, 27.5), ('R1', 19, 30.4), ('D1', 33, 30), ('U1', 14, 12), ('C1', 43, 12), ('U2', 76, 44), ('H1', 86, 8)]:
             sc.text_plane((x, y, Z), (1, 0, 0), (0, 1, 0), txt, 3.6, '#F2F5F3', 600, extra=' aria-hidden="true"')
     sc.close()
 
+    sc.tag()
     # componenti, da dietro in avanti
     grp(sc, 5)   # regolatore
+    sc.tag('regcap')
     sc.box(20.2, 9.6, Z, 3.6, 2.4, 0.5, STEEL)
     sc.box(18.5, 12, Z, 7, 3.6, 1.8, '#20262E')
     for px in (19.7, 22, 24.3):
         sc.box(px - 0.6, 15.6, Z, 1.2, 2, 0.5, STEEL)
+    sc.tag()
     sc.close()
     grp(sc, 4)   # morsetto, fili di alimentazione e resistenza
+    sc.tag('morsetto')
     sc.open('p4'); sc.halo([(-12, 34, 6.5), (1, 34, 6.5)]); sc.close()
     sc.cable([(-12, 34, 6.5), (1, 34, 6.5)], RED, 2.6)
     sc.cable([(-12, 42, 6.5), (1, 42, 6.5)], '#10151C', 2.6)
@@ -530,21 +672,28 @@ def scheda(sc):
     for yy in (34, 42):
         sc.disc((5.5, yy, Z + 7.5), 2, STEEL, n=14)
         sc.line([(4.2, yy - 1.3, Z + 7.5), (6.8, yy + 1.3, Z + 7.5)], '#6B7585', 1, track=False)
+    sc.tag('resled')
     sc.line([(16, 34, Z), (16, 34, Z + 2.6), (18, 34, Z + 2.6)], '#9AA3AF', 1.6)
     sc.line([(26, 34, Z + 2.6), (28, 34, Z + 2.6), (28, 34, Z)], '#9AA3AF', 1.6)
     resistor(sc, 18, 34, Z + 2.6, 8, 1.9)
+    sc.tag()
     sc.close()
     grp(sc, 5)   # quarzo, condensatore elettrolitico
     sc.box(60, 8.2, Z, 8, 3.6, 2.4, STEEL)
+    sc.tag('regcap')
     sc.cyl((38, 16, Z), 4.2, 9, 'z', '#2B3A4D', cap='#D5DAE1')
     sc.line([(35.4, 16, Z + 9), (40.6, 16, Z + 9)], '#8A929C', 0.9, track=False)
     sc.line([(38, 13.4, Z + 9), (38, 18.6, Z + 9)], '#8A929C', 0.9, track=False)
+    sc.tag()
     sc.close()
     grp(sc, 4)   # LED a foro passante
+    sc.tag('resled')
     led(sc, 36, 34, Z + 4, 'p4', glowR=13 * sc.s)
+    sc.tag()
     sc.close()
     grp(sc, 5)   # condensatore ceramico, microcontrollore, connettore, resistenza e LED comandato dal chip
     sc.box(49, 31.6, Z, 2, 4.8, 1.2, '#C8A26B')
+    sc.tag('mcu')
     for i in range(7):
         o = 56.3 + i * 2.45
         sc.poly([(o, 19.6, Z + 0.3), (o + 1.2, 19.6, Z + 0.3), (o + 1.2, 21.2, Z + 0.3), (o, 21.2, Z + 0.3)], STEEL)
@@ -556,6 +705,7 @@ def scheda(sc):
     sc.disc((57.6, 23.6, Z + 1.6), 0.9, '#6B7585', n=10)
     if not mini:
         sc.text_plane((58.5, 33.5, Z + 1.65), (1, 0, 0), (0, 1, 0), 'MCU', 4.2, '#9AA3AF', 700, extra=' aria-hidden="true"')
+    sc.tag()
     sc.box(90.4, 10, Z, 3.2, 24, 2.5, '#20262E')
     for i in range(6):
         sc.box(91.6, 11.6 + i * 4, Z + 2.5, 0.8, 0.8, 5.5, '#E2C068')

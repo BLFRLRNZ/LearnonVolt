@@ -9,6 +9,7 @@ const Bench = (() => {
     R: { name: 'Resistenza', unit: 'Ω', def: 220, min: 1, max: 1e5, log: true },
     BAT: { name: 'Batteria', unit: 'V', def: 4.5, min: 1.5, max: 12, step: 0.5, polar: true },
     AC: { name: 'Generatore alternato', unit: 'V', def: 6, min: 1, max: 12, step: 0.5, polar: true },
+    GEN: { name: 'Bobina con magnete', unit: 'spire', def: 1500, polar: true },
     LAMP: { name: 'Lampadina', unit: 'V', def: 6, min: 1.5, max: 12, step: 0.5 },
     LED: { name: 'LED', polar: true },
     D: { name: 'Diodo', polar: true },
@@ -24,6 +25,7 @@ const Bench = (() => {
   const vonOf = (it) => (it.t === 'LED' ? LEDV[it.col] || 1.8 : 0.65);
   const ronOf = (it) => (it.t === 'LED' ? 15 : 0.3);
   const rint = (it) => (it.t === 'AC' ? 1 : 0.1 + 0.1 * it.v);
+  const rgen = (it) => 0.055 * (it.v || 1500);   // filo da 0,15 mm su un raggio medio di 9 mm: 0,055 Ω per spira
   const ends = (k) => { const [o, x, y] = k.split(','); const X = +x, Y = +y; return o === 'h' ? [[X, Y], [X + 1, Y]] : [[X, Y], [X, Y + 1]]; };
   const keyOK = (k) => { const m = /^([hv]),(\d+),(\d+)$/.exec(k); if (!m) return false; const x = +m[2], y = +m[3]; return m[1] === 'h' ? x < NX - 1 && y < NY : x < NX && y < NY - 1; };
 
@@ -63,6 +65,7 @@ const Bench = (() => {
       case 'V': addG(G_VM); break;
       case 'BAT': { const g = 1 / rint(it); addG(g); addI(g * it.v * it.dir); break; }
       case 'AC': { const g = 1 / rint(it); addG(g); addI(g * it.v * Math.sin(2 * Math.PI * (it.f || 1) * t) * it.dir); break; }
+      case 'GEN': { const g = 1 / rgen(it); addG(g); addI(g * (s.e || 0) * it.dir); break; }   // s.e: la tensione indotta in questo istante, la mette chi muove il magnete
       case 'C': { const g = it.v * 1e-6 / dt; addG(g); addI(-g * s.vc); break; }
       case 'L': { const Ld = it.v * 1e-3 / dt, g = 1 / (1 + Ld); addG(g); addI(g * Ld * s.il); break; }
       case 'LED': case 'D': {
@@ -83,6 +86,7 @@ const Bench = (() => {
       case 'V': return G_VM * v;
       case 'BAT': return (v + it.v * it.dir) / rint(it);
       case 'AC': return (v + it.v * Math.sin(2 * Math.PI * (it.f || 1) * t) * it.dir) / rint(it);
+      case 'GEN': return (v + (s.e || 0) * it.dir) / rgen(it);
       case 'C': return it.v * 1e-6 / dt * (v - s.vc);
       case 'L': { const Ld = it.v * 1e-3 / dt; return (v + Ld * s.il) / (1 + Ld); }
       case 'LED': case 'D': return s.burnt || !s.on ? G_OFF * v : (v - vonOf(it) * it.dir) / ronOf(it);
@@ -152,6 +156,6 @@ const Bench = (() => {
     }
   }
 
-  return { NX, NY, TYPES, LEDV, P_LAMP, vonOf, rint, ends, keyOK, create, prepare, step };
+  return { NX, NY, TYPES, LEDV, P_LAMP, vonOf, rint, rgen, ends, keyOK, create, prepare, step };
 })();
 if (typeof module !== 'undefined') module.exports = Bench;

@@ -33,6 +33,17 @@ async def main(name, size, specs, store=None, every=True, scale=1):
                         if a.startswith('WAIT'): await pg.wait_for_timeout(int(a[4:] or 500))
                         elif a.startswith('GOTO '): await pg.goto(f'http://127.0.0.1:{PORT}/{a[5:]}'); await pg.wait_for_timeout(500)
                         elif a == 'BACK': await pg.go_back(); await pg.wait_for_timeout(400)
+                        elif a.startswith('DRAG '):
+                            x0, y0, dx, dy = map(float, a[5:].split(','))
+                            await pg.mouse.move(x0, y0); await pg.mouse.down()
+                            for k in range(1, 9): await pg.mouse.move(x0 + dx * k / 8, y0 + dy * k / 8); await pg.wait_for_timeout(16)
+                            await pg.mouse.up(); await pg.wait_for_timeout(700)
+                        elif a.startswith('EDGE '):
+                            o, ex, ey = a[5:].split(','); ex = float(ex); ey = float(ey)
+                            pt = await pg.evaluate("(q) => LOV3D.project(q[0], q[1], 0)", [13 + (ex + 0.5) * 20, 12 + ey * 20] if o == 'h' else [13 + ex * 20, 12 + (ey + 0.5) * 20])
+                            await pg.mouse.click(pt['x'], pt['y']); await pg.wait_for_timeout(450)
+                        elif a.startswith('TAP '):
+                            x0, y0 = map(float, a[4:].split(',')); await pg.mouse.click(x0, y0); await pg.wait_for_timeout(900)
                         else: await pg.locator(a).first.click(timeout=4000); await pg.wait_for_timeout(950)
                     except Exception as e:
                         log.append(f'{spec[:40]} passo {ti} FALLITO: {a} ({type(e).__name__})'); break
@@ -43,7 +54,7 @@ async def main(name, size, specs, store=None, every=True, scale=1):
                       if (cs.overflow !== 'visible' && (e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1) && e !== s.firstElementChild) out.push((e.tagName + ' ' + (e.textContent || '').trim().slice(0, 28))); });
                     const sh = s && s.querySelector('section.glass'); const cut = [];
                     if (sh) { const b = sh.getBoundingClientRect(); sh.querySelectorAll('*').forEach(e => { const q = e.getBoundingClientRect(); if (q.width && (q.bottom > b.bottom + 0.5 || q.right > b.right + 0.5 || q.left < b.left - 0.5)) cut.push(e.tagName + ' ' + (e.textContent || '').trim().slice(0, 24)); }); }
-                    return { hash: location.hash, title: document.title, k: getComputedStyle(app).getPropertyValue('--k'), tr: app.style.transform, h: app.style.height, over: out.slice(0, 5), cut: cut.slice(0, 5),
+                    return { v3: window.LOV3D && LOV3D.debug ? (d => d && { az: Math.round(d.az * 57.3), pol: Math.round(d.pol * 57.3), calls: d.calls, tris: d.tris })(LOV3D.debug()) : null, hash: location.hash, title: document.title, k: getComputedStyle(app).getPropertyValue('--k'), tr: app.style.transform, h: app.style.height, over: out.slice(0, 5), cut: cut.slice(0, 5),
                       store: localStorage.getItem('learnonvolt-v1') }; }""")
                 log.append(f'{spec[:60]} -> {info} {"ERRORI " + str(errs[:4]) if errs else "senza errori"}')
                 await ctx.close()

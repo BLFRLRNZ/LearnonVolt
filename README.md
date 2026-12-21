@@ -10,14 +10,15 @@ Un'app per imparare l'elettricità facendo. Ci sono tre laboratori, ognuno parte
 
 L'alone arancione dice dove c'è tensione, i trattini che scorrono dicono dove passa corrente, e i due display in basso le misurano.
 
-## Cosa c'è nella versione 0.1
+## Cosa c'è nella versione 0.2
 
+- **Scene in 3D vero**: si girano con un dito e si avvicinano con due. Un muro che finisce davanti si fa trasparente.
+- **Pezzi da esplorare**: tocchi un pezzo, resta solo lui e lo rigiri come vuoi. Contatore e quadro elettrico si aprono per vedere dentro.
+- **Banco libero**: un ripiano vuoto e otto attrezzi (filo, pila, bobina col magnete, lampadina, interruttore, resistenza, LED, gomma). Appoggi i pezzi tra due punti e il circuito funziona davvero: se manca la resistenza il LED si brucia, se colleghi i poli c'è il cortocircuito.
+- **Bobina col magnete**: l'esperimento da cui è nata l'app, ora un pezzo del banco. Lasci cadere il magnete nel tubo e, al rallentatore, vedi il lampo del LED e la corrente che frena la caduta. Puoi cambiare il numero di spire.
 - Le prime 5 lezioni di ogni laboratorio, più la lezione del deviatore (16 lezioni su 32 previste).
-- I pezzi si toccano nella scena per leggerne la scheda; interruttori e selettori funzionano davvero.
-- **Atlante**: l'elenco dei pezzi incontrati, da riaprire nel loro laboratorio.
-- **Percorso**: tutte le lezioni, quelle fatte e quelle in arrivo.
-- I progressi restano salvati nel browser del dispositivo. Non c'è nessun server e nessun dato lascia il telefono.
-- `banco.html` contiene gli strumenti della prima versione (il banco libero per costruire circuiti e il simulatore del magnete nella bobina), raggiungibili dal Percorso.
+- **Atlante** dei pezzi incontrati e **Percorso** con tutte le lezioni, fatte e in arrivo.
+- I progressi e il circuito del banco restano salvati nel browser del dispositivo. Non c'è nessun server e nessun dato lascia il telefono.
 
 ## Aprirla e installarla sul telefono
 
@@ -29,8 +30,8 @@ L'alone arancione dice dove c'è tensione, i trattini che scorrono dicono dove p
 
 | File | A cosa serve |
 |---|---|
-| `index.html` | Tutta l'app: schermate, scene 3D e codice in una pagina sola |
-| `banco.html` | Banco libero e magnete nella bobina (usa Three.js dalla rete) |
+| `index.html` | Tutta l'app: schermate, scene e codice in una pagina sola |
+| `vendor/three.min.js` | Three.js 0.147, la libreria che disegna il 3D (licenza MIT) |
 | `manifest.webmanifest`, `sw.js` | Installazione sul telefono e uso senza linea |
 | `icons/`, `anteprima.jpg` | Icona dell'app e immagine di anteprima dei link |
 | `fonts/` | Barlow e Barlow Semi Condensed (licenza SIL Open Font) |
@@ -41,14 +42,18 @@ L'alone arancione dice dove c'è tensione, i trattini che scorrono dicono dove p
 `index.html` non si modifica a mano: lo scrive `src/app.py` partendo dalle scene e dai testi.
 
 ```
-python3 src/app.py --senza-immagini     # riscrive index.html, banco.html, manifest e sw.js
+python3 src/app.py --senza-immagini     # riscrive index.html, manifest e sw.js
 python3 src/app.py                      # rifà anche icone e anteprima (servono Playwright e Chrome)
 python3 src/appsweep.py 390x844 360x640 # passa tutti gli stati dell'app e segnala testo tagliato o errori
 ```
 
-- `src/iso3d.py`: il piccolo motore che disegna le scene in assonometria.
-- `src/scenes.py`: le tre scene (banco, stanza, scheda) e quello che compare a ogni lezione.
+- `src/scenes.py`: le tre scene (banco, stanza, scheda), quello che compare a ogni lezione e i modelli da aprire.
+- `src/rec3d.py`, `src/defs3d.py`: trasformano le scene in elenchi di solidi per il 3D.
+- `src/appsrc/lov3d.js`: il motore 3D (modelli, camera, gesti, punti toccabili).
+- `src/appsrc/banco_libero.js`: il banco libero; il circuito lo risolve `src/banco/bench.js`.
+- `src/appsrc/magnete.js`: il magnete che cade nella bobina (flusso, tensione indotta, frenata).
+- `src/appsrc/runtime.js`: il motore dell'app (modelli delle schermate, navigazione, progressi salvati).
 - `src/build.py`: i modelli delle schermate, i testi delle lezioni e le schede dei pezzi.
-- `src/appsrc/runtime.js`: il motore dell'app (modelli, navigazione, progressi salvati).
+- `src/iso3d.py`: il disegno in assonometria usato per le tavole di progetto.
 - `src/logo.py`, `src/brand.py`: icona e scritta.
-- `src/banco/`: i sorgenti di `banco.html`.
+- `src/appsrc/test_magnete.js`, `src/banco/test_bench.js`: le prove dei due modelli (`node src/appsrc/test_magnete.js`).

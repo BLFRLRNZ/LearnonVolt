@@ -2,7 +2,7 @@
 import asyncio, json, os, subprocess, sys, time
 APP = os.environ.get('LOV_APP', os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 from playwright.async_api import async_playwright
-PORT = 8768
+PORT = int(os.environ.get('LOV_PORT', 8768))
 CHECK = """() => { const app = document.getElementById('app'), s = app.querySelector('.screen'), out = [];
   const A = app.getBoundingClientRect();
   s.querySelectorAll('*').forEach(e => { if (e.closest('svg') || e.closest('.scroll')) return; const cs = getComputedStyle(e);
@@ -13,7 +13,7 @@ CHECK = """() => { const app = document.getElementById('app'), s = app.querySele
     const kids = [...sh.children].filter(e => e.getBoundingClientRect().height > 0);
     for (let i = 1; i < kids.length; i++) { const p = kids[i - 1].getBoundingClientRect(), q = kids[i].getBoundingClientRect(); if (q.top < p.bottom - 0.6) out.push('SOVRAPPOSTI ' + (kids[i].textContent || '').trim().slice(0, 20)); }
     const flex = sh.querySelector('[aria-live]'); if (flex) { const ks = [...flex.children]; for (let i = 1; i < ks.length; i++) { const p = ks[i - 1].getBoundingClientRect(), q = ks[i].getBoundingClientRect(); if (q.top < p.bottom - 0.6) out.push('TESTO SUI COMANDI ' + (ks[i].textContent || '').trim().slice(0, 20)); } } }
-  s.querySelectorAll('.cam button > span:last-child').forEach(e => { if (!e.textContent.trim()) return; const q = e.getBoundingClientRect(); if (q.left < A.left + 2 || q.right > A.right - 2) out.push('ETICHETTA ' + e.textContent); });
+  s.querySelectorAll('.pins button > span:last-child').forEach(e => { if (!e.textContent.trim()) return; const q = e.getBoundingClientRect(); if (q.left < A.left + 2 || q.right > A.right - 2) out.push('ETICHETTA ' + e.textContent); });
   // i tasti non devono finire sotto il foglio o fuori dallo schermo
   s.querySelectorAll('.key').forEach(e => { const q = e.getBoundingClientRect(); if (q.width && (q.left < A.left - 0.6 || q.right > A.right + 0.6 || q.bottom > A.bottom + 0.6 || q.top < A.top - 0.6) && !e.closest('.scroll')) out.push('TASTO FUORI ' + (e.textContent || e.getAttribute('aria-label') || '').trim().slice(0, 18)); });
   const nomi = [...s.querySelectorAll('.key')].find(e => e.textContent.trim() === 'Nomi');
@@ -38,23 +38,47 @@ async def main(sizes):
                 async def case(label, url, acts=()):
                     nonlocal bad, n
                     await pg.goto(f'http://127.0.0.1:{PORT}/{url}'); await pg.reload(); await pg.wait_for_timeout(260)
-                    for a in acts:
-                        await pg.locator(a).first.click(timeout=3000); await pg.wait_for_timeout(820 if 'cam' in a else 380)
+                    try:
+                        for a in acts:
+                            if a.startswith('@'):            # un punto della scena 3D: @x,y,z   oppure una pausa: @attesa millisecondi
+                                if a.startswith('@attesa'): await pg.wait_for_timeout(int(a.split()[1])); continue
+                                pt = await pg.evaluate("(q) => LOV3D.project(q[0], q[1], q[2])", [float(v) for v in a[1:].split(',')])
+                                await pg.mouse.click(pt['x'], pt['y']); await pg.wait_for_timeout(380); continue
+                            await pg.locator(a).first.click(timeout=3000); await pg.wait_for_timeout(820 if 'pins' in a else 380)
+                    except Exception as e:
+                        bad += 1; n += 1; print(size, label, 'TOCCO FALLITO', a, type(e).__name__); return
                     r = await pg.evaluate(CHECK); n += 1
                     if r or errs: bad += 1; print(size, label, r, errs[:2]); errs.clear()
                 for lab in ('circuiti', 'elettricista', 'pcb'):
                     for s in range(6):
                         u = f'#/{lab}?lezione={s}'
                         await case(f'{lab} L{s}', u)
+                        cnt = await pg.locator('.pins button[aria-label^="Apri"]').count()
+                        sw = await pg.locator('[role=switch]').count(); sg = await pg.locator('[role=group] .key').count()
                         await case(f'{lab} L{s} nomi', u, ['.key >> nth=1'])
-                        cnt = await pg.locator('.cam button[aria-label^="Apri"]').count()
-                        if cnt: await case(f'{lab} L{s} pezzo', u, ['.cam button[aria-label^="Apri"] >> nth=-1'])
-                        if await pg.locator('[role=switch]').count(): await case(f'{lab} L{s} comando', u, ['[role=switch]'])
-                        if await pg.locator('[role=group] .key').count(): await case(f'{lab} L{s} selettore', u, ['[role=group] .key >> nth=0'])
+                        if cnt:
+                            last = '.pins button[aria-label^="Apri"] >> nth=-1'
+                            await case(f'{lab} L{s} pezzo', u, [last])
+                            if await pg.locator('section [role=switch]').count(): await case(f'{lab} L{s} pezzo aperto', u, [last, 'section [role=switch]'])
+                        if sw: await case(f'{lab} L{s} comando', u, ['[role=switch]'])
+                        if sg: await case(f'{lab} L{s} selettore', u, ['[role=group] .key >> nth=0'])
                 await case('home 0', '#/'); await case('home 1', '#/', ['.key >> nth=1']); await case('home 2', '#/', ['.key >> nth=2'])
                 await case('deviatore', '#/elettricista/deviatore'); await case('deviatore A', '#/elettricista/deviatore', ['section .key >> nth=0'])
                 await case('deviatore fine', '#/elettricista/deviatore', ['section .key >> nth=0', 'section .key >> nth=1', 'section .key >> nth=0'])
                 await case('atlante', '#/atlante'); await case('percorso', '#/percorso'); await case('percorso azzera', '#/percorso', ['.scroll button.key'])
+                await case('banco vuoto', '#/banco'); await case('banco pila', '#/banco', ['[aria-label=Pila]']); await case('banco gomma', '#/banco', ['[aria-label=Gomma]'])
+                await case('banco attrezzo bobina', '#/banco', ['[aria-label="Bobina col magnete"]'])
+                loop = {'h,1,1': {'id': 'e1', 't': 'GEN', 'v': 1500, 'dir': 1}, 'v,1,1': {'id': 'e2', 't': 'W'}, 'v,2,1': {'id': 'e3', 't': 'W'}, 'h,1,2': {'id': 'e4', 't': 'LED', 'col': 'rosso', 'dir': 1}}
+                COIL = '@43,32,2'
+                for label, last in (('LED', loop['h,1,2']), ('pila', {'id': 'e4', 't': 'BAT', 'v': 9, 'dir': -1}), ('pila girata', {'id': 'e4', 't': 'BAT', 'v': 9, 'dir': 1}), ('filo', {'id': 'e4', 't': 'W'})):
+                    await pg.evaluate("(v) => localStorage.setItem('learnonvolt-banco-v1', v)", json.dumps({'items': dict(loop, **{'h,1,2': last}), 'n': 9}))
+                    await case(f'banco bobina {label}', '#/banco'); await case(f'banco bobina {label} scelta', '#/banco', [COIL])
+                    await case(f'banco bobina {label} in caduta', '#/banco', [COIL, COIL, '@attesa 700'])
+                    await case(f'banco bobina {label} caduta', '#/banco', [COIL, COIL, '@attesa 5200'])
+                    if label == 'LED': await case('banco LED dopo il lampo', '#/banco', [COIL, COIL, '@attesa 3200', '@53,52,3'])
+                await pg.evaluate("() => localStorage.removeItem('learnonvolt-banco-v1')")
+                g3 = await pg.evaluate("window.LOV3D && LOV3D.ok ? (LOV3D.debug() || {}).tris || 0 : -1")
+                if g3 <= 0: bad += 1; print(size, 'IL 3D NON DISEGNA', g3)
                 await ctx.close()
             await b.close()
     finally:

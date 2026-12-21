@@ -21,12 +21,13 @@ OUT = os.path.abspath(ARGS[0] if ARGS else os.path.join(HERE, '..'))       # nel
 SITE = 'https://blfrlrnz.github.io/LearnonVolt/'
 LABS = [('Lab-Circuiti', 'circuiti', 'Circuiti', 'Circuiti'), ('Lab-Elettricista', 'elettricista', 'Elettricista', 'Elettricista'), ('Lab-PCB', 'pcb', 'Schede', 'Schede e PCB')]
 ENV = {'circuiti': 'Un banco di lavoro: pila, fili, componenti.', 'elettricista': 'La stanza di una casa: dal contatore alla luce.', 'pcb': 'Una scheda che nasce strato dopo strato.'}
+SCENES = {'circuiti': 'banco', 'elettricista': 'casa', 'pcb': 'scheda'}
 AFTER = {'circuiti': ('#/percorso', 'Vedi il percorso'), 'elettricista': ('#/elettricista/deviatore', 'Prossima lezione'), 'pcb': ('#/percorso', 'Vedi il percorso')}
 # i pezzi che sono comandi non hanno una scheda nel laboratorio: nell'Atlante serve comunque una riga
 ACT_DESC = {('circuiti', 'interruttore'): 'Apre o chiude l’anello del circuito: aperto, la corrente si ferma dappertutto.',
             ('elettricista', 'interruttore'): 'Interrompe la fase prima della lampada: a luce spenta al portalampada non arriva tensione.',
             ('pcb', 'morsetto'): 'Porta sulla scheda i 5 volt dell’alimentazione: da qui partono le piste.'}
-VERSION = '0.1'
+VERSION = '0.2'
 FH, FB, KEY, KEYY = B.FH, B.FB, B.KEY, B.KEYY
 HI, MID, LOW = '#F4F2EC', '#C6C8CC', '#979BA3'
 GRAPH = 'radial-gradient(120% 46% at 50% 0%,#2B2F36 0%,#17191D 62%,#0E0F12 100%)'
@@ -53,10 +54,26 @@ def block(kind, name, body, **meta):
 def lab_body():
     t = B.LAB_BODY
     t = once(t, 'width:390px;height:844px;overflow:hidden;background:@@BG@@', 'width:390px;height:100%;overflow:hidden;background:@@BG@@')
-    t = once(t, '<div class="cam" ', '<div class="fit" style="position:absolute;left:0;top:0;width:390px;height:@@STH@@px;transform-origin:195px 88px;transform:translateY(var(--dy)) scale(var(--k))">\n<div class="cam" ')
-    t = once(t, '@@SPOTS@@\n</div>', '@@SPOTS@@\n</div>\n</div>')
+    a = t.index('<div class="cam" ')
+    b = t.index('@@SPOTS@@\n</div>') + len('@@SPOTS@@\n</div>')
+    t = t[:a] + STAGE + '\n<div class="pins" style="position:absolute;left:0;top:0;right:0;bottom:@@VB@@px;pointer-events:none">\n@@SPOTS@@\n</div>' + t[b:]
+    t = once(t, 'Tocca i punti nella scena per conoscere i pezzi.', 'Trascina per girare la scena. Tocca un pezzo per esplorarlo.')
+    chips = '<div style="margin-top:auto;padding-top:10px;display:flex;flex-wrap:wrap;gap:8px">'
+    a = t.index(chips)
+    b = t.index('</div>', t.index('</sc-for>', a)) + len('</div>')
+    opener = ('<sc-if value="{{ pOpenable }}" hint-placeholder-val="{{ false }}"><button type="button" role="switch" aria-checked="{{ pOpen }}" onClick="{{ pToggle }}" class="key" '
+              'style="@@KEY@@;width:100%;height:52px;margin-top:auto;padding:0 10px 0 14px;justify-content:space-between;text-align:left">'
+              '<span style="font:600 17px/20px @@FB@@">{{ pOpenLabel }}</span>' + B.rocker('po') + '</button></sc-if>')
+    t = t[:a] + '<sc-if value="{{ pChipsOn }}" hint-placeholder-val="{{ true }}">' + t[a:b] + '</sc-if>' + opener + t[b:]
+    nomi = '<button type="button" aria-pressed="{{ namesOn }}" onClick="{{ toggleNames }}"'
+    a = t.index(nomi)
+    b = t.index('</button>', a) + len('</button>')
+    hint = ('<sc-if value="{{ isPiece }}" hint-placeholder-val="{{ false }}"><span style="position:absolute;right:14px;bottom:@@NB@@px;height:44px;box-sizing:border-box;display:flex;align-items:center;padding:0 14px;'
+            'border-radius:13px;background:rgba(17,19,23,.62);font:500 15px/20px @@FB@@;color:#C6C8CC;pointer-events:none">Trascina per girarlo</span></sc-if>')
+    t = t[:a] + '<sc-if value="{{ isLesson }}" hint-placeholder-val="{{ true }}">' + t[a:b] + '</sc-if>' + hint + t[b:]
     t = once(t, 'left:0;top:0;width:390px;height:@@STH@@px;pointer-events:none;background:radial-gradient(80% 64%', 'left:0;right:0;top:0;bottom:@@VB@@px;pointer-events:none;background:radial-gradient(80% 64%')
     t = once(t, 'position:absolute;right:14px;top:@@NTOP@@px;', 'position:absolute;right:14px;bottom:@@NB@@px;')
+    assert t.count('@@NB@@') == 2
     t = once(t, 'href="Home.dc.html"', 'href="#/"')
     t = once(t, '<a href="@@AFTER@@" class="key"', '<a href="@@AFTER@@" onClick="{{ fin }}" class="key"')
     t = once(t, f'<button type="button" class="key" style="@@KEY@@;height:54px;padding:0 18px;font:600 18px/22px @@FH@@">Atlante</button>',
@@ -64,15 +81,51 @@ def lab_body():
     return t
 
 
+STAGE = '<div class="stage3d" data-keep="1" style="position:absolute;left:0;top:0;right:0;bottom:@@VB@@px"></div>'
+SPOTS3D = once(once(once(B.SPOTS, 'white-space:nowrap;padding:3px 9px;', 'white-space:nowrap;pointer-events:none;padding:3px 9px;'), 'left:{{sp.left}};top:{{sp.top}};', 'left:0;top:0;pointer-events:auto;'),
+               '<button type="button" aria-label="{{ sp.aria }}"', '<button type="button" data-at="{{ sp.at }}" aria-label="{{ sp.aria }}"')
+NO3D = ("function no3d(host) { const s = host.querySelector('.stage3d'); if (s && !s.firstChild) { const p = document.createElement('p'); "
+        "p.textContent = 'Su questo dispositivo la scena 3D non parte.'; p.style.cssText = 'position:absolute;left:24px;right:24px;top:38%;margin:0;text-align:center;font:500 17px/24px Barlow,Arial,sans-serif;color:#C6C8CC'; s.appendChild(p); } }\n")
+
+
 def lab_js():
     t = B.LAB_JS
+    t = once(t, "return { aria: p.act ? p.aria : 'Apri la scheda: ' + p.name, left: p.x + 'px', top: p.y + 'px',", "return { id: p.id, at: p.tag || p.id, aria: p.act ? p.aria : 'Apri la scheda: ' + p.name,")
+    t = once(t, "v.toggleNames = () => this.setState({ names: !st.names });\nreturn v;\n}\n}", """v.toggleNames = () => this.setState({ names: !st.names });
+if (st.f) v.spots = [];
+this.__v = v; this.__acts = acts;
+return v;
+}
+afterDraw(host) {
+if (this.props && this.props.anteprima) return;
+const st = this.state;
+if (!window.LOV3D || !LOV3D.mount(host.querySelector('.stage3d'), SCENE, host.querySelector('.pins'), { top: 84, bottom: 30, onPick: (tag) => this.pick(tag) })) { no3d(host); return; }
+LOV3D.set(this.__v);
+const fp = st.f ? PIECES.find((p) => p.id === st.f) : null;
+LOV3D.focus(fp ? (fp.tag || fp.id) : null);
+LOV3D.sync();
+}
+pick(tag) {
+const st = this.state, s = st.s;
+const p = PIECES.find((q) => (q.tag || q.id) === tag && s >= q.from && (!q.until || s <= q.until));
+if (!p) return;
+if (p.act) { const f = this.__acts && this.__acts[p.act]; if (f) f(); } else if (st.f !== p.id) this.setState({ f: p.id, k: st.k + 1, op: false });
+}
+}""")
     t = once(t, "this.state = { s: @@INIT@@, sw: true, r: 1, pw: true, bk: false, names: false, f: null, k: 0 };",
              """const q = props || {}, far = LOV.far(ID);
 let s0 = q.anteprima ? Math.max(0, Math.min(5, q.lezione | 0)) : q.lezione != null ? Math.max(0, Math.min(5, far, q.lezione | 0)) : Math.min(5, LOV.at(ID)), f0 = null;
 const pz = q.pezzo ? PIECES.find((p) => p.id === q.pezzo && !p.act && p.from <= far) : null;
 if (pz) { s0 = Math.max(pz.from, Math.min(s0, pz.until || 5)); f0 = pz.id; }
 if (!q.anteprima) LOV.reach(ID, s0);
-this.state = { s: s0, sw: true, r: 1, pw: true, bk: false, names: false, f: f0, k: 0 };""")
+this.state = { s: s0, sw: true, r: 1, pw: true, bk: false, names: false, f: f0, k: 0, op: false };""")
+    t = once(t, "tap: p.act ? acts[p.act] : () => this.setState({ f: on ? null : p.id, k: st.k + 1 }) };", "tap: p.act ? acts[p.act] : () => this.setState({ f: on ? null : p.id, k: st.k + 1, op: false }) };")
+    t = once(t, "v.close = () => this.setState({ f: null, k: st.k + 1 }); }", """v.close = () => this.setState({ f: null, k: st.k + 1, op: false });
+v.pOpenable = !!fp.apri; v.pChipsOn = !fp.apri; v.pOpen = String(!!st.op); v.pOpenLabel = fp.apri ? fp.apri + (st.op ? ': aperto' : ': chiuso') : '';
+v.pToggle = () => this.setState({ op: !st.op });
+if (fp.apri && st.op) v.pText = fp.aperto;
+v.poA = 'O'; v.poB = 'I'; v.pooBg = st.op ? '#1B1D22' : '#3B4048'; v.pooFg = st.op ? '#6F747C' : '#F4F2EC'; v.poiBg = st.op ? '#FFC918' : '#1B1D22'; v.poiFg = st.op ? '#1A1300' : '#6F747C'; }
+v.xo = fp && st.op ? 1 : 0; v.xc = v.xo ? 0 : 1;""")
     t = once(t, 'const P = @@PIECES@@;', 'const P = PIECES;')
     t = once(t, "const jump = (n) => this.setState({ s: n, f: null, k: st.k + 1, sw: true, pw: true });",
              "const jump = (n) => { LOV.reach(ID, n); this.setState({ s: n, f: null, k: st.k + 1, sw: true, pw: true }); };")
@@ -94,64 +147,81 @@ def labs():
             for k in ('until', 'act', 'aria', 'full', 'desc', 'chips'):
                 if k in p:
                     q[k] = p[k]
+            if 'at' in p:
+                q['tag'] = p['at']
+            for k in ('apri', 'aperto'):
+                if k in p:
+                    q[k] = p[k]
             pieces.append(q)
-        blocks += block('part', 'scene-' + lid, B.svg(defs + body, 390, B.STH, c['label']))
         html = B.fill(lab_body(), BG=w['bg'], EDGE=w['edge'], EDGE0=B.rgba0(w['edge']), INK=w['ink'], NAME=c['name'], STH=B.STH, SH=B.SH, NB=B.SH + 12, VB=B.SH - 24,
-                      SVG=f'<lov-part name="scene-{lid}"></lov-part>', SPOTS=B.SPOTS, METERS=B.METERS, ROCKER=B.rocker('sw'), LED=B.LED.replace('@@O@@', 'o'),
+                      SPOTS=SPOTS3D, METERS=B.METERS, ROCKER=B.rocker('sw'), LED=B.LED.replace('@@O@@', 'o'),
                       KEY=KEY, KEYY=KEYY, SHEET=B.SHEET, H2=B.H2, TXT=B.TXT, CTAF=B.CTA_FONT, BACK=B.ICON_BACK, PIN=B.ICON_PIN, FH=FH, FB=FB,
                       AFTER=AFTER[lid][0], AFTERLABEL=AFTER[lid][1])
-        blocks += block('screen', 'lab-' + lid, html, title=name, edge=w['edge'], fit='88,480,%d,16' % B.SH)
+        blocks += block('screen', 'lab-' + lid, html, title=name, edge=w['edge'])
         js = B.fill(lab_js(), LESSONS=JS(c['lessons']), TOTAL=c['total'], INK=w['ink'], LOGIC=c['logic'], LCDJS=B.LCD_JS, CY=280)
-        logic += f"(function () {{\nconst ID = '{lid}';\nconst PIECES = {JS(pieces)};\n{js}\nLOV.logic['lab-{lid}'] = Component;\n}})();\n"
+        logic += f"(function () {{\nconst ID = '{lid}', SCENE = '{SCENES[lid]}';\nconst PIECES = {JS(pieces)};\n{js}\nLOV.logic['lab-{lid}'] = Component;\n}})();\n"
         full = B.LISTS[name]
         assert [t for t, _ in full[:5]] == [l['t'] for l in c['lessons'][1:]], name
         atl = [dict(id=p['id'], name=p.get('full', p['name']), desc=p.get('desc') or ACT_DESC[(lid, p['id'])], frm=p['frm'], act=bool(p.get('act'))) for p in c['pieces']]
-        data.append(dict(id=lid, tab=tab, name=name, env=ENV[lid], total=c['total'], titles=[t for t, _ in full], pieces=atl, **w))
+        data.append(dict(id=lid, scene=SCENES[lid], tab=tab, name=name, env=ENV[lid], total=c['total'], titles=[t for t, _ in full], pieces=atl, **w))
     return blocks, logic, data
 
 
 # ---------------------------------------------------------------------------
 # LA LEZIONE DEL DEVIATORE
 # ---------------------------------------------------------------------------
+def pin3d(at, aria, tap):
+    return once(once(B.pin(0, 0, aria, tap, 'ring'), '<button type="button" aria-label=', f'<button type="button" data-at="{at}" aria-label='), 'left:0px;top:0px;', 'left:0;top:0;pointer-events:auto;')
+
+
 def deviatore():
     sth, sh = 440, 434
     w = B.WORLD['blue']
-    sc, defs, body = scene(lambda s: S.casa(s, 'dev'), 390, sth, box=(8, 86, 374, 312), prefix='dv')
-    ax, ay = sc.P(*S.SPOTS['dev']['A'], track=False)
-    bx, by = sc.P(*S.SPOTS['dev']['B'], track=False)
     bars = ''.join(f'<span style="flex:1;height:4px;border-radius:2px;background:{w["ink"] if i < 5 else "#FFFFFF" if i == 5 else "rgba(255,255,255,.2)"}"></span>' for i in range(10))
     t = B.LEZ_BODY
     t = once(t, 'width:390px;height:844px;overflow:hidden;background:@@BG@@', 'width:390px;height:100%;overflow:hidden;background:@@BG@@')
-    t = once(t, '<div style="position:absolute;left:0;top:0;width:390px;height:@@STH@@px">\n@@SVG@@',
-             '<div class="fit" style="position:absolute;left:0;top:0;width:390px;height:@@STH@@px;transform-origin:195px 86px;transform:translateY(var(--dy)) scale(var(--k))">\n@@SVG@@')
+    a = t.index('<div style="position:absolute;left:0;top:0;width:390px;height:@@STH@@px">\n@@SVG@@')
+    b = t.index('@@PINB@@\n</div>') + len('@@PINB@@\n</div>')
+    t = t[:a] + STAGE + '\n<div class="pins" style="position:absolute;left:0;top:0;right:0;bottom:@@VB@@px;pointer-events:none">\n@@PINA@@\n@@PINB@@\n</div>' + t[b:]
     t = once(t, 'left:0;top:0;width:390px;height:@@STH@@px;pointer-events:none;background:radial-gradient(80% 64%', 'left:0;right:0;top:0;bottom:@@VB@@px;pointer-events:none;background:radial-gradient(80% 64%')
     t = once(t, 'href="Lab-Elettricista.dc.html"', 'href="#/elettricista"')
     t = once(t, '<button type="button" aria-label="Passo precedente" class="key" style="@@KEY@@;width:54px;height:54px;flex:none">@@BACK@@</button>',
              '<a href="#/elettricista?lezione=5" aria-label="Lezione precedente" class="key" style="@@KEY@@;width:54px;height:54px;flex:none">@@BACK@@</a>')
     t = once(t, '<button type="button" disabled="{{ notDone }}" class="key"', '<button type="button" disabled="{{ notDone }}" onClick="{{ avanti }}" class="key"')
     html = B.fill(t, BG=w['bg'], EDGE=w['edge'], INK=w['ink'], STH=sth, SH=sh, VB=sh - 24, BARS=bars,
-                  SVG=B.svg(defs + body, 390, sth, 'Vista 3D della stanza: due deviatori, A e B, collegati da due navette comandano la stessa lampada'),
-                  PINA=B.pin(round(ax, 1), round(ay, 1), 'Deviatore A sulla parete: premi per scambiarlo', 'toggleA', 'ring'),
-                  PINB=B.pin(round(bx, 1), round(by, 1), 'Deviatore B sulla parete: premi per scambiarlo', 'toggleB', 'ring'),
+                  PINA=pin3d('A', 'Deviatore A sulla parete: premi per scambiarlo', 'toggleA'),
+                  PINB=pin3d('B', 'Deviatore B sulla parete: premi per scambiarlo', 'toggleB'),
                   METERS=B.METERS, ROCKA=B.rocker('a'), ROCKB=B.rocker('b'), C11=B.cell('c11'), C12=B.cell('c12'), C21=B.cell('c21'), C22=B.cell('c22'),
                   KEY=KEY, KEYY=KEYY, SHEET=B.SHEET, H2=B.H2, TXT=B.TXT, CTAF=B.CTA_FONT, BACK=B.ICON_BACK, X=B.ICON_X, FH=FH, FB=FB)
     js = B.fill(B.LEZ_JS, LCDJS=B.LCD_JS, INK=w['ink'])
     js = once(js, "this.state = { a: 1, b: 1, seen: { '11': true } };", "this.state = { a: 1, b: 1, seen: { '11': true } };\nLOV.reach('elettricista', 6);")
-    js = once(js, "return v;\n}\n}", "v.avanti = () => { LOV.finish('elettricista', 6); LOV.go('#/percorso'); };\nreturn v;\n}\n}")
-    return (block('screen', 'deviatore', html, title='Il deviatore', edge=w['edge'], fit='86,398,%d,12' % sh),
+    js = once(js, "return v;\n}\n}", """v.avanti = () => { LOV.finish('elettricista', 6); LOV.go('#/percorso'); };
+this.__v = v;
+return v;
+}
+afterDraw(host) {
+const v = this.__v;
+if (!window.LOV3D || !LOV3D.mount(host.querySelector('.stage3d'), 'dev', host.querySelector('.pins'), { top: 84, bottom: 30, onPick: (tag) => { if (tag === 'A') v.toggleA(); else if (tag === 'B') v.toggleB(); } })) { no3d(host); return; }
+LOV3D.set(v); LOV3D.focus(null); LOV3D.sync();
+}
+}""")
+    return (block('screen', 'deviatore', html, title='Il deviatore', edge=w['edge']),
             f"(function () {{\n{js}\nLOV.logic['deviatore'] = Component;\n}})();\n")
 
 
 # ---------------------------------------------------------------------------
 # HOME
 # ---------------------------------------------------------------------------
+ICON_BENCH = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3 8h18v4H3zM6 12v8M18 12v8"></path></svg>'
+
+
 def nav(cur):
-    items = [('#/', B.ICON_LABS, 'Laboratori'), ('#/atlante', B.ICON_BOOK, 'Atlante'), ('#/percorso', B.ICON_BARS, 'Percorso')]
+    items = [('#/', B.ICON_LABS, 'Laboratori'), ('#/banco', ICON_BENCH, 'Banco'), ('#/atlante', B.ICON_BOOK, 'Atlante'), ('#/percorso', B.ICON_BARS, 'Percorso')]
     out = ''
     for i, (href, icon, label) in enumerate(items):
         on = i == cur
-        out += (f'<a href="{href}"{" aria-current=\"page\"" if on else ""} style="height:48px;display:flex;align-items:center;justify-content:center;gap:8px;'
-                f'font:600 15px/20px {FB};color:{HI if on else LOW};text-decoration:none">{icon}{label}</a>')
+        out += (f'<a href="{href}"{" aria-current=\"page\"" if on else ""} style="height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;'
+                f'font:600 13px/16px {FB};color:{HI if on else LOW};text-decoration:none">{icon}{label}</a>')
     return out
 
 
@@ -160,14 +230,14 @@ def home():
     t = once(t, 'width:390px;height:844px;overflow:hidden;background:{{ bg }}', 'width:390px;height:100%;overflow:hidden;background:{{ bg }}')
     a = t.index('<div style="position:absolute;left:0;top:0;width:390px;height:570px">')
     b = t.index('<div aria-hidden="true" style="position:absolute;left:0;top:0;width:390px;height:570px;pointer-events:none;background:{{ vig }}"></div>')
-    stage = ('<div class="fit" style="position:absolute;left:0;top:44px;width:390px;height:520px;transform-origin:195px 88px;transform:translateY(var(--dy)) scale(var(--k))">\n'
-             + ''.join(f'<sc-if value="{{{{ is{i} }}}}"><lov-part name="scene-{lid}" with="{{{{ scene }}}}"></lov-part></sc-if>\n' for i, (_, lid, _, _) in enumerate(LABS)) + '</div>\n')
+    stage = '<div class="stage3d" data-keep="1" style="position:absolute;left:0;top:0;right:0;bottom:268px"></div>\n'
     t = t[:a] + stage + t[b:]
     t = once(t, 'left:0;top:0;width:390px;height:570px;pointer-events:none;background:{{ vig }}', 'left:0;right:0;top:0;bottom:268px;pointer-events:none;background:{{ vig }}')
     t = once(t, '>5 lezioni su 32</span>', '>{{ total }}</span>')
     a = t.index('<sc-if value="{{ is0 }}" hint-placeholder-val="{{ true }}"><a href="Lab-Circuiti.dc.html"')
     b = t.index('</div>\n<nav aria-label="Sezioni"')
     t = t[:a] + '<a href="{{ href }}" class="key" style="@@KEYY@@;height:54px;@@CTAF@@">{{ cta }}</a>\n' + t[b:]
+    t = once(t, 'border-top:1px solid rgba(255,255,255,.1);display:grid;grid-template-columns:repeat(3, minmax(0, 1fr))">', 'border-top:1px solid rgba(255,255,255,.1);display:grid;grid-template-columns:repeat(4, minmax(0, 1fr))">')
     a = t.index('<a href="Home.dc.html" aria-current="page"')
     b = t.index('</nav>')
     t = t[:a] + nav(0) + '\n' + t[b:]
@@ -186,7 +256,7 @@ const far = LOV.far(lab.id), done = LOV.done(lab.id), at = LOV.at(lab.id), avail
 const all = LABS.reduce((n, l) => n + LOV.done(l.id), 0), sum = LABS.reduce((n, l) => n + l.total, 0);
 const resume = Math.max(1, Math.min(at || done + 1, avail)), review = done >= avail;
 LOV.tint(lab.edge);
-return {
+return this.__v = {
 bg: lab.bg, vig: 'radial-gradient(80% 62% at 50% 52%,rgba(0,0,0,0) 56%,' + lab.edge + ' 100%)', ink: lab.ink,
 name: lab.name, env: lab.env,
 total: all === 1 ? '1 lezione su ' + sum : all + ' lezioni su ' + sum,
@@ -195,7 +265,7 @@ next: review ? 'Le lezioni pronte sono finite: le prossime sono in arrivo.' : (s
 bars: Array.from({ length: lab.total }, (_, n) => ({ bg: n < done ? lab.ink : n === done ? '#FFFFFF' : 'rgba(255,255,255,.2)' })),
 cta: !started ? 'Inizia la lezione 1' : review ? 'Ripassa le lezioni' : 'Continua dalla lezione ' + resume,
 href: !started ? '#/' + lab.id : review ? '#/' + lab.id + '?lezione=1' : lab.id === 'elettricista' && resume === 6 ? '#/elettricista/deviatore' : '#/' + lab.id + '?lezione=' + resume,
-scene: LOV.sceneVals('lab-' + lab.id, !started ? 0 : review ? 5 : Math.min(5, resume)),
+scene3d: { name: lab.scene, vals: LOV.sceneVals('lab-' + lab.id, !started ? 0 : review ? 5 : Math.min(5, resume)) },
 is0: i === 0, is1: i === 1, is2: i === 2,
 tabs: LABS.map((l, n) => ({ label: l.tab, pressed: String(n === i), pick: () => { LOV.tab(n); this.setState({ i: n }); },
 bg: n === i ? 'linear-gradient(180deg,#1B1D22,#24272D)' : 'linear-gradient(180deg,#30343B,#23262C)',
@@ -203,11 +273,75 @@ sh: n === i ? 'inset 0 2px 3px rgba(0,0,0,.65)' : 'inset 0 1px 0 rgba(255,255,25
 led: n === i ? '#FFC918' : '#4A4F57', glow: n === i ? '0 0 6px #FFC918' : 'none' }))
 };
 }
+afterDraw(host) {
+const s = this.__v.scene3d;
+if (!window.LOV3D || !LOV3D.mount(host.querySelector('.stage3d'), s.name, null, { top: 132, bottom: 30, spin: true })) { no3d(host); return; }
+LOV3D.set(s.vals); LOV3D.focus(null); LOV3D.sync();
+}
 }
 LOV.logic['home'] = Component;
 })();
 """
-    return block('screen', 'home', html, title='', edge=B.WORLD['mat']['edge'], fit='132,524,292,28'), js
+    return block('screen', 'home', html, title='', edge=B.WORLD['mat']['edge']), js
+
+
+# ---------------------------------------------------------------------------
+# IL BANCO LIBERO
+# ---------------------------------------------------------------------------
+TOOLS = [('W', 'Filo', '<path d="M3 13h20"></path>'),
+         ('BAT', 'Pila', '<path d="M3 13h7M16 13h7M10 6v14M16 9.5v7"></path>'),
+         ('GEN', 'Bobina col magnete', '<path d="M2.5 18H6a2.35 2.35 0 0 1 4.7 0a2.35 2.35 0 0 1 4.7 0a2.35 2.35 0 0 1 4.7 0h3.4"></path><circle cx="13" cy="6" r="3" fill="currentColor" stroke="none"></circle><path d="M13 11.5v1.6"></path>'),
+         ('LAMP', 'Lampadina', '<circle cx="13" cy="13" r="6.5"></circle><path d="M3 13h3.5M19.5 13H23M8.4 8.4l9.2 9.2M17.6 8.4l-9.2 9.2"></path>'),
+         ('SW', 'Interruttore', '<path d="M3 13h5M18 13h5M8 13l9-5.5"></path><circle cx="8" cy="13" r="1.3"></circle><circle cx="18" cy="13" r="1.3"></circle>'),
+         ('R', 'Resistenza', '<path d="M3 13h4M19 13h4"></path><rect x="7" y="9.5" width="12" height="7" rx="1"></rect>'),
+         ('LED', 'LED', '<path d="M3 13h6M17 13h6M9 8v10l8-5zM17 8v10M15 5.5l3-3M19 7.5l3-3"></path>'),
+         ('X', 'Gomma', '<path d="m7 21 12-12-5-5L4 14l4 7zM11 21h10"></path>')]
+
+
+def banco_libero():
+    w = B.WORLD['mat']
+    sh = 348
+    keys = ''.join(
+        f'<button type="button" aria-label="{name}" aria-pressed="{{{{ tools.{i}.pressed }}}}" onClick="{{{{ tools.{i}.pick }}}}" class="key" '
+        f'style="{KEY};position:relative;height:48px;background:{{{{ tools.{i}.bg }}}};box-shadow:{{{{ tools.{i}.sh }}}};color:{{{{ tools.{i}.fg }}}}">'
+        f'<span aria-hidden="true" style="position:absolute;right:5px;top:5px;width:6px;height:6px;border-radius:50%;background:{{{{ tools.{i}.led }}}};box-shadow:{{{{ tools.{i}.glow }}}}"></span>'
+        f'<svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{icon}</svg></button>'
+        for i, (t, name, icon) in enumerate(TOOLS))
+    small = f"{KEY};height:48px;padding:0 14px;flex:none;font:600 16px/20px {FB}"
+    html = f"""
+<div style="position:relative;width:390px;height:100%;overflow:hidden;background:{w['bg']};color:{HI};font-family:{FB}">
+{STAGE.replace('@@VB@@', str(sh - 24))}
+<div aria-hidden="true" style="position:absolute;left:0;right:0;top:0;bottom:{sh - 24}px;pointer-events:none;background:radial-gradient(80% 64% at 50% 50%,rgba(0,0,0,0) 56%,{w['edge']} 100%)"></div>
+<div aria-hidden="true" style="position:absolute;left:0;right:0;top:0;height:132px;pointer-events:none;background:linear-gradient(180deg,{w['edge']} 0%,{w['edge']} 60%,{B.rgba0(w['edge'])} 100%)"></div>
+<header style="position:absolute;left:0;right:0;top:0;display:flex;align-items:center;gap:12px;padding:14px 16px 0">
+<a href="#/" aria-label="Torna ai laboratori" class="key" style="{KEY};width:44px;height:44px;flex:none">{B.ICON_BACK}</a>
+<h1 style="margin:0;flex:1;min-width:0;font:700 26px/28px {FH}">Banco libero</h1>
+<span style="font:500 15px/20px {FB};color:{w['ink']}">{{{{ count }}}}</span>
+</header>
+<section class="glass" style="{B.SHEET};height:{sh}px">
+{B.METERS}
+<div aria-live="polite" style="flex:1;min-height:0;display:flex;flex-direction:column;padding-top:14px">
+<h2 style="{B.H2};color:{{{{ titleColor }}}}">{{{{ title }}}}</h2>
+<p style="{B.TXT}">{{{{ text }}}}</p>
+<div style="margin-top:auto;padding-top:10px;display:flex;gap:8px;min-height:48px">
+<sc-if value="{{{{ hasSeg }}}}" hint-placeholder-val="{{{{ false }}}}"><sc-for list="{{{{ segs }}}}" as="o" hint-placeholder-count="3">
+<button type="button" aria-pressed="{{{{ o.pressed }}}}" onClick="{{{{ o.pick }}}}" class="key" style="{KEY};position:relative;flex:1;min-width:0;height:48px;font:700 17px/20px {FH};background:{{{{o.bg}}}};box-shadow:{{{{o.sh}}}}">{B.LED.replace('@@O@@', 'o')}{{{{ o.label }}}}</button>
+</sc-for></sc-if>
+<sc-if value="{{{{ hasDrop }}}}" hint-placeholder-val="{{{{ false }}}}"><button type="button" onClick="{{{{ drop }}}}" class="key" style="{KEYY};flex:1;min-width:0;height:48px;font:700 17px/20px {FH}">{{{{ dropLabel }}}}</button></sc-if>
+<sc-if value="{{{{ hasTurns }}}}" hint-placeholder-val="{{{{ false }}}}"><button type="button" onClick="{{{{ nextTurns }}}}" aria-label="Cambia il numero di spire" class="key" style="{small};padding:0 11px">{{{{ turns }}}}</button></sc-if>
+<sc-if value="{{{{ hasFlip }}}}" hint-placeholder-val="{{{{ false }}}}"><button type="button" onClick="{{{{ flip }}}}" class="key" style="{small};padding:0 11px">Gira</button></sc-if>
+<sc-if value="{{{{ hasDel }}}}" hint-placeholder-val="{{{{ false }}}}"><button type="button" onClick="{{{{ del }}}}" class="key" style="{small};padding:0 11px">Togli</button></sc-if>
+<sc-if value="{{{{ hasClear }}}}" hint-placeholder-val="{{{{ false }}}}"><button type="button" onClick="{{{{ clear }}}}" class="key" style="{small};margin-left:auto">Svuota il banco</button></sc-if>
+</div>
+</div>
+<div role="group" aria-label="Pezzi da appoggiare" style="flex:none;display:grid;grid-template-columns:repeat(8, minmax(0, 1fr));gap:5px;margin-top:12px">{keys}</div>
+</section>
+</div>
+"""
+    js = open(os.path.join(HERE, 'appsrc', 'banco_libero.js')).read().replace('@@TOOLS@@', JS([dict(t=t, name=n) for t, n, _ in TOOLS]))
+    bench = open(os.path.join(HERE, 'banco', 'bench.js')).read()
+    magnet = open(os.path.join(HERE, 'appsrc', 'magnete.js')).read()
+    return block('screen', 'banco', html, title='Banco libero', edge=w['edge']), bench + '\n' + magnet + '\n' + js
 
 
 # ---------------------------------------------------------------------------
@@ -223,7 +357,7 @@ def listing(title, count_hole, content, cur):
 <div class="scroll" style="position:absolute;left:0;right:0;top:70px;bottom:67px;overflow-y:auto;padding:0 16px 24px">
 {content}
 </div>
-<nav aria-label="Sezioni" style="position:absolute;left:0;right:0;bottom:0;height:67px;box-sizing:border-box;padding:6px 16px 12px;background:rgba(17,19,23,.92);border-top:1px solid rgba(255,255,255,.12);display:grid;grid-template-columns:repeat(3, minmax(0, 1fr))">{nav(cur)}</nav>
+<nav aria-label="Sezioni" style="position:absolute;left:0;right:0;bottom:0;height:67px;box-sizing:border-box;padding:6px 16px 12px;background:rgba(17,19,23,.92);border-top:1px solid rgba(255,255,255,.12);display:grid;grid-template-columns:repeat(4, minmax(0, 1fr))">{nav(cur)}</nav>
 </div>
 """
 
@@ -267,7 +401,7 @@ return { groups, count: seen === 1 ? '1 pezzo su ' + all : seen + ' pezzi su ' +
 LOV.logic['atlante'] = Component;
 })();
 """
-    return block('screen', 'atlante', listing('Atlante', 'count', content, 1), title='Atlante', edge=GEDGE), js
+    return block('screen', 'atlante', listing('Atlante', 'count', content, 2), title='Atlante', edge=GEDGE), js
 
 
 def percorso():
@@ -289,9 +423,9 @@ def percorso():
 </sc-for>
 <section style="margin-top:28px">
 <h2 style="margin:0 0 10px;font:700 21px/26px {FH}">Esperimenti liberi</h2>
-<a href="banco.html" class="key" style="{ROW};padding:11px 12px 12px 14px">
-<span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:3px"><span style="font:600 17px/21px {FB}">Banco libero e magnete nella bobina</span>
-<span style="font:400 15px/20px {FB};color:{MID}">Costruisci un circuito da zero o fai cadere il magnete nel tubo di rame: i due strumenti della prima versione.</span></span>{ICON_GO}</a>
+<a href="#/banco" class="key" style="{ROW};padding:11px 12px 12px 14px">
+<span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:3px"><span style="font:600 17px/21px {FB}">Banco libero</span>
+<span style="font:400 15px/20px {FB};color:{MID}">Un ripiano vuoto e i pezzi da appoggiare come vuoi: pila, bobina col magnete che cade, fili, lampadine, interruttori, resistenze, LED.</span></span>{ICON_GO}</a>
 </section>
 <section style="margin-top:28px">
 <button type="button" onClick="{{{{ reset }}}}" class="key" style="{KEY};width:100%;min-height:48px;padding:0 14px;font:600 16px/20px {FB};color:{{{{ resetFg }}}}">{{{{ resetLabel }}}}</button>
@@ -323,7 +457,7 @@ reset: () => { if (!st.ask) { const n = st.n + 1; this.setState({ ask: true, n }
 LOV.logic['percorso'] = Component;
 })();
 """
-    return block('screen', 'percorso', listing('Percorso', 'count', content, 2), title='Percorso', edge=GEDGE), js
+    return block('screen', 'percorso', listing('Percorso', 'count', content, 3), title='Percorso', edge=GEDGE), js
 
 
 # ---------------------------------------------------------------------------
@@ -344,6 +478,8 @@ button{font:inherit;color:inherit}
 .key[disabled]{cursor:default}
 a:focus-visible,button:focus-visible{outline:3px solid #FFC918;outline-offset:2px}
 .glass{-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+.stage3d{touch-action:none}
+.pins [data-at]{will-change:transform}
 .scroll{-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:none}
 .scroll::-webkit-scrollbar{display:none}
 .flow{animation:flow 1.1s linear infinite}
@@ -374,8 +510,11 @@ def page():
     home_block, home_logic = home()
     atl_block, atl_logic = atlante()
     per_block, per_logic = percorso()
-    runtime = open(os.path.join(HERE, 'appsrc', 'runtime.js')).read()
-    boot = ("LOV.data = " + JS(data) + ";\n" + lab_logic + dev_logic + home_logic + atl_logic + per_logic +
+    ban_block, ban_logic = banco_libero()
+    runtime = open(os.path.join(HERE, 'appsrc', 'runtime.js')).read() + '\n' + open(os.path.join(HERE, 'appsrc', 'lov3d.js')).read()
+    import defs3d
+    scenes3d = json.dumps(defs3d.defs(), ensure_ascii=False, separators=(',', ':'))
+    boot = ("LOV.data = " + JS(data) + ";\nif (window.LOV3D) LOV3D.defs = " + scenes3d + ";\n" + NO3D + lab_logic + dev_logic + home_logic + atl_logic + per_logic + ban_logic +
             "LOV.boot();\nif ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === '127.0.0.1' || location.hostname === 'localhost') && window.top === window) { window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); }); }\n")
     assert '</script' not in runtime + boot
     html = f"""<!doctype html>
@@ -411,7 +550,8 @@ def page():
 <div id="strip"></div>
 <div id="frame"><div id="area"><div id="app"></div></div></div>
 <noscript><p>LearnOnVolt ha bisogno di JavaScript per funzionare: attivalo nel browser e ricarica la pagina.</p></noscript>
-{lab_blocks}{dev_block}{home_block}{atl_block}{per_block}<script>
+{lab_blocks}{dev_block}{home_block}{atl_block}{per_block}{ban_block}<script src="vendor/three.min.js"></script>
+<script>
 {runtime}
 {boot}</script>
 </body>
@@ -432,7 +572,7 @@ MANIFEST = {
 }
 SW = """// LearnOnVolt: prima la rete, così vedi sempre l'ultima versione; se manca la linea, l'ultima copia salvata.
 const CACHE = 'learnonvolt';
-const CORE = ['./', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon.svg', @@FONTS@@];
+const CORE = ['./', 'manifest.webmanifest', 'vendor/three.min.js', 'icons/icon-192.png', 'icons/icon.svg', @@FONTS@@];
 self.addEventListener('install', (e) => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then((c) => c.addAll(CORE)).catch(() => {})); });
 self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', (e) => {
@@ -451,6 +591,11 @@ self.addEventListener('fetch', (e) => {
 def assets():
     os.makedirs(os.path.join(OUT, 'fonts'), exist_ok=True)
     os.makedirs(os.path.join(OUT, 'icons'), exist_ok=True)
+    os.makedirs(os.path.join(OUT, 'vendor'), exist_ok=True)
+    for f in ('three.min.js', 'three.LICENSE.txt'):      # dalla cartella dei sorgenti, se c'è; altrimenti resta quella già al suo posto
+        if os.path.exists(os.path.join(HERE, 'vendor', f)) and os.path.abspath(os.path.join(HERE, 'vendor')) != os.path.abspath(os.path.join(OUT, 'vendor')):
+            shutil.copyfile(os.path.join(HERE, 'vendor', f), os.path.join(OUT, 'vendor', f))
+        assert os.path.exists(os.path.join(OUT, 'vendor', f)), 'manca ' + f
     for fam, pkg, w in brand.FACES:      # dai pacchetti, se ci sono; altrimenti restano quelli già nella cartella
         src = f'{brand.FD}{pkg}/files/{pkg}-latin-{w}-normal.woff2'
         dst = os.path.join(OUT, 'fonts', f'{pkg}-{w}.woff2')
@@ -464,23 +609,6 @@ def assets():
     open(os.path.join(OUT, 'manifest.webmanifest'), 'w').write(json.dumps(MANIFEST, ensure_ascii=False, indent=2) + '\n')
     open(os.path.join(OUT, 'sw.js'), 'w').write(SW.replace('@@FONTS@@', ', '.join(f"'fonts/{pkg}-{w}.woff2'" for _, pkg, w in brand.FACES)))
     open(os.path.join(OUT, '.nojekyll'), 'w').write('')
-
-
-def banco():
-    """La prima versione (banco libero e magnete nella bobina) entra com'è, con il ritorno all'app."""
-    d = os.path.join(HERE, 'banco')
-    s = open(os.path.join(d, 'index.src.html')).read()
-    for ph, f in (('/*__CORE__*/', 'core.js'), ('/*__ENGINE__*/', 'engine.js'), ('/*__BENCH__*/', 'bench.js')):
-        assert ph in s, ph
-        s = s.replace(ph, open(os.path.join(d, f)).read(), 1)
-    s = once(s, '<title>Magnete nella bobina</title>', '<title>Esperimenti liberi · LearnOnVolt</title>\n<link rel="icon" href="icons/icon.svg" type="image/svg+xml">\n<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">')
-    s = re.sub(r'<meta name="claude:search"[^>]*>\n', '', s, count=1)
-    back = ('<nav aria-label="LearnOnVolt" style="padding:10px 16px 0"><a href="./#/percorso" style="display:inline-flex;align-items:center;gap:6px;box-sizing:border-box;min-height:44px;padding:0 14px 0 8px;'
-            'border:1px solid var(--line);border-radius:10px;color:inherit;font-weight:600;text-decoration:none">'
-            '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"></path></svg>LearnOnVolt</a></nav>\n')
-    s = once(s, '<header>\n  <h1>Magnete nella bobina</h1>', back + '<header>\n  <h1>Magnete nella bobina</h1>')
-    open(os.path.join(OUT, 'banco.html'), 'w').write(s)
-    return len(s)
 
 
 def preview_html():
@@ -520,7 +648,8 @@ def images():
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
     assets()
-    print('banco.html', banco())
+    if os.path.exists(os.path.join(OUT, 'banco.html')):      # la pagina della prima versione non fa più parte dell'app
+        os.remove(os.path.join(OUT, 'banco.html'))
     if '--senza-immagini' not in sys.argv:
         images()
     html = page()

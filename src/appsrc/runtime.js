@@ -105,7 +105,7 @@ function morph(live, next) {
         var bat = b.attributes, aat = a.attributes, i, nm;
         for (i = aat.length - 1; i >= 0; i--) { nm = aat[i].name; if (!b.hasAttribute(nm)) a.removeAttribute(nm); }
         for (i = 0; i < bat.length; i++) { nm = bat[i].name; if (a.getAttribute(nm) !== bat[i].value) a.setAttribute(nm, bat[i].value); }
-        morph(a, b);
+        if (!a.hasAttribute('data-keep')) morph(a, b);      // data-keep: quello che c'è dentro è di qualcun altro (il canvas 3D)
       } else if (a.nodeValue !== b.nodeValue) a.nodeValue = b.nodeValue;
       a = a.nextSibling;
     }
@@ -128,7 +128,7 @@ window.DCLogic = DCLogic;
 
 // ---------------------------------------------------------------- schermate, percorsi, misure
 var ROUTES = { '': 'home', 'circuiti': 'lab-circuiti', 'elettricista': 'lab-elettricista', 'pcb': 'lab-pcb',
-  'elettricista/deviatore': 'deviatore', 'atlante': 'atlante', 'percorso': 'percorso' };
+  'elettricista/deviatore': 'deviatore', 'atlante': 'atlante', 'percorso': 'percorso', 'banco': 'banco' };
 var app, area, cur = null, handlers = [], H = 844;
 
 function layout() {
@@ -161,15 +161,17 @@ function show(name, params) {
     tpl.innerHTML = out.join('');
     morph(host, tpl.content);
     handlers = hs;
+    if (comp.afterDraw) comp.afterDraw(host);
   }
   comp.__draw = draw;
+  if (window.LOV3D && LOV3D.unmount) LOV3D.unmount();
   cur = me;
   LOV.tint(def.edge);
-  draw();
   app.textContent = '';
   app.appendChild(host);
   document.title = def.title ? def.title + ' · LearnOnVolt' : 'LearnOnVolt';
   layout();
+  draw();
   try { host.focus({ preventScroll: true }); } catch (e) {}
 }
 
@@ -197,8 +199,12 @@ function boot() {
   window.addEventListener('hashchange', route);
   window.addEventListener('resize', layout);
   if (window.visualViewport) window.visualViewport.addEventListener('resize', layout);
-  route();
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(layout);
+  var started = false;
+  function start() { if (started) return; started = true; route(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(layout); }
+  if (document.fonts && document.fonts.load) {
+    Promise.all(["600 20px 'Barlow Semi Condensed'", "700 20px 'Barlow Semi Condensed'", "500 20px 'Barlow Semi Condensed'"].map(function (f) { return document.fonts.load(f); })).then(start, start);
+    setTimeout(start, 1500);
+  } else start();
 }
 LOV.boot = boot;
 LOV.sceneVals = function (name, lesson) { return new LOV.logic[name]({ lezione: lesson, anteprima: true }).renderVals(); };

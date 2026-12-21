@@ -329,8 +329,8 @@ if (s === 5) ctl = { kind: 'sw', label: 'Interruttore', on: st.sw, state: st.sw 
             dict(t='L’interruttore', d='Va sempre sulla fase: a luce spenta al portalampada non deve arrivare tensione. Premilo e guarda l’alone.'),
         ],
         pieces=[
-            dict(id='contatore', frm=1, side='b', name='Contatore', full='Contatore', desc='Misura l’energia che la casa prende dalla rete, in chilowattora. Da qui in poi l’impianto è tuo.', chips=['230 V', '3 kW', 'kWh']),
-            dict(id='quadro', frm=2, side='t', name='Quadro', full='Quadro elettrico', desc='Divide l’impianto in linee e protegge ognuna. Nelle prossime lezioni lo apri e lo cabli.', chips=['C10 luci', 'C16 prese', '30 mA']),
+            dict(id='contatore', frm=1, side='b', name='Contatore', full='Contatore', desc='Misura l’energia che la casa prende dalla rete, in chilowattora. Da qui in poi l’impianto è tuo.', chips=['230 V', '3 kW', 'kWh'], apri='Coperchio', aperto='Dentro: la fase passa per lo shunt, che misura la corrente, e per il relè di distacco. Il neutro passa dritto. Quello vero è sigillato.'),
+            dict(id='quadro', frm=2, side='t', name='Quadro', full='Quadro elettrico', desc='Divide l’impianto in linee e protegge ognuna. Nelle prossime lezioni lo apri e lo cabli.', chips=['C10 luci', 'C16 prese', '30 mA'], apri='Sportello', aperto='Dal differenziale la fase scende al pettine e sale nei due magnetotermici: C10 per le luci, C16 per le prese. In basso la barra di terra.'),
             dict(id='cavi', frm=3, side='t', name='Tubo e cavi', full='Tubo e cavi', desc='Marrone la fase, blu il neutro, giallo-verde la terra. Le giunzioni si fanno solo nelle scatole.', chips=['1,5 mm² luci', '2,5 mm² prese']),
             dict(id='lampada', frm=4, side='b', name='Punto luce', full='Punto luce', desc='La lampada sta tra fase e neutro. La terra arriva fin qui per i lampadari di metallo.', chips=['9 W', '39 mA']),
             dict(id='interruttore', frm=5, side='b', name='Interruttore', act='sw', aria='Interruttore: accendi o spegni la luce'),

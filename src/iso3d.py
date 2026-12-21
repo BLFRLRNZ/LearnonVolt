@@ -214,6 +214,18 @@ class Scene:
         self.add(f'<polyline class="fglow" {base} stroke="{col}" stroke-width="{sw + 4}" opacity="0.16"></polyline>')
         self.add(f'<polyline class="flow" {base} stroke="#FFF0B0" stroke-width="{sw}" stroke-dasharray="1.5 9"></polyline>')
 
+    def pool(self, c3, r, col, hole=None, n=40):
+        """Una pozza di luce sul pavimento, legata a un nome."""
+        o = f' opacity="{{{{{hole}}}}}"' if hole else ''
+        self.add(f'<polygon points="{fmt(self.circle_pts(c3, r, "z", n))}" fill="{self.rad(col, 0.75, 0.0, 0.3)}"{o}></polygon>')
+
+    def ring(self, c3, r, stroke, sw=0.9, n=28):
+        """Un cerchio vuoto sul piano, come nelle serigrafie."""
+        self.add(f'<polygon points="{fmt(self.circle_pts(c3, r, "z", n))}" fill="none" stroke="{stroke}" stroke-width="{sw}"></polygon>')
+
+    def tag(self, name=None, detail=False):
+        """Dice a quale pezzo appartiene quello che segue: serve solo al 3D vero."""
+
     def shadow(self, pts3, dz=3.0, grow=5.0, op=0.16, col='#000000'):
         """Ombra a terra: tre sagome via via più larghe fanno la penombra."""
         ps = fmt([self.P(q[0], q[1], q[2] - dz, track=False) for q in pts3])
