@@ -126,7 +126,7 @@ function Model(def) {
       return buckets[key];
     }
     ops.forEach(function (op) {
-      if (op.t === 'g') { var g = new T.Group(); parent.add(g); register(g, op.hole, op.cls); if (op.dyn) self.dyn[op.dyn] = g; buildGroup(op.kids, g, g); return; }
+      if (op.t === 'g') { var g = new T.Group(); parent.add(g); register(g, op.hole, op.cls); if (op.dyn) self.dyn[op.dyn] = g; if (op.pos) g.position.set(op.pos[0], op.pos[1], op.pos[2]); buildGroup(op.kids, g, g); return; }
       if (op.hole) { var hg = new T.Group(); parent.add(hg); register(hg, op.hole, null); var one = {}; for (var k in op) if (k !== 'hole') one[k] = op[k]; one.unlit = 1; buildGroup([one], hg, hg); return; }
       var i, B, pts, r;
       switch (op.t) {
@@ -221,7 +221,7 @@ function Model(def) {
         if (q.tag && q.kind !== 'H') {
           geo.computeBoundingBox();
           var bx = (q.det ? self.boxesDet : self.boxes), bb = bx[q.tag] || (bx[q.tag] = new T.Box3());
-          bb.union(geo.boundingBox);
+          bb.union(parent === self.root ? geo.boundingBox : geo.boundingBox.clone().translate(parent.position));      // un gruppo spostato porta con sé la sua scatola
         }
       }
       if (q.lines.length) {
@@ -407,23 +407,34 @@ function pins() {
     el.style.transform = 'translate3d(' + ((PV.x * 0.5 + 0.5) * c.w).toFixed(1) + 'px,' + ((-PV.y * 0.5 + 0.5) * c.h).toFixed(1) + 'px,0)';
   }
 }
-// gesti: un dito gira, due dita (o la rotella) avvicinano
+// gesti: un dito gira; due dita avvicinano e spostano; col mouse la rotella avvicina e il tasto destro (o maiuscolo) sposta
+function panBy(dx, dy) {                                 // sposta il punto guardato lungo il piano d'appoggio
+  var c = cur, d = dirOf(c.az, c.pol, new T.Vector3()), right = new T.Vector3().crossVectors(new T.Vector3(0, 0, 1), d).normalize();
+  var fwd = new T.Vector3(-d.x, -d.y, 0); if (fwd.lengthSq() < 1e-6) fwd.set(0, 1, 0); fwd.normalize();
+  var upp = 2 * c.dist * Math.tan(camera.fov * DEG / 2) / c.h, v = right.multiplyScalar(-dx * upp).addScaledVector(fwd, dy * upp / Math.max(0.35, Math.cos(c.pol)));
+  var b = c.model.focusTag ? c.model.boxOf(c.model.focusTag) : c.model.def;
+  c.gtgt.add(v);
+  if (b) { c.gtgt.x = Math.max(b.lo[0], Math.min(b.hi[0], c.gtgt.x)); c.gtgt.y = Math.max(b.lo[1], Math.min(b.hi[1], c.gtgt.y)); }
+  c.tgt.x = c.gtgt.x; c.tgt.y = c.gtgt.y;
+}
 var ptr = {};
 function onDown(e) {
   if (!cur) return;
-  ptr[e.pointerId] = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t: performance.now() };
+  ptr[e.pointerId] = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t: performance.now(), pan: e.pointerType === 'mouse' && (e.button === 2 || e.button === 1 || e.shiftKey) };
   cur.down = true; cur.touched = performance.now();
   try { canvas.setPointerCapture(e.pointerId); } catch (x) {}
 }
 function onMove(e) {
   var p = ptr[e.pointerId]; if (!p || !cur) return;
   var ids = Object.keys(ptr), c = cur, sc = c.host.getBoundingClientRect().width / c.w || 1;
-  if (ids.length === 1) {
+  if (ids.length === 1 && p.pan) panBy((e.clientX - p.x) / sc, (e.clientY - p.y) / sc);
+  else if (ids.length === 1) {
     c.gaz -= (e.clientX - p.x) / sc * 0.0085; c.gpol = Math.max(c.polMin, Math.min(c.polMax, c.gpol - (e.clientY - p.y) / sc * 0.0065));
   } else if (ids.length === 2) {
     var o = ptr[ids[0] == e.pointerId ? ids[1] : ids[0]];
     var d0 = Math.hypot(p.x - o.x, p.y - o.y), d1 = Math.hypot(e.clientX - o.x, e.clientY - o.y);
     if (d0 > 8) zoomBy(d0 / d1);
+    panBy((e.clientX - p.x) / sc / 2, (e.clientY - p.y) / sc / 2);
   }
   p.x = e.clientX; p.y = e.clientY; c.touched = performance.now(); c.dirty = true;
 }
@@ -431,7 +442,7 @@ function onUp(e) {
   var p = ptr[e.pointerId]; delete ptr[e.pointerId];
   if (!cur) return;
   cur.down = Object.keys(ptr).length > 0;
-  if (p && e.type === 'pointerup' && Math.hypot(e.clientX - p.x0, e.clientY - p.y0) < 7 && performance.now() - p.t < 450) tap(e);
+  if (p && !p.pan && e.type === 'pointerup' && Math.hypot(e.clientX - p.x0, e.clientY - p.y0) < 7 && performance.now() - p.t < 450) tap(e);
 }
 function zoomBy(f) { var c = cur; c.zoom = Math.max(0.3, Math.min(1.7, (c.zoom || 1) * f)); c.gdist = c.fit * c.zoom; c.dirty = true; c.touched = performance.now(); }
 function onWheel(e) { if (!cur) return; e.preventDefault(); zoomBy(Math.exp(e.deltaY * 0.0012)); }
@@ -511,6 +522,8 @@ L3.focus = function (tag) {
 L3.move = function (name, x, y, z) { var g = cur && cur.model.dyn[name]; if (g && (g.position.x !== x || g.position.y !== y || g.position.z !== z)) { g.position.set(x, y, z); cur.dirty = true; } };   // sposta un gruppo che si muove da solo (il magnete che cade)
 // su uno schermo largo gli strumenti stanno in una colonna a lato: L3.pad = { left, right } dice quanti pixel coprono
 L3.repad = function () { if (cur) { var p = L3.pad || {}, l = p.left || 0, r = p.right || 0; if (cur.left !== l || cur.right !== r) { cur.left = l; cur.right = r; refit(true); cur.dirty = true; } } };
+L3.turn = function (name, a) { var g = cur && cur.model.dyn[name]; if (g && g.rotation.z !== a) { g.rotation.z = a; cur.dirty = true; } };   // fa girare un gruppo attorno al suo perno
+L3.bands = function (top, bottom) { if (cur && (cur.top !== top || cur.bottom !== bottom)) { cur.top = top; cur.bottom = bottom; refit(false); cur.dirty = true; } };   // cambia le fasce coperte sopra e sotto
 L3.sync = function () { if (cur) { place(); pins(); cur.dirty = true; } };
 L3.reset = function () { if (cur) { var d = cur.model.def, a0 = (d.az == null ? 45 : d.az) * DEG; cur.gaz = a0 + Math.round((cur.az - a0) / (2 * Math.PI)) * 2 * Math.PI; cur.gpol = (d.pol == null ? 54.74 : d.pol) * DEG; cur.zoom = 1; refit(false); cur.dirty = true; } };
 L3.unmount = function (host) {
@@ -522,12 +535,13 @@ L3.project = function (x, y, z) {                        // dove cade sullo sche
   var r = canvas.getBoundingClientRect();
   return { x: r.left + (PV.x * 0.5 + 0.5) * r.width, y: r.top + (-PV.y * 0.5 + 0.5) * r.height };
 };
-L3.debug = function () { return cur ? { q: QUAL, az: cur.az, pol: cur.pol, dist: cur.dist, w: cur.w, h: cur.h, fit: cur.fit, calls: renderer.info.render.calls, tris: renderer.info.render.triangles } : null; };
+L3.debug = function () { return cur ? { q: QUAL, tx: cur.tgt.x, ty: cur.tgt.y, az: cur.az, pol: cur.pol, dist: cur.dist, w: cur.w, h: cur.h, fit: cur.fit, calls: renderer.info.render.calls, tris: renderer.info.render.triangles } : null; };
 L3.view = function (az, pol, zoom) { if (cur) { if (az != null) cur.gaz = cur.az = az * DEG; if (pol != null) cur.gpol = cur.pol = pol * DEG; if (zoom) { cur.zoom = zoom; cur.gdist = cur.dist = cur.fit * zoom; } cur.dirty = true; } };
 function wire() {
   canvas.addEventListener('pointerdown', onDown); canvas.addEventListener('pointermove', onMove);
   canvas.addEventListener('pointerup', onUp); canvas.addEventListener('pointercancel', onUp);
   canvas.addEventListener('wheel', onWheel, { passive: false });
+  canvas.addEventListener('contextmenu', function (e) { e.preventDefault(); });
   canvas.addEventListener('dblclick', function () { L3.reset(); });
 }
 })();

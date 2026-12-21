@@ -10,15 +10,16 @@ Un'app per imparare l'elettricità facendo. Ci sono tre laboratori, ognuno parte
 
 L'alone arancione dice dove c'è tensione, i trattini che scorrono dicono dove passa corrente, e i due display in basso le misurano.
 
-## Cosa c'è nella versione 0.3
+## Cosa c'è nella versione 0.4
 
-- **Si adatta allo schermo**: sul telefono la colonna di sempre; sul tablet in piedi la stessa, più larga e più grande; sul tablet sdraiato e sul computer la scena prende tutto lo schermo e gli strumenti stanno in una colonna a destra. Col mouse si trascina per girare, la rotella avvicina e il doppio clic riporta alla vista iniziale.
-- **Scene in 3D vero**: si girano con un dito e si avvicinano con due. Un muro che finisce davanti si fa trasparente.
-- **Pezzi da esplorare**: tocchi un pezzo, resta solo lui e lo rigiri come vuoi. Contatore e quadro elettrico si aprono per vedere dentro.
-- **Banco libero**: un ripiano vuoto e otto attrezzi (filo, pila, bobina col magnete, lampadina, interruttore, resistenza, LED, gomma). Appoggi i pezzi tra due punti e il circuito funziona davvero: se manca la resistenza il LED si brucia, se colleghi i poli c'è il cortocircuito.
-- **Bobina col magnete**: l'esperimento da cui è nata l'app, ora un pezzo del banco. Lasci cadere il magnete nel tubo e, al rallentatore, vedi il lampo del LED e la corrente che frena la caduta. Puoi cambiare il numero di spire.
-- Le prime 5 lezioni di ogni laboratorio, più la lezione del deviatore (16 lezioni su 32 previste).
-- **Atlante** dei pezzi incontrati e **Percorso** con tutte le lezioni, fatte e in arrivo.
+- **Banco libero che vive nel tempo**: sedici pezzi da appoggiare tra due punti, e ognuno fa qualcosa. Il motorino fa girare l'elica, il cicalino suona, il condensatore si carica piano, la corrente alternata va e viene, il fusibile salta, la fotoresistenza reagisce a luce e buio, il potenziometro regola, il pulsante torna su da solo. Un LED senza resistenza brilla troppo e dopo un attimo si brucia.
+- **Il banco capisce che cosa monti** e lo dice: pile in fila (in serie) o affiancate (in parallelo), lampadine che si dividono la tensione, il LED al contrario o con pochi volt, il cortocircuito.
+- **Banco che si allarga**: quattro grandezze, da 5 × 4 a 12 × 9 punti. Con due dita (o il tasto destro del mouse) sposti la vista.
+- **Bobina col magnete**: l'esperimento da cui è nata l'app. Lasci cadere il magnete nel tubo e, al rallentatore, vedi il lampo del LED e la corrente che frena la caduta.
+- **Una scheda per ogni pezzo**: nei laboratori e sul banco ogni pezzo si isola, si rigira e racconta com'è fatto, come funziona e a che cosa stare attenti. Contatore e quadro elettrico si aprono.
+- **Scene in 3D vero**: un dito gira, due dita avvicinano e spostano; col mouse trascini, usi la rotella e il doppio clic riporta alla vista iniziale.
+- **Si adatta allo schermo**: telefono, tablet in piedi, tablet sdraiato e computer hanno ciascuno la sua impaginazione.
+- Le prime 5 lezioni di ogni laboratorio, più la lezione del deviatore (16 lezioni su 32 previste), con **Atlante** dei pezzi e **Percorso**.
 - I progressi e il circuito del banco restano salvati nel browser del dispositivo. Non c'è nessun server e nessun dato lascia il telefono.
 
 ## Aprirla e installarla sul telefono

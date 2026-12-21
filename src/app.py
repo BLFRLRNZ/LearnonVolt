@@ -27,7 +27,61 @@ AFTER = {'circuiti': ('#/percorso', 'Vedi il percorso'), 'elettricista': ('#/ele
 ACT_DESC = {('circuiti', 'interruttore'): 'Apre o chiude l’anello del circuito: aperto, la corrente si ferma dappertutto.',
             ('elettricista', 'interruttore'): 'Interrompe la fase prima della lampada: a luce spenta al portalampada non arriva tensione.',
             ('pcb', 'morsetto'): 'Porta sulla scheda i 5 volt dell’alimentazione: da qui partono le piste.'}
-VERSION = '0.3'
+VERSION = '0.4'
+# le schede ricche dei pezzi dei laboratori: com'è fatto, come funziona, una cosa da ricordare
+MORE = {
+ ('circuiti', 'pila'): [('Com’è fatta.', 'Sei pilette da 1,5 V impilate in fila dentro l’involucro: per questo fa 9 V. I due bottoni in alto sono i poli: quello più piccolo e liscio è il +.'),
+                        ('Come funziona.', 'Una reazione chimica tiene i due poli a tensioni diverse. Chiudendo il circuito la corrente esce dal +, attraversa i pezzi e rientra dal −.'),
+                        ('Attenzione.', 'Non unire mai i due poli con un filo solo: è un cortocircuito, la pila scalda e si scarica in pochi minuti.')],
+ ('circuiti', 'lampadina'): [('Com’è fatta.', 'Un filamento di tungsteno a spirale in un bulbo di vetro senz’aria. I due capi arrivano uno alla punta e uno alla vite dell’attacco.'),
+                             ('Come funziona.', 'Il filamento frena la corrente e si scalda fino a diventare incandescente. Funziona in tutti e due i versi.'),
+                             ('Da sapere.', 'Quasi tutta l’energia diventa calore e solo poca luce: per questo in casa oggi si usano i LED.')],
+ ('circuiti', 'interruttore'): [('Com’è fatto.', 'Una lamella di metallo che si appoggia su un contatto o se ne stacca. Tra i contatti aperti resta aria, che non conduce.'),
+                                ('Come funziona.', 'Chiuso è un pezzo di filo; aperto interrompe l’anello, e la corrente si ferma dappertutto, non solo lì.'),
+                                ('Da sapere.', 'Non consuma niente: lascia passare o ferma. Il suo simbolo è un tratto sollevato tra due pallini.')],
+ ('circuiti', 'resled'): [('La resistenza.', 'Un cilindretto con fasce colorate che ne dicono il valore in ohm. Non ha un verso: si monta come capita.'),
+                          ('Il LED.', 'Una cupola di resina con dentro un cristallo. Il piedino lungo è il +; montato al contrario non si accende.'),
+                          ('Perché stanno insieme.', 'Il LED lasciato solo farebbe passare troppa corrente e si brucerebbe. La resistenza in serie la limita a pochi milliampere.')],
+ ('circuiti', 'multimetro'): [('Com’è fatto.', 'Uno strumento con un selettore al centro e due puntali: rosso per il +, nero per il −. Il selettore sceglie che cosa misurare.'),
+                              ('Come si usa.', 'Per la tensione i puntali si appoggiano ai due capi del pezzo, in parallelo. Per la corrente va messo in fila, aprendo il circuito.'),
+                              ('Attenzione.', 'Sulla portata della corrente è quasi un filo: appoggiato ai poli di una pila fa un cortocircuito.')],
+ ('elettricista', 'contatore'): [('Com’è fatto.', 'Una scatola sigillata dal distributore, con un display e un limitatore. Dentro passano fase e neutro appena arrivati dalla strada.'),
+                                 ('Come funziona.', 'Misura tensione e corrente istante per istante e somma l’energia consumata, in chilowattora. Se chiedi più della potenza del contratto, il limitatore stacca.'),
+                                 ('Da sapere.', 'È il confine: prima è della rete, dopo è il tuo impianto. Il sigillo non si tocca.')],
+ ('elettricista', 'quadro'): [('Com’è fatto.', 'Una cassetta con una guida di metallo su cui si agganciano gli interruttori, uno accanto all’altro, dietro uno sportello.'),
+                              ('Che cosa c’è dentro.', 'Il differenziale stacca se una parte della corrente sfugge verso terra, per esempio attraverso una persona. I magnetotermici, uno per linea, staccano per sovraccarico o cortocircuito.'),
+                              ('Attenzione.', 'Prima di lavorare su una linea si abbassa la sua leva e si controlla col tester che la tensione non ci sia più.')],
+ ('elettricista', 'cavi'): [('Come sono fatti.', 'Fili di rame con guaina colorata, infilati in un tubo corrugato murato nella parete. Le scatole di derivazione sono i punti dove i fili si uniscono.'),
+                            ('I colori.', 'Marrone (o nero o grigio) la fase, blu il neutro, giallo-verde la terra. Il giallo-verde non si usa mai per altro.'),
+                            ('Le sezioni.', 'Più corrente deve passare, più grosso è il rame: 1,5 mm² per le luci, 2,5 mm² per le prese. Un filo troppo sottile scalda.')],
+ ('elettricista', 'lampada'): [('Com’è fatto.', 'Dal soffitto escono fase, neutro e terra. Il portalampada regge la lampadina e le porta i due contatti.'),
+                               ('Come funziona.', 'La lampada sta tra la fase, che arriva passando dall’interruttore, e il neutro, che torna al quadro. Una lampadina a LED da 9 W assorbe circa 39 mA.'),
+                               ('Attenzione.', 'La lampadina si cambia a interruttore spento, meglio ancora con la linea luci abbassata al quadro.')],
+ ('elettricista', 'interruttore'): [('Com’è fatto.', 'Una scatola murata nella parete, un supporto, il meccanismo con il tasto e la placca di finitura. Dietro ha due morsetti a vite.'),
+                                    ('Come funziona.', 'Interrompe la fase prima che arrivi alla lampada; il neutro invece va diretto. Così a luce spenta al portalampada non c’è tensione.'),
+                                    ('Da sapere.', 'Per comandare la stessa luce da due punti servono due deviatori, che hanno tre morsetti invece di due.')],
+ ('pcb', 'laminato'): [('Com’è fatto.', 'Strati di tessuto di vetro impregnati di resina e pressati a caldo, con sopra un foglio di rame spesso 35 millesimi di millimetro.'),
+                       ('Perché questo materiale.', 'È rigido, isola bene, regge il calore del saldatore e non brucia facilmente: FR sta per «ritardante di fiamma».'),
+                       ('Da sapere.', 'Le schede semplici hanno rame su una o due facce; quelle dei telefoni hanno anche dieci strati interni.')],
+ ('pcb', 'piste'): [('Come si fanno.', 'Si protegge il rame che deve restare e si scioglie via tutto il resto con un bagno chimico: quello che rimane sono le piste.'),
+                    ('Come funzionano.', 'Una pista è un filo piatto. Più è larga, più corrente porta senza scaldarsi: quelle di alimentazione sono più grosse di quelle dei segnali.'),
+                    ('Le vie.', 'Fori con le pareti ramate, che portano il collegamento da una faccia all’altra della scheda.')],
+ ('pcb', 'mask'): [('Com’è fatta.', 'Una vernice, di solito verde, stesa su tutta la scheda tranne che sulle piazzole da saldare.'),
+                   ('A che cosa serve.', 'Isola le piste, le protegge dall’ossido e impedisce allo stagno di fare ponti tra piazzole vicine.'),
+                   ('La serigrafia.', 'Le scritte bianche sopra la vernice: sigle dei componenti (R1, C1, U1), versi e polarità. Servono a chi monta e a chi ripara.')],
+ ('pcb', 'morsetto'): [('Com’è fatto.', 'Un blocchetto di plastica con dentro due gabbiette di metallo e due viti. I piedini sotto sono saldati alla scheda.'),
+                       ('Come funziona.', 'Infili il filo spelato nella gabbietta e stringi la vite: il contatto è fatto, e si può disfare quando vuoi.'),
+                       ('Attenzione.', 'Qui entrano i 5 V: il + e il − sono segnati sulla serigrafia. Invertiti possono rovinare il chip.')],
+ ('pcb', 'resled'): [('Come sono fatti.', 'Componenti a foro passante: i piedini attraversano la scheda e vengono saldati dall’altra parte.'),
+                     ('Come funzionano.', 'Come sul banco: la resistenza da 330 Ω limita a circa 9 mA la corrente che accende il LED.'),
+                     ('La saldatura.', 'Lo stagno fuso bagna piedino e piazzola e, raffreddandosi, li unisce sia elettricamente sia meccanicamente.')],
+ ('pcb', 'regcap'): [('Il regolatore.', 'Un piccolo chip con tre piedini: ingresso, massa, uscita. Dentro ha un transistor che si apre più o meno per tenere fissa l’uscita.'),
+                     ('Come funziona.', 'Riceve 5 V e ne restituisce 3,3 stabili, trasformando la differenza in calore. Il microcontrollore ha bisogno di una tensione precisa.'),
+                     ('Il condensatore.', 'Sta accanto e fa da serbatoio: quando il chip chiede corrente all’improvviso gliela dà subito, e la tensione non traballa.')],
+ ('pcb', 'mcu'): [('Com’è fatto.', 'Un quadratino di plastica nera con dentro una scheggia di silicio: milioni di transistor che formano processore, memoria e porte. I piedini sono saldati in superficie.'),
+                  ('Come funziona.', 'Esegue un programma, un’istruzione dopo l’altra, milioni di volte al secondo. Ogni piedino può essere un’uscita, accesa o spenta, oppure un ingresso che legge una tensione.'),
+                  ('Da sapere.', 'Per far lampeggiare il LED il programma mette il piedino a 3,3 V, aspetta, lo riporta a 0 e ricomincia.')],
+}
 FH, FB, KEY, KEYY = B.FH, B.FB, B.KEY, B.KEYY
 HI, MID, LOW = '#F4F2EC', '#C6C8CC', '#979BA3'
 GRAPH = 'radial-gradient(120% 46% at 50% 0%,#2B2F36 0%,#17191D 62%,#0E0F12 100%)'
@@ -58,6 +112,13 @@ def lab_body():
     b = t.index('@@SPOTS@@\n</div>') + len('@@SPOTS@@\n</div>')
     t = t[:a] + STAGE + '\n<div class="pins" style="position:absolute;left:0;top:0;right:0;bottom:@@VB@@px;pointer-events:none">\n@@SPOTS@@\n</div>' + t[b:]
     t = once(t, 'Tocca i punti nella scena per conoscere i pezzi.', 'Trascina per girare la scena. Tocca un pezzo per esplorarlo.')
+    t = once(t, '@@METERS@@\n<sc-if value="{{ isLesson }}" hint-placeholder-val="{{ true }}">', '<sc-if value="{{ isLesson }}" hint-placeholder-val="{{ true }}">@@METERS@@</sc-if>\n<sc-if value="{{ isLesson }}" hint-placeholder-val="{{ true }}">')
+    t = once(t, '<p style="@@TXT@@">{{ pText }}</p>', '<div class="scroll" style="flex:1;min-height:0;overflow-y:auto;margin-top:6px"><p style="@@TXT@@;margin-top:0">{{ pText }}</p>'
+             '<sc-for list="{{ pInfo }}" as="q" hint-placeholder-count="3"><p style="margin:9px 0 0;font:400 16px/22px @@FB@@;color:#C6C8CC"><span style="font-weight:600;color:#F4F2EC">{{ q.k }}</span> {{ q.t }}</p></sc-for></div>')
+    t = once(t, '<sc-if value="{{ hasSwitch }}" hint-placeholder-val="{{ false }}">\n<button type="button" role="switch" aria-checked="{{ swOn }}" onClick="{{ swTap }}" class="key" style="@@KEY@@;width:100%;height:56px;',
+             '<sc-if value="{{ hasSwitch }}" hint-placeholder-val="{{ false }}">\n<div style="display:flex;gap:8px">\n<button type="button" role="switch" aria-checked="{{ swOn }}" onClick="{{ swTap }}" class="key" style="@@KEY@@;flex:1;min-width:0;height:56px;')
+    t = once(t, '@@ROCKER@@\n</button>\n</sc-if>', '@@ROCKER@@\n</button>\n<sc-if value="{{ swPiece }}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{ swCard }}" aria-label="Apri la scheda di questo pezzo" class="key" '
+             'style="@@KEY@@;height:56px;padding:0 14px;flex:none;font:600 16px/20px @@FB@@">Scheda</button></sc-if>\n</div>\n</sc-if>')
     chips = '<div style="margin-top:auto;padding-top:10px;display:flex;flex-wrap:wrap;gap:8px">'
     a = t.index(chips)
     b = t.index('</div>', t.index('</sc-for>', a)) + len('</div>')
@@ -93,6 +154,9 @@ def lab_js():
     t = once(t, "return { aria: p.act ? p.aria : 'Apri la scheda: ' + p.name, left: p.x + 'px', top: p.y + 'px',", "return { id: p.id, at: p.tag || p.id, aria: p.act ? p.aria : 'Apri la scheda: ' + p.name,")
     t = once(t, "v.toggleNames = () => this.setState({ names: !st.names });\nreturn v;\n}\n}", """v.toggleNames = () => this.setState({ names: !st.names });
 if (st.f) v.spots = [];
+const ap = v.hasSwitch ? PIECES.find((p) => p.act && acts[p.act] === v.swTap && st.s >= p.from) : null;      // il pezzo che questo comando muove
+v.swPiece = !!ap; v.swCard = () => { if (ap) this.setState({ f: ap.id, k: st.k + 1, op: false }); };
+v.pInfo = fp ? (fp.more || []).map((m) => ({ k: m[0], t: m[1] })) : [];
 this.__v = v; this.__acts = acts;
 return v;
 }
@@ -115,7 +179,7 @@ if (p.act) { const f = this.__acts && this.__acts[p.act]; if (f) f(); } else if 
     t = once(t, "this.state = { s: @@INIT@@, sw: true, r: 1, pw: true, bk: false, names: false, f: null, k: 0 };",
              """const q = props || {}, far = LOV.far(ID);
 let s0 = q.anteprima ? Math.max(0, Math.min(5, q.lezione | 0)) : q.lezione != null ? Math.max(0, Math.min(5, far, q.lezione | 0)) : Math.min(5, LOV.at(ID)), f0 = null;
-const pz = q.pezzo ? PIECES.find((p) => p.id === q.pezzo && !p.act && p.from <= far) : null;
+const pz = q.pezzo ? PIECES.find((p) => p.id === q.pezzo && p.from <= far) : null;
 if (pz) { s0 = Math.max(pz.from, Math.min(s0, pz.until || 5)); f0 = pz.id; }
 if (!q.anteprima) LOV.reach(ID, s0);
 this.state = { s: s0, sw: true, r: 1, pw: true, bk: false, names: false, f: f0, k: 0, op: false };""")
@@ -152,6 +216,9 @@ def labs():
             for k in ('apri', 'aperto'):
                 if k in p:
                     q[k] = p[k]
+            if p.get('act'):                               # anche i pezzi che si comandano hanno la loro scheda
+                q['full'] = p['name']; q['desc'] = ACT_DESC[(lid, p['id'])]; q['chips'] = []
+            q['more'] = MORE[(lid, p['id'])]
             pieces.append(q)
         html = B.fill(lab_body(), BG=w['bg'], EDGE=w['edge'], EDGE0=B.rgba0(w['edge']), INK=w['ink'], NAME=c['name'], STH=B.STH, SH=B.SH, NB=B.SH + 12, VB=B.SH - 24,
                       SPOTS=SPOTS3D, METERS=B.METERS, ROCKER=B.rocker('sw'), LED=B.LED.replace('@@O@@', 'o'),
@@ -289,26 +356,112 @@ LOV.logic['home'] = Component;
 # ---------------------------------------------------------------------------
 # IL BANCO LIBERO
 # ---------------------------------------------------------------------------
-TOOLS = [('W', 'Filo', '<path d="M3 13h20"></path>'),
-         ('BAT', 'Pila', '<path d="M3 13h7M16 13h7M10 6v14M16 9.5v7"></path>'),
-         ('GEN', 'Bobina col magnete', '<path d="M2.5 18H6a2.35 2.35 0 0 1 4.7 0a2.35 2.35 0 0 1 4.7 0a2.35 2.35 0 0 1 4.7 0h3.4"></path><circle cx="13" cy="6" r="3" fill="currentColor" stroke="none"></circle><path d="M13 11.5v1.6"></path>'),
-         ('LAMP', 'Lampadina', '<circle cx="13" cy="13" r="6.5"></circle><path d="M3 13h3.5M19.5 13H23M8.4 8.4l9.2 9.2M17.6 8.4l-9.2 9.2"></path>'),
-         ('SW', 'Interruttore', '<path d="M3 13h5M18 13h5M8 13l9-5.5"></path><circle cx="8" cy="13" r="1.3"></circle><circle cx="18" cy="13" r="1.3"></circle>'),
-         ('R', 'Resistenza', '<path d="M3 13h4M19 13h4"></path><rect x="7" y="9.5" width="12" height="7" rx="1"></rect>'),
-         ('LED', 'LED', '<path d="M3 13h6M17 13h6M9 8v10l8-5zM17 8v10M15 5.5l3-3M19 7.5l3-3"></path>'),
-         ('X', 'Gomma', '<path d="m7 21 12-12-5-5L4 14l4 7zM11 21h10"></path>')]
+# (sigla, nome, simbolo, che cos'è in una riga)
+TOOLS = [('W', 'Filo', '<path d="M3 13h20"></path>', 'Un filo unisce due punti.'),
+         ('BAT', 'Pila', '<path d="M3 13h7M16 13h7M10 6v14M16 9.5v7"></path>', 'La pila spinge la corrente dal + al −.'),
+         ('AC', 'Alternata', '<circle cx="13" cy="13" r="7"></circle><path d="M3 13h3M20 13h3M9 13c1.3-4 2.7-4 4 0s2.7 4 4 0"></path>', 'Una sorgente che scambia + e − una volta al secondo.'),
+         ('GEN', 'Bobina col magnete', '<path d="M2.5 18H6a2.35 2.35 0 0 1 4.7 0a2.35 2.35 0 0 1 4.7 0a2.35 2.35 0 0 1 4.7 0h3.4"></path><circle cx="13" cy="6" r="3" fill="currentColor" stroke="none"></circle><path d="M13 11.5v1.6"></path>', 'Un magnete che cade in un tubo avvolto di rame: da sola non basta, chiudi un anello con un LED.'),
+         ('LAMP', 'Lampadina', '<circle cx="13" cy="13" r="6.5"></circle><path d="M3 13h3.5M19.5 13H23M8.4 8.4l9.2 9.2M17.6 8.4l-9.2 9.2"></path>', 'Fa luce quando la corrente la attraversa.'),
+         ('LED', 'LED', '<path d="M3 13h6M17 13h6M9 8v10l8-5zM17 8v10M15 5.5l3-3M19 7.5l3-3"></path>', 'Fa luce con poca corrente, in un verso solo, e vuole una resistenza accanto.'),
+         ('BUZ', 'Cicalino', '<path d="M6 15a7 7 0 0 1 14 0zM9.5 15v6M16.5 15v6"></path>', 'Suona quando riceve corrente nel verso giusto.'),
+         ('MOT', 'Motorino', '<circle cx="13" cy="13" r="7"></circle><path d="M3 13h3M20 13h3M9.8 16v-6l3.2 4 3.2-4v6"></path>', 'Gira quando riceve corrente.'),
+         ('SW', 'Interruttore', '<path d="M3 13h5M18 13h5M8 13l9-5.5"></path><circle cx="8" cy="13" r="1.3"></circle><circle cx="18" cy="13" r="1.3"></circle>', 'Apre e chiude il percorso.'),
+         ('PB', 'Pulsante', '<path d="M3 16h5M18 16h5M7 11.5h12M13 11.5V5.5M10 5.5h6"></path><circle cx="8" cy="16" r="1.3"></circle><circle cx="18" cy="16" r="1.3"></circle>', 'Chiude il percorso solo finché resta premuto.'),
+         ('R', 'Resistenza', '<path d="M3 13h4M19 13h4"></path><rect x="7" y="9.5" width="12" height="7" rx="1"></rect>', 'Frena la corrente.'),
+         ('POT', 'Potenziometro', '<path d="M3 15h4M19 15h4M8 21 18 6M18 6h-4M18 6v4"></path><rect x="7" y="11.5" width="12" height="7" rx="1"></rect>', 'Una resistenza che regoli tu.'),
+         ('LDR', 'Fotoresistenza', '<path d="M3 16h4M19 16h4M6 3l4 4M10 7V4M10 7H7M13 3l4 4M17 7V4M17 7h-3"></path><rect x="7" y="12.5" width="12" height="7" rx="1"></rect>', 'Frena poco alla luce e molto al buio.'),
+         ('C', 'Condensatore', '<path d="M3 13h8M15 13h8M11 6v14M15 6v14"></path>', 'Un piccolo serbatoio di carica.'),
+         ('D', 'Diodo', '<path d="M3 13h6M17 13h6M9 8v10l8-5zM17 8v10"></path>', 'Lascia passare la corrente in un verso solo.'),
+         ('FUSE', 'Fusibile', '<path d="M3 13h20"></path><rect x="7" y="9.5" width="12" height="7" rx="3.5"></rect>', 'Si brucia apposta se la corrente è troppa.'),
+         ('X', 'Gomma', '<path d="m7 21 12-12-5-5L4 14l4 7zM11 21h10"></path>', '')]
+
+# le schede dei pezzi del banco: che cos'è, com'è fatto, come funziona, una cosa da ricordare
+INFO = {
+ 'W': [('Che cos’è.', 'Una strada per la corrente: unisce due punti quasi senza frenarla.'),
+       ('Com’è fatto.', 'Dentro c’è rame, che conduce benissimo; fuori una guaina di plastica isolante, che impedisce alla corrente di uscire dove non deve.'),
+       ('Come funziona.', 'Nel rame gli elettroni sono liberi di muoversi: appena c’è una spinta ai capi scorrono tutti insieme, come l’acqua in un tubo già pieno.'),
+       ('Attenzione.', 'Un filo da solo tra il + e il − di una pila è un cortocircuito: niente frena la corrente e la pila si scalda.')],
+ 'BAT': [('Che cos’è.', 'La sorgente: tiene una differenza di tensione tra i suoi due poli e spinge la corrente dal + al − attraverso il circuito.'),
+         ('Com’è fatta.', 'Due metalli diversi separati da una pasta chimica. La 9 V contiene sei pilette da 1,5 V in fila; la stilo è una sola.'),
+         ('Come funziona.', 'Una reazione chimica sposta le cariche da un polo all’altro. A circuito aperto resta ferma; quando lo chiudi procede, e la pila piano piano si consuma.'),
+         ('Da sapere.', 'In fila (in serie) le tensioni si sommano; affiancate (in parallelo) la tensione resta uguale ma durano di più.')],
+ 'AC': [('Che cos’è.', 'Una sorgente che inverte i poli di continuo: la corrente va avanti e indietro. Qui lo fa una volta al secondo per poterla vedere; nelle prese di casa cinquanta volte.'),
+        ('Com’è fatta.', 'Nella realtà è un alternatore o un trasformatore: una bobina e un magnete che ruotano l’uno rispetto all’altra.'),
+        ('Come funziona.', 'La tensione sale, scende, si inverte e risale, come un’onda. Una lampadina brilla in tutti e due i versi; un LED solo in uno.'),
+        ('Prova.', 'Metti due LED affiancati, uno al contrario dell’altro: si accendono a turno.')],
+ 'GEN': [('Che cos’è.', 'Un piccolo generatore: un magnete che cade dentro un tubo avvolto da filo di rame.'),
+         ('Com’è fatta.', 'Filo di rame smaltato avvolto in centinaia di spire attorno al tubo. Il magnete è una sfera al neodimio, fortissima per la sua misura.'),
+         ('Come funziona.', 'Quando il magnete attraversa le spire, il campo magnetico dentro la bobina cambia, e un campo che cambia spinge gli elettroni nel filo. È la legge di Faraday: così lavorano tutte le centrali.'),
+         ('Da notare.', 'La corrente che nasce frena il magnete (legge di Lenz): l’energia elettrica non è gratis, la paga la caduta. Più spire danno più tensione.')],
+ 'LAMP': [('Che cos’è.', 'Una lampadina a filamento: trasforma la corrente in luce, e in molto calore.'),
+          ('Com’è fatta.', 'Un filo sottilissimo di tungsteno avvolto a spirale, in un bulbo di vetro senz’aria perché non bruci. I due capi arrivano alla punta e alla vite dell’attacco.'),
+          ('Come funziona.', 'Il filamento frena la corrente e si scalda fino a 2500 gradi: così caldo da fare luce. Funziona in tutti e due i versi.'),
+          ('Attenzione.', 'Ogni lampadina è fatta per una tensione: con meno fa poca luce, con il doppio si brucia.')],
+ 'LED': [('Che cos’è.', 'Un diodo che fa luce. Consuma pochissimo: gli bastano 10 o 20 milliampere.'),
+         ('Com’è fatto.', 'Un cristallo minuscolo dentro una cupola di resina che fa da lente. Dei due piedini il più lungo è il +; sul bordo c’è una parte piatta dal lato del −.'),
+         ('Come funziona.', 'La corrente lo attraversa solo dal + al −. Sotto una soglia (1,8 V il rosso, 2,1 il verde, 2,9 il blu) resta spento; sopra lascia passare quasi tutto.'),
+         ('Attenzione.', 'Da solo non sa limitarsi: collegato dritto a una pila si brucia. Gli serve sempre una resistenza in fila.')],
+ 'BUZ': [('Che cos’è.', 'Un cicalino: trasforma la corrente in suono.'),
+         ('Com’è fatto.', 'Dentro ci sono un dischetto che vibra e un piccolo circuito che lo fa oscillare migliaia di volte al secondo. Il foro in alto lascia uscire il suono.'),
+         ('Come funziona.', 'Appena riceve qualche volt nel verso giusto il dischetto vibra e sposta l’aria: quella vibrazione è il fischio che senti.'),
+         ('Attenzione.', 'Ha un + e un −: al contrario resta muto.')],
+ 'MOT': [('Che cos’è.', 'Un motorino in corrente continua: trasforma la corrente in movimento.'),
+         ('Com’è fatto.', 'Fuori due magneti fissi; dentro una bobina che ruota sull’albero, alimentata da due spazzole che strisciano su un collettore.'),
+         ('Come funziona.', 'La corrente fa della bobina una calamita, che i magneti spingono a girare. A ogni mezzo giro il collettore inverte la corrente, e la spinta continua.'),
+         ('Prova.', 'Scambia i poli della pila: gira al contrario. È lo stesso principio della bobina col magnete, usato alla rovescia.')],
+ 'SW': [('Che cos’è.', 'Un interruttore: apre o chiude il percorso della corrente.'),
+        ('Com’è fatto.', 'Due contatti di metallo e una leva che li unisce o li separa. Tra i contatti aperti c’è aria, che non conduce.'),
+        ('Come funziona.', 'Chiuso è come un filo; aperto è un’interruzione. Basta un solo punto aperto per fermare la corrente in tutto l’anello.'),
+        ('Da sapere.', 'In casa si mette sempre sul filo di fase, così a luce spenta al portalampada non arriva tensione.')],
+ 'PB': [('Che cos’è.', 'Un pulsante: chiude il circuito solo finché resta premuto.'),
+        ('Com’è fatto.', 'Come un interruttore, ma con una molla che riporta su il tasto appena lo lasci.'),
+        ('Come funziona.', 'Premuto unisce i due contatti; rilasciato li separa. È il comando dei campanelli e dei tasti delle tastiere.'),
+        ('Prova.', 'Mettilo in fila con il cicalino e una pila: hai fatto un campanello.')],
+ 'R': [('Che cos’è.', 'Una resistenza: frena la corrente di una quantità precisa, misurata in ohm (Ω).'),
+       ('Com’è fatta.', 'Un cilindretto di ceramica coperto da uno strato sottile di carbone o metallo. Le fasce colorate dicono il valore: giallo, viola, marrone vuol dire 470 Ω.'),
+       ('Come funziona.', 'Legge di Ohm: la corrente è la tensione divisa per la resistenza. Con 9 V e 470 Ω passano circa 19 mA; con 1 kΩ la metà.'),
+       ('A cosa serve.', 'Protegge i LED, divide le tensioni, regola le correnti. L’energia che toglie diventa calore.')],
+ 'POT': [('Che cos’è.', 'Un potenziometro: una resistenza che cambi girando una manopola.'),
+         ('Com’è fatto.', 'Una pista di carbone ad anello e un contatto strisciante mosso dall’alberino. Più pista attraversa la corrente, più resistenza incontra.'),
+         ('Come funziona.', 'Girando sposti il contatto lungo la pista: da zero ohm fino al massimo, qui 1 kΩ.'),
+         ('Dove lo trovi.', 'Nelle manopole del volume, nei regolatori di luce, nei joystick.')],
+ 'LDR': [('Che cos’è.', 'Una fotoresistenza: una resistenza che cambia con la luce.'),
+         ('Com’è fatta.', 'Una serpentina di materiale sensibile alla luce su un dischetto di ceramica, sotto una finestrella trasparente.'),
+         ('Come funziona.', 'La luce libera cariche nel materiale: illuminata conduce bene (poche centinaia di ohm), al buio quasi per niente (decine di migliaia).'),
+         ('Dove la trovi.', 'Nei lampioni che si accendono da soli al tramonto e nelle lucine notturne.')],
+ 'C': [('Che cos’è.', 'Un condensatore: un piccolo serbatoio di carica elettrica. La capacità si misura in farad; qui in microfarad (µF).'),
+       ('Com’è fatto.', 'Due lunghi fogli di alluminio separati da un isolante sottilissimo, arrotolati in un cilindro.'),
+       ('Come funziona.', 'Collegato a una pila si riempie finché raggiunge la sua tensione, poi la corrente smette. Tolta la pila, restituisce la carica per un attimo.'),
+       ('Attenzione.', 'Quelli veri di questo tipo hanno un verso e una tensione massima: montati al contrario si rovinano. Sul banco, per semplicità, il verso non conta.')],
+ 'D': [('Che cos’è.', 'Un diodo: una valvola a senso unico per la corrente.'),
+       ('Com’è fatto.', 'Un cristallo di silicio con due zone trattate in modo diverso, chiuso in un cilindretto nero. La fascia chiara segna il catodo, il lato da cui la corrente esce.'),
+       ('Come funziona.', 'Nel verso giusto conduce, tenendosi circa 0,7 V; nel verso opposto blocca.'),
+       ('A cosa serve.', 'Protegge dai collegamenti al contrario e trasforma l’alternata in continua: quattro diodi insieme fanno un ponte raddrizzatore.')],
+ 'FUSE': [('Che cos’è.', 'Un fusibile: l’anello debole messo apposta nel circuito.'),
+          ('Com’è fatto.', 'Un filo sottilissimo dentro un tubetto di vetro, tra due cappucci di metallo. Sul cappuccio è scritta la corrente che regge: qui 500 mA.'),
+          ('Come funziona.', 'Se la corrente supera il limite il filo si scalda, fonde e apre il circuito in una frazione di secondo.'),
+          ('Perché serve.', 'Meglio perdere un fusibile da pochi centesimi che bruciare fili e pile. In casa lo stesso lavoro lo fa il magnetotermico, che si riarma.')],
+}
 
 
 def banco_libero():
     w = B.WORLD['mat']
     sh = 348
-    keys = ''.join(
-        f'<button type="button" aria-label="{name}" aria-pressed="{{{{ tools.{i}.pressed }}}}" onClick="{{{{ tools.{i}.pick }}}}" class="key" '
-        f'style="{KEY};position:relative;height:48px;background:{{{{ tools.{i}.bg }}}};box-shadow:{{{{ tools.{i}.sh }}}};color:{{{{ tools.{i}.fg }}}}">'
-        f'<span aria-hidden="true" style="position:absolute;right:5px;top:5px;width:6px;height:6px;border-radius:50%;background:{{{{ tools.{i}.led }}}};box-shadow:{{{{ tools.{i}.glow }}}}"></span>'
-        f'<svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{icon}</svg></button>'
-        for i, (t, name, icon) in enumerate(TOOLS))
-    small = f"{KEY};height:48px;padding:0 14px;flex:none;font:600 16px/20px {FB}"
+    svg = lambda icon, px=26: f'<svg width="{px}" height="{px}" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{icon}</svg>'
+    led = lambda i: f'<span aria-hidden="true" style="position:absolute;right:5px;top:5px;width:6px;height:6px;border-radius:50%;background:{{{{ tools.{i}.led }}}};box-shadow:{{{{ tools.{i}.glow }}}}"></span>'
+    key = lambda i, name, icon: (f'<button type="button" aria-label="{name}" aria-pressed="{{{{ tools.{i}.pressed }}}}" onClick="{{{{ tools.{i}.pick }}}}" class="key" '
+                                 f'style="{KEY};position:relative;height:48px;background:{{{{ tools.{i}.bg }}}};box-shadow:{{{{ tools.{i}.sh }}}};color:{{{{ tools.{i}.fg }}}}">{led(i)}{svg(icon)}</button>')
+    last = len(TOOLS) - 1
+    keys = ''.join(f'<sc-if value="{{{{ tools.{i}.shown }}}}" hint-placeholder-val="{{{{ true }}}}">{key(i, name, icon)}</sc-if>' for i, (t, name, icon, _) in enumerate(TOOLS[:-1]))
+    keys += (f'<button type="button" aria-label="Tutti i pezzi" onClick="{{{{ openDrawer }}}}" class="key" style="{KEY};height:48px">'
+             + svg('<rect x="4" y="4" width="7" height="7" rx="1.5"></rect><rect x="15" y="4" width="7" height="7" rx="1.5"></rect><rect x="4" y="15" width="7" height="7" rx="1.5"></rect><path d="M18.5 15v7M15 18.5h7"></path>') + '</button>')
+    keys += key(last, TOOLS[last][1], TOOLS[last][2])
+    tiles = ''.join(f'<button type="button" aria-pressed="{{{{ tools.{i}.pressed }}}}" onClick="{{{{ tools.{i}.pick }}}}" class="key" '
+                    f'style="{KEY};flex-direction:column;gap:3px;height:56px;min-width:0;padding:0 2px;font:600 11px/13px {FB};background:{{{{ tools.{i}.bg }}}};box-shadow:{{{{ tools.{i}.sh }}}};color:{{{{ tools.{i}.fg }}}}">'
+                    f'{svg(icon, 24)}<span style="max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{name.split(" col ")[0]}</span></button>' for i, (t, name, icon, _) in enumerate(TOOLS[:-1]))
+    act = (f'<sc-for list="{{{{ acts }}}}" as="a" hint-placeholder-count="2"><button type="button" onClick="{{{{ a.pick }}}}" aria-label="{{{{ a.aria }}}}" class="key" '
+           f'style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;height:48px;padding:{{{{ a.pad }}}};flex:{{{{ a.flex }}}};min-width:0;margin-left:{{{{ a.ml }}}};'
+           f'border:1px solid {{{{ a.bd }}}};border-radius:13px;background:{{{{ a.bg }}}};box-shadow:{{{{ a.sh }}}};color:{{{{ a.fg }}}};cursor:pointer;white-space:nowrap;font:{{{{ a.font }}}} {FH}">{{{{ a.label }}}}</button></sc-for>')
     html = f"""
 <div style="position:relative;width:390px;height:100%;overflow:hidden;background:{w['bg']};color:{HI};font-family:{FB}">
 {STAGE.replace('@@VB@@', str(sh - 24))}
@@ -317,29 +470,36 @@ def banco_libero():
 <header style="position:absolute;left:0;right:0;top:0;display:flex;align-items:center;gap:12px;padding:14px 16px 0">
 <a href="#/" aria-label="Torna ai laboratori" class="key" style="{KEY};width:44px;height:44px;flex:none">{B.ICON_BACK}</a>
 <h1 style="margin:0;flex:1;min-width:0;font:700 26px/28px {FH}">Banco libero</h1>
-<span style="font:500 15px/20px {FB};color:{w['ink']}">{{{{ count }}}}</span>
+<button type="button" onClick="{{{{ grow }}}}" aria-label="{{{{ sizeAria }}}}" class="key" style="{KEY};height:44px;padding:0 12px;flex:none;gap:7px;font:600 15px/20px {FB};color:{w['ink']}">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 15v5h-5M4 4l6 6M20 20l-6-6"></path></svg>{{{{ sizeLabel }}}}</button>
 </header>
 <section class="glass" style="{B.SHEET};height:{sh}px">
-{B.METERS}
+<sc-if value="{{{{ plain }}}}" hint-placeholder-val="{{{{ true }}}}">{B.METERS}</sc-if>
+<sc-if value="{{{{ notDrawer }}}}" hint-placeholder-val="{{{{ true }}}}">
 <div aria-live="polite" style="flex:1;min-height:0;display:flex;flex-direction:column;padding-top:14px">
-<h2 style="{B.H2};color:{{{{ titleColor }}}}">{{{{ title }}}}</h2>
-<p style="{B.TXT}">{{{{ text }}}}</p>
-<div style="margin-top:auto;padding-top:10px;display:flex;gap:8px;min-height:48px">
-<sc-if value="{{{{ hasSeg }}}}" hint-placeholder-val="{{{{ false }}}}"><sc-for list="{{{{ segs }}}}" as="o" hint-placeholder-count="3">
-<button type="button" aria-pressed="{{{{ o.pressed }}}}" onClick="{{{{ o.pick }}}}" class="key" style="{KEY};position:relative;flex:1;min-width:0;height:48px;font:700 17px/20px {FH};background:{{{{o.bg}}}};box-shadow:{{{{o.sh}}}}">{B.LED.replace('@@O@@', 'o')}{{{{ o.label }}}}</button>
-</sc-for></sc-if>
-<sc-if value="{{{{ hasDrop }}}}" hint-placeholder-val="{{{{ false }}}}"><button type="button" onClick="{{{{ drop }}}}" class="key" style="{KEYY};flex:1;min-width:0;height:48px;font:700 17px/20px {FH}">{{{{ dropLabel }}}}</button></sc-if>
-<sc-if value="{{{{ hasTurns }}}}" hint-placeholder-val="{{{{ false }}}}"><button type="button" onClick="{{{{ nextTurns }}}}" aria-label="Cambia il numero di spire" class="key" style="{small};padding:0 11px">{{{{ turns }}}}</button></sc-if>
-<sc-if value="{{{{ hasFlip }}}}" hint-placeholder-val="{{{{ false }}}}"><button type="button" onClick="{{{{ flip }}}}" class="key" style="{small};padding:0 11px">Gira</button></sc-if>
-<sc-if value="{{{{ hasDel }}}}" hint-placeholder-val="{{{{ false }}}}"><button type="button" onClick="{{{{ del }}}}" class="key" style="{small};padding:0 11px">Togli</button></sc-if>
-<sc-if value="{{{{ hasClear }}}}" hint-placeholder-val="{{{{ false }}}}"><button type="button" onClick="{{{{ clear }}}}" class="key" style="{small};margin-left:auto">Svuota il banco</button></sc-if>
+<div style="display:flex;align-items:center;gap:10px">
+<h2 style="{B.H2};flex:1;min-width:0;color:{{{{ titleColor }}}}">{{{{ title }}}}</h2>
+<sc-if value="{{{{ hasLook }}}}" hint-placeholder-val="{{{{ false }}}}"><button type="button" onClick="{{{{ look }}}}" aria-label="Guarda il pezzo da vicino e leggi la sua scheda" class="key" style="{KEY};height:38px;padding:0 12px;flex:none;font:600 15px/20px {FB}">Scheda</button></sc-if>
 </div>
+<sc-if value="{{{{ plain }}}}" hint-placeholder-val="{{{{ true }}}}"><p style="{B.TXT}">{{{{ text }}}}</p></sc-if>
+<sc-if value="{{{{ looking }}}}" hint-placeholder-val="{{{{ false }}}}"><div class="scroll" style="flex:1;min-height:0;overflow-y:auto;margin-top:8px">
+<sc-for list="{{{{ info }}}}" as="p" hint-placeholder-count="4"><p style="margin:0 0 10px;font:400 16px/22px {FB};color:{MID}"><span style="font-weight:600;color:{HI}">{{{{ p.k }}}}</span> {{{{ p.t }}}}</p></sc-for>
+</div></sc-if>
+<div style="margin-top:auto;padding-top:10px;display:flex;gap:8px;min-height:48px">{act}</div>
 </div>
-<div role="group" aria-label="Pezzi da appoggiare" style="flex:none;display:grid;grid-template-columns:repeat(8, minmax(0, 1fr));gap:5px;margin-top:12px">{keys}</div>
+<sc-if value="{{{{ plain }}}}" hint-placeholder-val="{{{{ true }}}}"><div role="group" aria-label="Pezzi da appoggiare" style="flex:none;display:grid;grid-template-columns:repeat(8, minmax(0, 1fr));gap:5px;margin-top:12px">{keys}</div></sc-if>
+</sc-if>
+<sc-if value="{{{{ drawer }}}}" hint-placeholder-val="{{{{ false }}}}">
+<div style="flex:none;display:flex;align-items:center;gap:10px;margin-bottom:10px">
+<h2 style="margin:0;flex:1;font:700 22px/26px {FH}">Scegli un pezzo</h2>
+<button type="button" onClick="{{{{ closeDrawer }}}}" aria-label="Chiudi" class="key" style="{KEY};width:44px;height:40px;flex:none">{B.ICON_X}</button>
+</div>
+<div role="group" aria-label="Tutti i pezzi" style="flex:none;display:grid;grid-template-columns:repeat(4, minmax(0, 1fr));gap:6px">{tiles}</div>
+</sc-if>
 </section>
 </div>
 """
-    js = open(os.path.join(HERE, 'appsrc', 'banco_libero.js')).read().replace('@@TOOLS@@', JS([dict(t=t, name=n) for t, n, _ in TOOLS]))
+    js = open(os.path.join(HERE, 'appsrc', 'banco_libero.js')).read().replace('@@TOOLS@@', JS([dict(t=t, name=n, hint=h) for t, n, _, h in TOOLS])).replace('@@INFO@@', JS(INFO))
     bench = open(os.path.join(HERE, 'banco', 'bench.js')).read()
     magnet = open(os.path.join(HERE, 'appsrc', 'magnete.js')).read()
     return block('screen', 'banco', html, title='Banco libero', edge=w['edge']), bench + '\n' + magnet + '\n' + js
@@ -393,7 +553,7 @@ const groups = LOV.data.map((l) => {
 const far = LOV.far(l.id);
 let n = 0;
 const items = l.pieces.map((p) => { const open = p.frm <= far; all++; if (open) { n++; seen++; }
-return { name: p.name, desc: p.desc, open, locked: !open, when: 'Lezione ' + p.frm, href: '#/' + l.id + (p.act ? '?lezione=' + p.frm : '?pezzo=' + p.id) }; });
+return { name: p.name, desc: p.desc, open, locked: !open, when: 'Lezione ' + p.frm, href: '#/' + l.id + '?pezzo=' + p.id }; });
 return { name: l.name, ink: l.ink, count: n + ' di ' + items.length, items };
 });
 return { groups, count: seen === 1 ? '1 pezzo su ' + all : seen + ' pezzi su ' + all };

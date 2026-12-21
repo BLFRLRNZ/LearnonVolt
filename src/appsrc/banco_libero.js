@@ -1,21 +1,40 @@
-/* LearnOnVolt: il banco libero. Un ripiano vuoto con una griglia di punti: scegli un pezzo e tocchi il banco
-   tra due punti per appoggiarlo. Il circuito è risolto dal motore del banco di prova (Bench); la bobina col
-   magnete è una sorgente che dà tensione solo mentre il magnete cade (Magnete). */
+/* LearnOnVolt: il banco libero. Un ripiano con una griglia di punti: scegli un pezzo e tocchi il banco tra due punti
+   per appoggiarlo. Il circuito vive nel tempo: il motore del banco di prova (Bench) fa un passo dopo l'altro, così un
+   condensatore si carica piano, la corrente alternata va e viene, un LED senza resistenza brilla troppo e poi si brucia.
+   La bobina col magnete è una sorgente che dà tensione solo mentre il magnete cade (Magnete). */
 (function () {
 'use strict';
-var NX = 5, NY = 4, S = 20, X0 = 13, Y0 = 12, W = 2 * X0 + (NX - 1) * S, D = 2 * Y0 + (NY - 1) * S;
+var S = 20, X0 = 13, Y0 = 12, NX = 5, NY = 4, W = 0, D = 0;
+var SIZES = [[5, 4], [7, 5], [9, 7], [12, 9]];           // le grandezze del banco, in punti
+function setSize(i) { NX = SIZES[i][0]; NY = SIZES[i][1]; W = 2 * X0 + (NX - 1) * S; D = 2 * Y0 + (NY - 1) * S; }
+setSize(0);
 var SAVE = 'learnonvolt-banco-v1';
 var DARK = '#39424F', RED = '#D93A2B', BRASS = '#C9A227', STEEL = '#C9CED6';
-var TOOLS = @@TOOLS@@;
-var NAME = { W: 'Filo', BAT: 'Pila', GEN: 'Bobina col magnete', LAMP: 'Lampadina', SW: 'Interruttore', R: 'Resistenza', LED: 'LED' };
-var RVAL = [220, 470, 1000], BVAL = [4.5, 9], NVAL = [500, 1500, 3000], BAND = { 220: ['#D93A2B', '#D93A2B', '#8B5A2B'], 470: ['#E6C619', '#7B4BB7', '#8B5A2B'], 1000: ['#8B5A2B', '#20262E', '#D93A2B'] };
+var TOOLS = @@TOOLS@@, INFO = @@INFO@@;
+var NAME = {}; TOOLS.forEach(function (t) { NAME[t.t] = t.name; });
+var VALS = { R: [100, 220, 470, 1000, 10000], BAT: [1.5, 4.5, 9], GEN: [500, 1500, 3000], C: [100, 1000, 4700], POT: [0, 250, 500, 750, 1000], AC: [3, 6, 9], LAMP: [4.5, 9] };
+var LCOL = ['rosso', 'verde', 'blu'], FIRST = ['W', 'BAT', 'LAMP', 'SW', 'R', 'LED'];
+var LHEX = { rosso: ['#D93A2B', '#E0453A', '#FFD9D2', '#FF5A4D', '#B0281C'], verde: ['#2FA84F', '#3CC463', '#E2FFE9', '#5CF08F', '#1F7A38'], blu: ['#2F6FE0', '#4D8BFF', '#E0EAFF', '#7FB0FF', '#1F4FA8'] };   // corpo, cupola, accesa, alone, base
+var BAND = { 100: ['#8B5A2B', '#20262E', '#8B5A2B'], 220: ['#D93A2B', '#D93A2B', '#8B5A2B'], 470: ['#E6C619', '#7B4BB7', '#8B5A2B'], 1000: ['#8B5A2B', '#20262E', '#D93A2B'], 10000: ['#8B5A2B', '#20262E', '#F08A3C'] };
+function num(x, d) { return x.toFixed(d).replace('.', ','); }
+function fmt(t, v) { return t === 'R' || t === 'POT' ? (v >= 1000 ? num(v / 1000, 0) + ' kΩ' : v + ' Ω') : t === 'GEN' ? v + ' spire' : t === 'C' ? v + ' µF' : String(v).replace('.', ',') + ' V'; }
+function make(t, id) {
+  switch (t) {
+    case 'R': return { id: id, t: t, v: 470 }; case 'BAT': return { id: id, t: t, v: 9, dir: 1 }; case 'GEN': return { id: id, t: t, v: 1500, dir: 1 };
+    case 'LAMP': return { id: id, t: t, v: 9 }; case 'LED': return { id: id, t: t, col: 'rosso', dir: 1 }; case 'SW': return { id: id, t: t, on: true };
+    case 'PB': return { id: id, t: t, on: false }; case 'POT': return { id: id, t: t, v: 500 }; case 'C': return { id: id, t: t, v: 1000 };
+    case 'D': case 'BUZ': return { id: id, t: t, dir: 1 }; case 'LDR': return { id: id, t: t, dark: false }; case 'AC': return { id: id, t: t, v: 6, f: 1, dir: 1 };
+    default: return { id: id, t: t };
+  }
+}
 
 function ends(k) { var q = k.split(','), x = +q[1], y = +q[2]; return q[0] === 'h' ? [[x, y], [x + 1, y]] : [[x, y], [x, y + 1]]; }
+function fits(k, i) { var e = ends(k)[1]; return e[0] < SIZES[i][0] && e[1] < SIZES[i][1]; }
 function pos(n, z) { return [X0 + n[0] * S, Y0 + n[1] * S, z]; }
 var UNIT = 225, ZC = 16, TUBE = 47;                      // unità di disegno per metro, quota del centro della bobina, cima del tubo
 function zOf(x) { return ZC + x * UNIT; }                // la quota a cui disegnare il magnete che sta a x metri dal centro della bobina
 function mid(k) { var e = ends(k); return [X0 + (e[0][0] + e[1][0]) / 2 * S, Y0 + (e[0][1] + e[1][1]) / 2 * S]; }
-function turns(it) { return NVAL.indexOf(it.v) >= 0 ? it.v : 1500; }
+function turns(it) { return VALS.GEN.indexOf(it.v) >= 0 ? it.v : 1500; }
 function nearest(pt) {                                   // il lato della griglia più vicino a un punto del ripiano
   if (!pt) return null;
   var gx = (pt.x - X0) / S, gy = (pt.y - Y0) / S, best = null, d;
@@ -41,13 +60,20 @@ function drawing(B, sel) {
     add({ t: 'disc', c: pos([x, y], 0), r: 1.7, fill: '#AEB8C4' });
     add({ t: 'disc', c: pos([x, y], 0), r: 0.8, fill: '#5B6675' });
   }
-  var V = B.net ? B.net.V : null, vmin = 0, i, tall = false;
-  if (V && V.length) { vmin = Infinity; for (i = 0; i < V.length; i++) vmin = Math.min(vmin, V[i]); }
-  function volt(n) { if (!V) return 0; var ix = B.net.nodes.get(n[0] + ',' + n[1]); return ix == null ? 0 : V[ix] - vmin; }
+  var V = B.net ? B.net.V : null, i, tall = false, isl = {}, low = {}, fed = {};
+  // la tensione si misura dentro ogni isola di pezzi collegati, a partire dal suo punto più basso; senza una pila, niente alone
+  function root(q) { while (isl[q] !== q) { isl[q] = isl[isl[q]]; q = isl[q]; } return q; }
+  if (V) {
+    B.net.nodes.forEach(function (ix, key) { isl[key] = key; });
+    for (k in B.items) { it = B.items[k]; if ((it.t === 'SW' || it.t === 'PB') && !it.on) continue; var en = ends(k), ra = root(en[0][0] + ',' + en[0][1]), rb = root(en[1][0] + ',' + en[1][1]); if (ra !== rb) isl[ra] = rb; }
+    B.net.nodes.forEach(function (ix, key) { var r0 = root(key); low[r0] = low[r0] == null ? V[ix] : Math.min(low[r0], V[ix]); });
+    for (k in B.items) if (B.items[k].t === 'BAT') { var eb = ends(k); fed[root(eb[0][0] + ',' + eb[0][1])] = 1; }
+  }
+  function volt(n) { if (!V) return 0; var key = n[0] + ',' + n[1], ix = B.net.nodes.get(key); if (ix == null) return 0; var r0 = root(key); return fed[r0] ? V[ix] - low[r0] : 0; }
   for (k in B.items) {
     it = B.items[k];
     var e = ends(k), a = e[0], b = e[1], hor = k.charAt(0) === 'h', st = B.st[it.id] || { i: 0, p: 0 };
-    var A = pos(a, 1.2), Bp = pos(b, 1.2), ax = hor ? 0 : 1;
+    var A = pos(a, 1.2), Bp = pos(b, 1.2), ax = hor ? 0 : 1, axn = hor ? 'x' : 'y';
     var at = function (t, z) { var p = [A[0] + (Bp[0] - A[0]) * t, A[1] + (Bp[1] - A[1]) * t, z]; return p; };
     var box = function (t0, t1, half, z0, h, c, extra) {   // un blocco lungo il lato, da t0 a t1
       var p0 = at(t0, z0), p1 = at(t1, z0), o = { t: 'box', p: hor ? [p0[0], p0[1] - half, z0] : [p0[0] - half, p0[1], z0], s: hor ? [p1[0] - p0[0], 2 * half, h] : [2 * half, p1[1] - p0[1], h], c: c };
@@ -62,10 +88,17 @@ function drawing(B, sel) {
       case 'W': lead(0, 1); break;
       case 'BAT':
         half(0, 0.2, a); half(0.8, 1, b);
-        box(0.2, 0.8, 3.6, 0, 7, '#2B323C');
-        if (it.dir > 0) box(0.66, 0.8, 3.65, 0, 7.05, '#F08A3C'); else box(0.2, 0.34, 3.65, 0, 7.05, '#F08A3C');
-        var plusFirst = hor ? it.dir > 0 : it.dir < 0;      // sui lati orizzontali la scritta corre da b verso a
-        add({ t: 'text', o: at(0.5, 7.1), u: hor ? [-1, 0, 0] : [0, 1, 0], v: hor ? [0, 1, 0] : [1, 0, 0], txt: (plusFirst ? '+  ' : '−  ') + String(it.v).replace('.', ',') + ' V' + (plusFirst ? '  −' : '  +'), size: 2.6, col: '#F4F2EC', weight: 700, anchor: 'middle' }, k);
+        var plusFirst = hor ? it.dir > 0 : it.dir < 0, top = 7.1;      // sui lati orizzontali la scritta corre da b verso a
+        if (it.v <= 1.5) {                                 // una stilo: un cilindro col bottoncino del +
+          top = 5.3;
+          add({ t: 'cyl', c: at(0.22, 2.7), r: 2.6, len: 0.56 * S, axis: axn, col: '#2E8B57' }, k);
+          add({ t: 'cyl', c: at(it.dir > 0 ? 0.22 : 0.68, 2.7), r: 2.66, len: 0.1 * S, axis: axn, col: '#20262E' }, k);
+          add({ t: 'cyl', c: at(it.dir > 0 ? 0.78 : 0.18, 2.7), r: 1, len: 0.04 * S, axis: axn, col: STEEL }, k);
+        } else {
+          box(0.2, 0.8, 3.6, 0, 7, it.v < 9 ? '#27508F' : '#2B323C');
+          if (it.dir > 0) box(0.66, 0.8, 3.65, 0, 7.05, '#F08A3C'); else box(0.2, 0.34, 3.65, 0, 7.05, '#F08A3C');
+        }
+        add({ t: 'text', o: at(0.5, top), u: hor ? [-1, 0, 0] : [0, 1, 0], v: hor ? [0, 1, 0] : [1, 0, 0], txt: (plusFirst ? '+  ' : '−  ') + String(it.v).replace('.', ',') + ' V' + (plusFirst ? '  −' : '  +'), size: 2.6, col: '#F4F2EC', weight: 700, anchor: 'middle' }, k);
         break;
       case 'GEN':
         tall = true;
@@ -82,6 +115,72 @@ function drawing(B, sel) {
         add({ t: 'cable', pts: [w0, [cg[0] - ux * rr, cg[1] - uy * rr, ZC - 3.3]], col: '#C8752F', w: 1.1 }, k);
         add({ t: 'cable', pts: [w1, [cg[0] + ux * rr, cg[1] + uy * rr, ZC + 3.3]], col: '#C8752F', w: 1.1 }, k);
         add({ t: 'g', dyn: 'M' + k, kids: [{ t: 'sph', c: [cg[0], cg[1], zOf(Magnete.TOP)], r: 2.6, col: '#DADFE5', tag: k }, { t: 'cyl', c: [cg[0], cg[1], zOf(Magnete.TOP) - 0.35], r: 2.66, len: 0.7, axis: 'z', col: '#D93A2B', tag: k }] });
+        break;
+      case 'AC':
+        half(0, 0.2, a); half(0.8, 1, b);
+        box(0.2, 0.8, 3.8, 0, 6, '#4B5563'); box(0.2, 0.8, 3.85, 4.4, 0.6, '#FFC918');
+        add({ t: 'text', o: at(0.5, 6.1), u: hor ? [-1, 0, 0] : [0, 1, 0], v: hor ? [0, 1, 0] : [1, 0, 0], txt: '~ ' + it.v + ' V', size: 2.8, col: '#F4F2EC', weight: 700, anchor: 'middle' }, k);
+        break;
+      case 'PB':
+        half(0, 0.26, a); half(0.74, 1, b);
+        box(0.24, 0.76, 3.4, 0, 1.6, '#39424F');
+        var cp = at(0.5, 1.6);
+        add({ t: 'cyl', c: cp, r: 2.8, len: 0.5, axis: 'z', col: '#20262E' }, k);
+        add({ t: 'cyl', c: [cp[0], cp[1], 2.0], r: 2.25, len: it.on ? 0.6 : 2.1, axis: 'z', col: '#2F7FE0' }, k);
+        break;
+      case 'POT':
+        half(0, 0.28, a); half(0.72, 1, b);
+        var c1 = at(0.5, 0), an = (-135 + 270 * Math.min(1, it.v / 1000)) * Math.PI / 180;
+        add({ t: 'cyl', c: c1, r: 3.9, len: 2.2, axis: 'z', col: '#2F66C8' }, k);
+        add({ t: 'cyl', c: [c1[0], c1[1], 2.2], r: 2.4, len: 2.6, axis: 'z', col: '#E6EAEE' }, k);
+        add({ t: 'line', pts: [[c1[0], c1[1], 4.95], [c1[0] + 2.2 * Math.sin(an), c1[1] + 2.2 * Math.cos(an), 4.95]], col: RED, w: 0.8 }, k);
+        break;
+      case 'C':
+        half(0, 0.34, a); half(0.66, 1, b);
+        var cc = at(0.5, 0);
+        add({ t: 'cyl', c: cc, r: 3.1, len: 7.4, axis: 'z', col: '#1F2A44' }, k);
+        add({ t: 'cyl', c: [cc[0], cc[1], 4.6], r: 3.16, len: 1.3, axis: 'z', col: '#8FA3C8' }, k);
+        add({ t: 'cyl', c: [cc[0], cc[1], 7.4], r: 2.9, len: 0.25, axis: 'z', col: STEEL }, k);
+        add({ t: 'g', hole: 'C' + k, kids: [{ t: 'glow', c: [cc[0], cc[1], 5], r: 13, col: '#6FB6FF' }] });      // più è carico, più l'alone è forte
+        break;
+      case 'D':
+        half(0, 0.3, a); half(0.7, 1, b);
+        add({ t: 'cyl', c: at(0.3, 2.2), r: 1.8, len: 0.4 * S, axis: axn, col: '#20262E' }, k);
+        add({ t: 'cyl', c: at(it.dir > 0 ? 0.6 : 0.33, 2.2), r: 1.87, len: 0.07 * S, axis: axn, col: STEEL }, k);      // la fascia chiara segna il lato da cui la corrente esce
+        break;
+      case 'BUZ':
+        half(0, 0.3, a); half(0.7, 1, b);
+        var cb = at(0.5, 0), pl = at(it.dir > 0 ? 0.34 : 0.66, 3.45);
+        add({ t: 'cyl', c: cb, r: 4.2, len: 3.4, axis: 'z', col: '#20262E' }, k);
+        add({ t: 'disc', c: [cb[0], cb[1], 3.42], r: 1, fill: '#0B0D10' }, k);
+        add({ t: 'text', o: pl, u: hor ? [-1, 0, 0] : [0, 1, 0], v: hor ? [0, 1, 0] : [1, 0, 0], txt: '+', size: 2.6, col: '#F4F2EC', weight: 700, anchor: 'middle' }, k);
+        add({ t: 'g', hole: 'Y' + k, kids: [{ t: 'ring', c: [cb[0], cb[1], 5.2], r: 5.4, col: '#FFC918' }] });
+        add({ t: 'g', hole: 'Z' + k, kids: [{ t: 'ring', c: [cb[0], cb[1], 7.4], r: 8.2, col: '#FFC918' }] });
+        break;
+      case 'MOT':
+        half(0, 0.3, a); half(0.7, 1, b);
+        var cm = at(0.5, 0);
+        add({ t: 'cyl', c: cm, r: 3.7, len: 6.2, axis: 'z', col: '#B9C0CA' }, k);
+        add({ t: 'cyl', c: [cm[0], cm[1], 6.2], r: 3, len: 0.8, axis: 'z', col: '#2B323C' }, k);
+        add({ t: 'cyl', c: [cm[0], cm[1], 7], r: 0.55, len: 2.6, axis: 'z', col: STEEL }, k);
+        add({ t: 'g', dyn: 'P' + k, pos: [cm[0], cm[1], 9.4], kids: [{ t: 'box', p: [-6.5, -0.9, 0], s: [13, 1.8, 0.45], c: '#FFC918', tag: k }, { t: 'box', p: [-0.9, -6.5, 0], s: [1.8, 13, 0.45], c: '#F0B400', tag: k }, { t: 'cyl', c: [0, 0, -0.25], r: 1.2, len: 0.95, axis: 'z', col: '#2B323C', tag: k }] });
+        break;
+      case 'FUSE':
+        half(0, 0.26, a); half(0.74, 1, b);
+        add({ t: 'cyl', c: at(0.26, 2), r: 2, len: 0.07 * S, axis: axn, col: STEEL }, k);
+        add({ t: 'cyl', c: at(0.67, 2), r: 2, len: 0.07 * S, axis: axn, col: STEEL }, k);
+        add({ t: 'line', pts: [at(0.3, 2), at(0.7, 2)], col: '#DCE6EE', w: 4 }, k);
+        if (!st.burnt) add({ t: 'line', pts: [at(0.3, 2), at(0.7, 2)], col: '#9A6B1F', w: 0.6 }, k);
+        else { add({ t: 'line', pts: [at(0.3, 2), at(0.43, 2)], col: '#3B3F46', w: 0.6 }, k); add({ t: 'line', pts: [at(0.57, 2), at(0.7, 2)], col: '#3B3F46', w: 0.6 }, k); add({ t: 'sph', c: at(0.5, 2), r: 1.5, col: '#2A2A2A' }, k); }
+        break;
+      case 'LDR':
+        half(0, 0.32, a); half(0.68, 1, b);
+        var cq = at(0.5, 0), zz = [], j2;
+        add({ t: 'cyl', c: cq, r: 3.3, len: 1.8, axis: 'z', col: STEEL }, k);
+        add({ t: 'disc', c: [cq[0], cq[1], 1.82], r: 2.9, fill: '#D9772B' }, k);
+        for (j2 = 0; j2 < 7; j2++) zz.push([cq[0] - 2.1 + j2 * 0.7, cq[1] + (j2 % 2 ? 1.5 : -1.5), 1.9]);
+        add({ t: 'line', pts: zz, col: '#FBE9C0', w: 0.3 }, k);
+        if (it.dark) add({ t: 'cyl', c: [cq[0], cq[1], 2.4], r: 3.7, len: 1.7, axis: 'z', col: '#20262E' }, k);      // un cappuccio che fa buio
         break;
       case 'LAMP':
         half(0, 0.3, a); half(0.7, 1, b);
@@ -103,17 +202,18 @@ function drawing(B, sel) {
         half(0, 0.28, a); half(0.72, 1, b);
         var cr = at(0.28, 1.6);
         add({ t: 'cyl', c: [cr[0], cr[1], 2.3], r: 2.1, len: 0.44 * S, axis: hor ? 'x' : 'y', col: '#E0C894' }, k);
-        (BAND[it.v] || BAND[220]).forEach(function (col, n) { var cb = at(0.36 + n * 0.09, 2.3); add({ t: 'cyl', c: cb, r: 2.2, len: 0.9, axis: hor ? 'x' : 'y', col: col }, k); });
+        (BAND[it.v] || BAND[470]).forEach(function (col, n) { var cb = at(0.36 + n * 0.09, 2.3); add({ t: 'cyl', c: cb, r: 2.2, len: 0.9, axis: hor ? 'x' : 'y', col: col }, k); });
         break;
       case 'LED':
         half(0, 0.36, a); half(0.64, 1, b);
-        var cl = at(0.5, 1.2);
-        add({ t: 'cyl', c: cl, r: 2.7, len: 0.7, axis: 'z', col: st.burnt ? '#3B3F46' : '#B0281C' }, k);
-        add({ t: 'cyl', c: [cl[0], cl[1], 1.9], r: 2.3, len: 2.6, axis: 'z', col: st.burnt ? '#4A4F57' : '#D93A2B' }, k);
-        add({ t: 'sph', c: [cl[0], cl[1], 4.5], r: 2.3, col: st.burnt ? '#4A4F57' : '#E0453A' }, k);
+        var cl = at(0.5, 1.2), lc = LHEX[it.col] || LHEX.rosso;
+        add({ t: 'cyl', c: cl, r: 2.7, len: 0.7, axis: 'z', col: st.burnt ? '#3B3F46' : lc[4] }, k);
+        add({ t: 'cyl', c: [cl[0], cl[1], 1.9], r: 2.3, len: 2.6, axis: 'z', col: st.burnt ? '#4A4F57' : lc[0] }, k);
+        add({ t: 'sph', c: [cl[0], cl[1], 4.5], r: 2.3, col: st.burnt ? '#4A4F57' : lc[1] }, k);
         var kat = at(it.dir > 0 ? 0.64 : 0.36, 1.2);
         add({ t: 'box', p: [kat[0] - 0.8, kat[1] - 0.8, 0], s: [1.6, 1.6, 2.4], c: '#20262E' }, k);     // il catodo: da qui la corrente esce
-        add({ t: 'g', hole: 'L' + k, kids: [{ t: 'sph', c: [cl[0], cl[1], 4.5], r: 2.3, col: '#FFD9D2', unlit: 1, tag: k }, { t: 'glow', c: [cl[0], cl[1], 4.5], r: 11, col: '#FF5A4D' }] });
+        add({ t: 'g', hole: 'L' + k, kids: [{ t: 'sph', c: [cl[0], cl[1], 4.5], r: 2.3, col: lc[2], unlit: 1, tag: k }, { t: 'glow', c: [cl[0], cl[1], 4.5], r: 11, col: lc[3] }] });
+        add({ t: 'g', hole: 'O' + k, kids: [{ t: 'sph', c: [cl[0], cl[1], 4.5], r: 2.5, col: '#FFFFFF', unlit: 1, tag: k }, { t: 'glow', c: [cl[0], cl[1], 4.5], r: 19, col: '#FFF3C4' }] });      // troppa corrente: bianco abbagliante
         break;
     }
     add({ t: 'g', hole: 'F' + k, kids: [{ t: 'flow', pts: [at(0, 1.3), at(1, 1.3)] }] });              // i trattini della corrente, nei due versi
@@ -121,44 +221,108 @@ function drawing(B, sel) {
   }
   return { ops: ops, lo: [0, 0, -5], hi: [W, D, tall ? 44 : 10], center: [W / 2, D / 2, 0], ink: '#B9E86B', edge: '#081F19', anchors: {}, az: 90, pol: tall ? 54 : 38 };   // con un tubo in piedi il banco si guarda più di lato
 }
-// quello che cambia senza ridisegnare: luci accese e verso dei trattini
-function lights(B) {
-  var v = {}, k, it, st, i, flows;
+// quello che cambia senza ridisegnare: luci accese, verso dei trattini, condensatori carichi, cicalini che suonano
+function lights(B, now) {
+  var v = {}, k, it, st, i, flows, on;
   for (k in B.items) {
     it = B.items[k]; st = B.st[it.id] || {}; i = st.i || 0;
-    flows = Math.abs(i) > 0.0006 && (it.t !== 'SW' || it.on);
+    flows = Math.abs(i) > 0.0006 && ((it.t !== 'SW' && it.t !== 'PB') || it.on);
     v['F' + k] = flows && i > 0 ? 1 : 0; v['G' + k] = flows && i < 0 ? 1 : 0;
     if (it.t === 'LAMP') { var lit = st.burnt ? 0 : Math.max(0, Math.min(1, (st.p || 0) / 0.5)); v['L' + k] = lit > 0.04 ? Math.min(1, 0.25 + lit) : 0; }
-    if (it.t === 'LED') v['L' + k] = !st.burnt && Math.abs(i) > 0.001 ? 0.3 + 0.7 * Math.min(1, Math.abs(i) / 0.015) : 0;
+    if (it.t === 'LED') {
+      on = !st.burnt && Math.abs(i) > 0.001;
+      v['L' + k] = on ? 0.3 + 0.7 * Math.min(1, Math.abs(i) / 0.015) : 0;
+      v['O' + k] = on && Math.abs(i) > Bench.I_LED ? Math.min(1, 0.45 + (Math.abs(i) - Bench.I_LED) / 0.08) : 0;
+    }
+    if (it.t === 'C') v['C' + k] = Math.min(1, Math.abs(st.vc || 0) / 9);
+    if (it.t === 'BUZ') { on = sounding(it, st); v['Y' + k] = on && (now % 360) < 180 ? 0.9 : 0; v['Z' + k] = on && (now % 360) >= 180 ? 0.7 : 0; }
   }
   return v;
 }
+function sounding(it, st) { return (st.v || 0) * it.dir >= 2.5; }
+
+// Capire che cosa si sta montando: i fili e gli interruttori chiusi uniscono i punti in un solo nodo; due pezzi sono
+// in serie (in fila) se condividono un nodo dove non arriva nient'altro, in parallelo (affiancati) se uniscono gli stessi due nodi.
+function story(B) {
+  var par = {}, k, it, e, comp = [], deg = {}, lines = [], by = {}, clash = null, i, j, x, y, r, sh, a, b;
+  function find(q) { while (par[q] !== q) { par[q] = par[par[q]]; q = par[q]; } return q; }
+  function node(p) { var q = p[0] + ',' + p[1]; if (par[q] == null) par[q] = q; return q; }
+  for (k in B.items) { e = ends(k); node(e[0]); node(e[1]); }
+  for (k in B.items) { it = B.items[k]; if (it.t === 'W' || ((it.t === 'SW' || it.t === 'PB') && it.on) || (it.t === 'FUSE' && !(B.st[it.id] || {}).burnt)) { e = ends(k); par[find(node(e[0]))] = find(node(e[1])); } }
+  for (k in B.items) {
+    it = B.items[k]; if (it.t === 'W' || it.t === 'SW' || it.t === 'PB' || it.t === 'FUSE') continue;
+    e = ends(k); a = find(node(e[0])); b = find(node(e[1])); if (a === b) continue;
+    comp.push({ k: k, it: it, a: a, b: b }); deg[a] = (deg[a] || 0) + 1; deg[b] = (deg[b] || 0) + 1;
+  }
+  function rel(p, q) {                                   // 'par', oppure il nodo in comune se sono in serie
+    if ((p.a === q.a && p.b === q.b) || (p.a === q.b && p.b === q.a)) return 'par';
+    var s = p.a === q.a || p.a === q.b ? p.a : p.b === q.a || p.b === q.b ? p.b : null;
+    return s && deg[s] === 2 ? s : null;
+  }
+  function plus(p) { return p.it.dir > 0 ? p.b : p.a; }
+  function say(txt, p, q, bad) { lines.push(txt); if (!by[p.k]) by[p.k] = txt; if (!by[q.k]) by[q.k] = txt; if (bad && !clash) clash = txt; }
+  var V = function (z) { return String(z).replace('.', ','); }, LOAD = { LAMP: 1, LED: 1, MOT: 1, BUZ: 1 }, RES = { R: 1, POT: 1 };
+  for (i = 0; i < comp.length; i++) for (j = i + 1; j < comp.length; j++) {
+    x = comp[i]; y = comp[j]; r = rel(x, y); if (!r) continue;
+    if (x.it.t === 'BAT' && y.it.t === 'BAT') {
+      if (r === 'par') {
+        if (plus(x) !== plus(y)) say('Due pile affiancate ma girate al contrario: si scaricano una nell’altra, è un cortocircuito. Girane una.', x, y, true);
+        else if (x.it.v !== y.it.v) say('Pile affiancate con tensioni diverse (' + V(x.it.v) + ' e ' + V(y.it.v) + ' V): la più forte si scarica nell’altra. In parallelo si mettono solo pile uguali.', x, y, true);
+        else say('Pile affiancate, in parallelo: la tensione resta ' + V(x.it.v) + ' V, ma si dividono il lavoro e durano il doppio.', x, y);
+      } else {
+        sh = (r === plus(x)) !== (r === plus(y));        // il + di una tocca il − dell'altra
+        if (sh) say('Pile in fila, in serie: le tensioni si sommano, ' + V(x.it.v) + ' + ' + V(y.it.v) + ' = ' + V(x.it.v + y.it.v) + ' V.', x, y);
+        else say('Due pile in fila ma una contro l’altra: ' + V(Math.max(x.it.v, y.it.v)) + ' − ' + V(Math.min(x.it.v, y.it.v)) + ' = ' + V(Math.abs(x.it.v - y.it.v)) + ' V. Girane una.', x, y);
+      }
+    }
+    else if (x.it.t === 'LAMP' && y.it.t === 'LAMP') say(r === 'par' ? 'Lampadine affiancate, in parallelo: ognuna riceve tutta la tensione e la pila dà il doppio della corrente.' : 'Lampadine in fila, in serie: si dividono la tensione e fanno meno luce. Se una si brucia si spengono tutte.', x, y);
+    else if (x.it.t === 'LED' && y.it.t === 'LED') say(r === 'par' ? 'LED affiancati, in parallelo: ognuno dovrebbe avere la sua resistenza.' : 'LED in fila, in serie: le loro soglie si sommano, serve più tensione per accenderli.', x, y);
+    else if (RES[x.it.t] && RES[y.it.t]) say(r === 'par' ? 'Resistenze affiancate, in parallelo: la corrente ha due strade e ne passa di più.' : 'Resistenze in fila, in serie: gli ohm si sommano e la corrente cala.', x, y);
+    else if (r !== 'par' && ((RES[x.it.t] && y.it.t === 'LED') || (x.it.t === 'LED' && RES[y.it.t]))) say('Resistenza e LED in fila: la resistenza tiene bassa la corrente e salva il LED.', x, y);
+    else if (r === 'par' && ((x.it.t === 'C' && LOAD[y.it.t]) || (LOAD[x.it.t] && y.it.t === 'C'))) say('Condensatore affiancato al carico: fa da serbatoio e lo tiene acceso un attimo anche senza pila.', x, y);
+  }
+  return { lines: lines, by: by, clash: clash };
+}
+
+// il cicalino suona davvero, piano
+var AU = null, GAIN = null;
+function audio(make) { try { if (!AU && make) { var C = window.AudioContext || window.webkitAudioContext; if (!C) return; AU = new C(); var o = AU.createOscillator(); GAIN = AU.createGain(); o.type = 'square'; o.frequency.value = 2300; GAIN.gain.value = 0; o.connect(GAIN); GAIN.connect(AU.destination); o.start(); } if (AU && make && AU.state === 'suspended') AU.resume(); } catch (e) {} }
+function beep(on) { try { if (AU && GAIN) GAIN.gain.setTargetAtTime(on ? 0.03 : 0, AU.currentTime, 0.012); } catch (e) {} }
+document.addEventListener('visibilitychange', function () { if (document.hidden) beep(false); });
 
 // ------------------------------------------------------------------ la schermata
 function load() { try { var d = JSON.parse(localStorage.getItem(SAVE)); if (d && d.items && typeof d.items === 'object') return d; } catch (e) {} return { items: {}, n: 1 }; }
-function num(x, d) { return x.toFixed(d).replace('.', ','); }
 var STILL = false; try { STILL = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+var ON = 'linear-gradient(180deg,#1B1D22,#24272D)', OFF = 'linear-gradient(180deg,#30343B,#23262C)', SHON = 'inset 0 2px 3px rgba(0,0,0,.65)', SHOFF = 'inset 0 1px 0 rgba(255,255,255,.1),0 2px 0 rgba(0,0,0,.55)';
 class Component extends DCLogic {
   constructor(props) {
     super(props);
-    var d = load(), k;
+    var d = load(), k, sz = d.size | 0;
     this.B = Bench.create();
-    for (k in d.items) if (Bench.keyOK(k) && NAME[d.items[k].t]) this.B.items[k] = d.items[k];
+    for (k in d.items) if (Bench.keyOK(k) && NAME[d.items[k].t]) { this.B.items[k] = d.items[k]; if (d.items[k].t === 'PB') d.items[k].on = false; }
+    sz = Math.max(0, Math.min(SIZES.length - 1, sz));
+    for (k in this.B.items) while (!fits(k, sz)) sz++;
+    this.size = sz; setSize(sz);
     this.n = (d.n | 0) + 1;
+    this.recent = (Array.isArray(d.recent) ? d.recent : FIRST).filter(function (t) { return NAME[t] && t !== 'X'; }).slice(0, 6);
     this.rest = {};                                      // dove sta fermo il magnete di ogni bobina (metri dal centro); in cima se manca
     this.peak = {};                                      // l'ultima caduta di ogni bobina: picchi, durata, com'è finita
     this.flash = {};                                     // la corrente massima passata in ogni LED o lampadina durante l'ultima caduta
     this.fall = null;                                    // la caduta in corso
-    this.state = { tool: null, sel: null, rev: 0, tick: 0 };
+    this.press = {}; this.spd = {}; this.ang = {};       // pulsanti premuti (millisecondi che restano), velocità e angolo delle eliche
+    this.live = false; this.note = null;
+    this.state = { tool: null, sel: null, rev: 0, tick: 0, look: null, drawer: false };
     LOV.__banco = this;                                  // per le prove
     this.solve();
   }
-  solve() {
+  save() { try { localStorage.setItem(SAVE, JSON.stringify({ items: this.B.items, n: this.n, size: this.size, recent: this.recent })); } catch (e) {} }
+  solve() {                                              // il circuito è cambiato: si riparte da qui e il tempo riprende a scorrere
     var B = this.B, i, k;
     B.warn = {};
     for (k in B.items) if (B.items[k].t === 'GEN' && B.st[B.items[k].id]) B.st[B.items[k].id].e = 0;
-    if (Object.keys(B.items).length) { Bench.prepare(B); for (i = 0; i < 110; i++) Bench.step(B, 1 / 200); } else B.net = null;
-    try { localStorage.setItem(SAVE, JSON.stringify({ items: B.items, n: this.n })); } catch (e) {}
+    if (Object.keys(B.items).length) { Bench.prepare(B); for (i = 0; i < 4; i++) Bench.step(B, 1 / 240); } else B.net = null;
+    this.save();
+    this.kick();
   }
   change(f) {
     var k;
@@ -166,7 +330,49 @@ class Component extends DCLogic {
     f(this.B.items);
     this.peak = {}; this.flash = {};
     for (k in this.rest) if (!this.B.items[k] || this.B.items[k].t !== 'GEN') delete this.rest[k];
+    for (k in this.press) if (!this.B.items[k] || this.B.items[k].t !== 'PB') delete this.press[k];
     this.solve();
+  }
+  // ---------------------------------------------------------------- il tempo che scorre
+  burnt() { var B = this.B, n = 0, k; for (k in B.items) if ((B.st[B.items[k].id] || {}).burnt) n++; return n; }
+  busy() {                                               // c'è qualcosa che si muove o sta per cambiare?
+    var B = this.B, k, it, st;
+    for (k in B.items) {
+      it = B.items[k]; st = B.st[it.id] || {};
+      if (it.t === 'AC' || (it.t === 'PB' && it.on) || st.burnT > 0) return true;
+      if (it.t === 'MOT' && (Math.abs(st.v || 0) > 0.5 || Math.abs(this.spd[k] || 0) > 0.02)) return true;
+      if (it.t === 'BUZ' && sounding(it, st)) return true;
+      if (it.t === 'C' && Math.abs(st.i || 0) > 2e-5) return true;
+    }
+    return false;
+  }
+  sign() { var B = this.B, q = '', k, st; for (k in B.items) { st = B.st[B.items[k].id] || {}; q += Math.round((st.i || 0) * 2e4) + ',' + Math.round((st.v || 0) * 50) + (st.burnt ? 'x' : '') + ';'; } return q + (B.warn && B.warn.short ? 'S' : ''); }
+  kick() {
+    var self = this, B = this.B;
+    if (this.live || this.fall) return;
+    this.live = true; this.calm = 0; this.lastT = 0; this.lastSig = ''; this.shownSig = ''; this.shownT = 0; this.nb = this.burnt();
+    function frame(now) {
+      if (!self.live || self.fall) { self.live = false; return; }
+      if (self.__host && !self.__host.isConnected) { self.live = false; beep(false); return; }
+      var dt = self.lastT ? Math.min(50, now - self.lastT) : 16, n = Math.max(1, Math.min(12, Math.round(dt * 0.24))), i, k, it, st, q, redraw = false, loud = false;
+      self.lastT = now;
+      if (B.net) for (i = 0; i < n; i++) Bench.step(B, 1 / 240);
+      for (k in B.items) {
+        it = B.items[k]; st = B.st[it.id] || {};
+        if (it.t === 'PB' && it.on) { self.press[k] = (self.press[k] || 0) - dt; if (self.press[k] <= 0) { it.on = false; delete self.press[k]; redraw = true; } }
+        if (it.t === 'MOT') { q = Math.abs(st.v || 0) > 0.8 ? Math.max(-1.5, Math.min(1.5, (st.v || 0) / 6)) : 0; self.spd[k] = (self.spd[k] || 0) + (q - (self.spd[k] || 0)) * (1 - Math.exp(-dt / 320)); self.ang[k] = ((self.ang[k] || 0) + self.spd[k] * dt * 0.028) % 6.2832; }
+        if (it.t === 'BUZ' && !it.mute && sounding(it, st)) loud = true;
+      }
+      beep(loud);
+      if (self.burnt() !== self.nb) { self.nb = self.burnt(); redraw = true; }
+      q = self.sign();
+      self.calm = q === self.lastSig ? self.calm + 1 : 0; self.lastSig = q;
+      if (redraw) { self.shownSig = q; self.shownT = now; self.setState({ rev: self.state.rev + 1 }); }
+      else { self.paint(now); if (q !== self.shownSig && now - self.shownT > 150) { self.shownSig = q; self.shownT = now; self.setState({ tick: self.state.tick + 1 }); } }
+      if (self.calm > 50 && !self.busy()) { self.live = false; if (q !== self.shownSig) self.setState({ tick: self.state.tick + 1 }); return; }
+      self.raf = requestAnimationFrame(frame);
+    }
+    this.raf = requestAnimationFrame(frame);
   }
   tubeAt(ray) {                                          // il tubo trasparente non ferma il tocco: lo cerco lungo il raggio
     var B = this.B, k, best = null, bt = Infinity;
@@ -180,20 +386,24 @@ class Component extends DCLogic {
     }
     return best;
   }
+  push(k) { var it = this.B.items[k]; if (!it || it.t !== 'PB') return; it.on = true; this.press[k] = 1500; this.kick(); this.setState({ sel: k, rev: this.state.rev + 1 }); }
   tap(tag, pt, ray) {
     var st = this.state, B = this.B, self = this;
+    audio(true);                                         // il primo tocco dà il permesso di suonare
+    if (st.look) return;
     var k = (tag && B.items[tag] ? tag : null) || (st.tool ? null : this.tubeAt(ray)) || nearest(pt);      // con un attrezzo in mano il tubo trasparente non copre i lati che gli stanno dietro
     if (!k) { if (st.sel) this.setState({ sel: null }); return; }
     var it = B.items[k];
     if (st.tool === 'X') { if (it) { this.change(function (m) { delete m[k]; }); this.setState({ sel: null, rev: st.rev + 1 }); } return; }
     if (st.tool && (!it || it.t !== st.tool)) {
       var t = st.tool, id = 'e' + (this.n++);
-      this.change(function (m) { m[k] = t === 'R' ? { id: id, t: t, v: 470 } : t === 'BAT' ? { id: id, t: t, v: 9, dir: 1 } : t === 'GEN' ? { id: id, t: t, v: 1500, dir: 1 } : t === 'LAMP' ? { id: id, t: t, v: 9 } : t === 'LED' ? { id: id, t: t, col: 'rosso', dir: 1 } : t === 'SW' ? { id: id, t: t, on: true } : { id: id, t: t }; });
+      this.change(function (m) { m[k] = make(t, id); });
       this.setState({ sel: t === 'W' ? null : k, rev: st.rev + 1 });
       return;
     }
     if (!it) { if (st.sel) this.setState({ sel: null }); return; }
     if (it.t === 'SW') { this.change(function (m) { m[k].on = !m[k].on; }); this.setState({ sel: k, rev: st.rev + 1 }); return; }
+    if (it.t === 'PB') { this.push(k); return; }
     if (it.t === 'GEN' && st.sel === k) { this.drop(k); return; }
     this.setState({ sel: st.sel === k ? null : k });
   }
@@ -201,7 +411,8 @@ class Component extends DCLogic {
   drop(k) {
     var self = this, B = this.B, it = B.items[k];
     if (!it || it.t !== 'GEN') return;
-    if (this.fall) { cancelAnimationFrame(this.raf); this.fall = null; this.solve(); }
+    if (this.fall) { cancelAnimationFrame(this.raf); this.fall = null; }
+    this.live = false; cancelAnimationFrame(this.raf);
     if (!B.net) Bench.prepare(B);
     var f = this.fall = { k: k, s: Magnete.start(), n: turns(it), pv: 0, pi: 0, acc: 0, last: 0, shown: 0 }, H = 1 / 8000, gs = B.st[it.id];
     delete this.rest[k]; delete this.peak[k]; this.flash = {};
@@ -225,10 +436,9 @@ class Component extends DCLogic {
       if (!f.s.end) f.s.end = 'sospeso';
     }
     function done() {
-      var burnt = !!(B.warn && B.warn.burnt);
       self.rest[k] = f.s.x; self.peak[k] = { v: f.pv, i: f.pi, t: f.s.t, end: f.s.end, x: f.s.x, dc: f.dc };
       self.fall = null; gs.e = 0; self.solve();
-      self.setState({ tick: self.state.tick + 1, rev: self.state.rev + (burnt ? 1 : 0) });
+      self.setState({ tick: self.state.tick + 1, rev: self.state.rev + 1 });
     }
     f.dc = Math.abs(gs.i || 0);                          // la corrente che una pila fa già girare nella bobina
     if (STILL) { while (!f.s.end && !f.bounce) run(0.05); settle(); done(); return; }      // chi ha chiesto meno movimento vede subito il risultato
@@ -241,26 +451,60 @@ class Component extends DCLogic {
       if (f.bounce && !f.b0) f.b0 = now;
       if (f.b0 && now - f.b0 > 2400) settle();           // dopo qualche rimbalzo basta: si ferma dov'è l'equilibrio
       if (f.s.end) { done(); return; }
-      self.paint();
+      self.paint(now);
       if (now - f.shown > 90) { f.shown = now; self.setState({ tick: self.state.tick + 1 }); }
       self.raf = requestAnimationFrame(frame);
     }
     this.setState({ sel: k, tick: this.state.tick + 1 });
     this.raf = requestAnimationFrame(frame);
   }
-  paint() {                                              // luci, trattini e magneti: quello che si muove senza ridisegnare
+  paint(now) {                                           // luci, trattini, magneti ed eliche: quello che si muove senza ridisegnare
     var B = this.B, k, x;
     if (!window.LOV3D || !this.__ok) return;
-    var L = lights(B), g = this.glow || (this.glow = {});
+    var L = lights(B, now || performance.now()), g = this.glow || (this.glow = {});
     if (this.fall) { for (k in L) if (k.charAt(0) === 'L') { g[k] = Math.max(L[k], (g[k] || 0) * 0.9); L[k] = g[k] > 0.03 ? g[k] : 0; } }   // il lampo dura un attimo di più, come nell'occhio
     else this.glow = {};
     LOV3D.set(L);
-    for (k in B.items) if (B.items[k].t === 'GEN') { x = this.fall && this.fall.k === k ? this.fall.s.x : (this.rest[k] == null ? Magnete.TOP : this.rest[k]); LOV3D.move('M' + k, 0, 0, (x - Magnete.TOP) * UNIT); }
+    for (k in B.items) {
+      if (B.items[k].t === 'GEN') { x = this.fall && this.fall.k === k ? this.fall.s.x : (this.rest[k] == null ? Magnete.TOP : this.rest[k]); LOV3D.move('M' + k, 0, 0, (x - Magnete.TOP) * UNIT); }
+      if (B.items[k].t === 'MOT') LOV3D.turn('P' + k, this.ang[k] || 0);
+    }
+  }
+  // ---------------------------------------------------------------- che cosa non va, detto in chiaro
+  diagnose(ma) {
+    var B = this.B, k, it, st, src = 0, bat = null, n = 0, led, vf, r = null;
+    for (k in B.items) { it = B.items[k]; n++; if (it.t === 'BAT' || it.t === 'AC' || it.t === 'GEN') src++; if (it.t === 'BAT' && (!bat || it.v > bat.v)) bat = it; }
+    for (k in B.items) {
+      it = B.items[k]; st = B.st[it.id] || {};
+      if (st.burnt) return { title: it.t === 'FUSE' ? 'Il fusibile è saltato' : it.t === 'LED' ? 'Un LED si è bruciato' : 'Una lampadina si è bruciata', text: it.t === 'FUSE' ? 'Ha interrotto una corrente più forte dei 500 mA che regge, e ha protetto tutto il resto. Trova la causa, poi toccalo e cambialo.' : 'È passata troppa corrente. Toccalo per capire perché e cambiarlo.', warn: true };
+    }
+    for (k in B.items) {
+      it = B.items[k]; st = B.st[it.id] || {};
+      if (it.t === 'LED' && Math.abs(st.i || 0) > Bench.I_LED) return { title: 'Troppa corrente nel LED', text: 'Ne passano ' + Math.round(Math.abs(st.i) * 1000) + ' mA e ne regge 30: tra un attimo si brucia. Mettigli una resistenza in fila, per esempio da 470 Ω.', warn: true };
+      if (it.t === 'LAMP' && (st.p || 0) > 2 * Bench.P_LAMP) return { title: 'La lampadina è sotto sforzo', text: 'È fatta per ' + fmt('LAMP', it.v) + ' e ne riceve ' + num(Math.abs(st.v), 1) + ': tra un attimo si brucia.', warn: true };
+    }
+    for (k in B.items) {
+      it = B.items[k]; st = B.st[it.id] || {};
+      if ((it.t === 'LED' || it.t === 'D') && Math.abs(st.i || 0) < 1e-4) {
+        vf = (st.v || 0) * it.dir;
+        if (vf < -0.8 && !r) r = { title: 'Il tuo circuito', text: (it.t === 'LED' ? 'Un LED' : 'Un diodo') + ' è montato al contrario e blocca la corrente. Toccalo e premi Gira.' };
+        led = Bench.vonOf(it);
+        if (it.t === 'LED' && vf > 0.4 && vf < led - 0.02 && !r) r = { title: 'Il tuo circuito', text: 'Al LED ' + it.col + ' servono almeno ' + num(led, 1) + ' V e gliene arrivano ' + num(vf, 1) + '. Usa una pila più forte, o mettine due in fila.' };
+      }
+      if (it.t === 'BUZ' && (st.v || 0) * it.dir < -2 && !r) r = { title: 'Il tuo circuito', text: 'Il cicalino è al contrario: ha un + e un −. Toccalo e premi Gira.' };
+    }
+    if (r) return r;
+    var tale = this.tale || story(B), tx = tale.lines[0] || '';
+    if (tx) { if (tale.lines[1] && (tx + tale.lines[1]).length < 150) tx += ' ' + tale.lines[1]; else if (ma > 0.5 && tx.length < 118) tx += ' Scorrono ' + Math.round(ma) + ' mA.'; return { title: 'Il tuo circuito', text: tx, warn: !!tale.clash }; }
+    if (!src) return { title: 'Il tuo circuito', text: 'Manca chi spinge la corrente: aggiungi una pila e chiudi l’anello.' };
+    if (ma > 0.5) return { title: 'Il tuo circuito', text: 'L’anello è chiuso: scorrono ' + Math.round(ma) + ' mA. Tocca un pezzo per misurarlo, cambiarlo o aprire la sua scheda.' };
+    if (!bat) return { title: 'Il tuo circuito', text: 'Tocca la bobina e lascia cadere il magnete: la corrente scorre solo mentre attraversa le spire.' };
+    return { title: 'Il tuo circuito', text: 'La corrente non scorre: il percorso dal + al − non è chiuso, oppure un interruttore è aperto.' };
   }
   renderVals() {
     var st = this.state, B = this.B, self = this, v = {}, sel = st.sel && B.items[st.sel] ? st.sel : null, it = sel ? B.items[sel] : null, s = it ? (B.st[it.id] || {}) : null;
-    var n = Object.keys(B.items).length, k, bat = null, gen = null, burnt = null, fall = this.fall;
-    for (k in B.items) { if (B.items[k].t === 'BAT' && !bat) bat = B.items[k]; if (B.items[k].t === 'GEN' && !gen) gen = k; if ((B.st[B.items[k].id] || {}).burnt && !burnt) burnt = B.items[k]; }
+    var n = Object.keys(B.items).length, k, bat = null, gen = null, fall = this.fall, look = st.look && B.items[st.look] ? st.look : null, acts = [];
+    for (k in B.items) { if ((B.items[k].t === 'BAT' || B.items[k].t === 'AC') && !bat) bat = B.items[k]; if (B.items[k].t === 'GEN' && !gen) gen = k; }
     var SEG = { '0': 'abcdef', '1': 'bc', '2': 'abdeg', '3': 'abcdg', '4': 'bcfg', '5': 'acdfg', '6': 'acdefg', '7': 'abc', '8': 'abcdefg', '9': 'abcdfg' };
     var lcd = function (txt) { var out = [], q, ch, d, on; for (q = 0; q < txt.length; q++) { ch = txt.charAt(q); if (ch === '.') { if (out.length) out[out.length - 1].p = 1; continue; } on = SEG[ch] || ''; d = { p: 0.08 }; 'abcdefg'.split('').forEach(function (g) { d[g] = on.indexOf(g) >= 0 ? 1 : 0.08; }); out.push(d); } return out; };
     var coil = function (q) {                            // quello che segnano gli strumenti per una bobina: dal vivo se sta cadendo, altrimenti i picchi dell'ultima caduta
@@ -270,69 +514,123 @@ class Component extends DCLogic {
     var volts, ma, rd;
     if (it && it.t === 'GEN') { rd = coil(sel); volts = rd[0]; ma = rd[1]; }
     else if (it) { volts = Math.abs(it.t === 'BAT' ? it.v - Math.abs(s.i || 0) * Bench.rint(it) : (s.v || 0)); ma = Math.abs(s.i || 0) * 1000; }
-    else if (bat) { volts = bat.v; ma = Math.abs((B.st[bat.id] || {}).i || 0) * 1000; }
+    else if (bat) { volts = Math.abs(bat.t === 'AC' ? (B.st[bat.id] || {}).v || 0 : bat.v); ma = Math.abs((B.st[bat.id] || {}).i || 0) * 1000; }
     else if (gen) { rd = coil(gen); volts = rd[0]; ma = rd[1]; }
     else { volts = 0; ma = 0; }
     var vt = (Math.min(99.9, volts)).toFixed(1), at = String(Math.min(999, Math.round(ma)));
     v.vDigits = lcd((vt.length < 4 ? ' ' : '') + vt); v.aDigits = lcd(('   ' + at).slice(-3));
     v.vAria = 'Tensione: ' + vt.replace('.', ',') + ' volt'; v.aAria = 'Corrente: ' + at + ' milliampere';
-    v.count = n === 1 ? '1 pezzo' : n + ' pezzi';
-    v.tools = TOOLS.map(function (t) { var on = st.tool === t.t; return { name: t.name, pressed: String(on), pick: function () { self.setState({ tool: on ? null : t.t, sel: null }); },
-      bg: on ? 'linear-gradient(180deg,#1B1D22,#24272D)' : 'linear-gradient(180deg,#30343B,#23262C)', sh: on ? 'inset 0 2px 3px rgba(0,0,0,.65)' : 'inset 0 1px 0 rgba(255,255,255,.1),0 2px 0 rgba(0,0,0,.55)',
-      led: on ? '#FFC918' : '#4A4F57', glow: on ? '0 0 6px #FFC918' : 'none', fg: on ? '#FFC918' : '#F4F2EC' }; });
-    var tool = st.tool ? TOOLS.filter(function (t) { return t.t === st.tool; })[0] : null;
-    v.hasSeg = false; v.hasFlip = false; v.hasDrop = false; v.hasTurns = false; v.hasDel = !!it; v.hasClear = !it && n > 0; v.warn = false;
-    if (B.warn && B.warn.short) { v.title = 'Cortocircuito'; v.text = 'La corrente va dal + al − senza incontrare niente che la freni. Metti un carico sul percorso oppure togli un filo.'; v.warn = true; }
-    else if (it) {
-      var mA = Math.round(Math.abs(s.i || 0) * 1000), vv = Math.abs(s.v || 0).toFixed(1).replace('.', ','), fl = Math.round((this.flash[it.id] || 0) * 1000);
-      v.title = NAME[it.t];
-      if (it.t === 'BAT') { v.text = mA ? 'Spinge ' + mA + ' mA nel circuito, dal polo + verso il −.' : 'Tiene ' + String(it.v).replace('.', ',') + ' volt tra i poli, ma il percorso non è chiuso: niente corrente.'; v.hasSeg = true; v.segs = BVAL.map(function (x) { return { label: String(x).replace('.', ',') + ' V', val: x }; }); v.hasFlip = true; }
-      else if (it.t === 'GEN') {
-        var pk = this.peak[sel], falling = !!(fall && fall.k === sel), late = pk ? (pk.t - Magnete.FREE) * 1000 : 0;
-        if (falling) v.text = 'Al rallentatore. Mentre il magnete attraversa le spire il suo campo cambia, e questo spinge la corrente nel filo.';
-        else if (pk && pk.end === 'sospeso') v.text = 'Il magnete non arriva in fondo: la corrente che la pila fa girare nella bobina lo ' + (pk.x > Magnete.LEN / 2 ? 'respinge e lo tiene sospeso.' : 'trattiene tra le spire.');
-        else if (pk && pk.dc > 0.001) v.text = 'Con la pila la bobina fa anche da elettrocalamita. Stavolta il magnete passa e arriva ' + (late >= 1 ? Math.round(late) + ' millesimi di secondo dopo' : late <= -1 ? Math.round(-late) + ' millesimi di secondo prima di' : 'insieme a') + ' una caduta libera.';
-        else if (pk && pk.v < 0.3 && pk.i > 0.003) v.text = 'I due capi sono uniti da un filo: ' + Math.round(pk.i * 1000) + ' mA girano solo nella bobina e frenano il magnete, che arriva ' + (late >= 1 ? Math.round(late) + ' millesimi di secondo dopo' : 'un soffio più tardi di') + ' una caduta libera.';
-        else if (pk && pk.i < 0.0005) v.text = 'Picco di ' + num(pk.v, 1) + ' V, ma il percorso è aperto: niente corrente, e il magnete cade libero in ' + num(pk.t, 2) + ' s.';
-        else if (pk) v.text = 'Picco di ' + num(pk.v, 1) + ' V e ' + Math.round(pk.i * 1000) + ' mA. La corrente frena il magnete: arriva ' + (late >= 1 ? Math.round(late) + ' millesimi di secondo dopo' : 'un soffio più tardi di') + ' una caduta libera.';
-        else v.text = 'Un magnete in cima a un tubo avvolto da ' + turns(it) + ' spire di rame. Lascialo cadere: mentre attraversa le spire spinge la corrente nel circuito.';
-        v.hasDrop = true; v.dropLabel = falling ? 'Sta cadendo' : pk ? 'Di nuovo' : 'Lascia cadere'; v.hasTurns = true; v.turns = turns(it) + ' spire'; v.hasFlip = true;
-      }
-      else if (it.t === 'R') { v.text = mA ? 'Frena la corrente: ne passano ' + mA + ' mA e ai suoi capi cadono ' + vv + ' V.' : 'Frena la corrente. Per ora non ne passa.'; v.hasSeg = true; v.segs = RVAL.map(function (x) { return { label: x >= 1000 ? '1 kΩ' : x + ' Ω', val: x }; }); }
-      else if (it.t === 'LAMP') v.text = s.burnt ? 'Bruciata: troppa potenza. Toglila e rimettila, ma con meno tensione.' : mA ? 'Passano ' + mA + ' mA: ' + (s.p > 0.35 ? 'luce piena.' : s.p > 0.08 ? 'luce debole.' : 'troppo pochi per fare luce.') : fl ? 'Ha fatto un lampo: ' + fl + ' mA mentre il magnete attraversava la bobina.' : 'Spenta: di qui non passa corrente.';
-      else if (it.t === 'LED') { v.text = s.burnt ? 'Bruciato: senza una resistenza in serie passa troppa corrente. Toglilo e riprova.' : mA ? 'Acceso con ' + mA + ' mA. Oltre i 20 si rovina: serve sempre una resistenza in serie.' : fl ? 'Ha fatto un lampo da ' + fl + ' mA. Si accende solo in metà dell’impulso: la corrente lo attraversa in un verso solo.' : gen && !bat ? 'Spento. Con la bobina fa solo un lampo, mentre il magnete attraversa le spire: tocca la bobina e lascialo cadere.' : 'Spento. La corrente lo attraversa in un verso solo: prova a girarlo.'; v.hasFlip = true; }
-      else if (it.t === 'SW') v.text = it.on ? 'Chiuso: la corrente passa. Toccalo sul banco per aprirlo.' : 'Aperto: il percorso è interrotto. Toccalo sul banco per chiuderlo.';
-      else v.text = 'Un filo collega due punti senza frenare la corrente.';
-      if (v.hasSeg) v.segs = v.segs.map(function (o) { var on = it.v === o.val; return { label: o.label, pressed: String(on), pick: function () { self.change(function (m) { m[sel].v = o.val; }); self.setState({ rev: st.rev + 1 }); },
-        bg: on ? 'linear-gradient(180deg,#1B1D22,#24272D)' : 'linear-gradient(180deg,#30343B,#23262C)', sh: on ? 'inset 0 2px 3px rgba(0,0,0,.65)' : 'inset 0 1px 0 rgba(255,255,255,.1),0 2px 0 rgba(0,0,0,.55)', led: on ? '#FFC918' : '#4A4F57', glow: on ? '0 0 6px #FFC918' : 'none' }; });
+    v.sizeLabel = NX + ' × ' + NY; v.sizeAria = 'Banco da ' + NX + ' per ' + NY + ' punti. Tocca per cambiare grandezza';
+    v.grow = function () {
+      var i = (self.size + 1) % SIZES.length, q, okk;
+      for (;;) { okk = true; for (q in B.items) if (!fits(q, i)) okk = false; if (okk) break; i = (i + 1) % SIZES.length; }
+      if (i === self.size) { self.note = 'Per rimpicciolire il banco togli prima i pezzi più lontani.'; self.setState({ tick: st.tick + 1 }); return; }
+      self.note = null; self.size = i; setSize(i); self.save(); self.setState({ rev: st.rev + 1 });
+    };
+    var act = function (label, pick, o) { o = o || {}; acts.push({ label: label, pick: pick, aria: o.aria || label, flex: o.main ? '1 1 0' : 'none', pad: o.main ? '0 8px' : '0 11px', font: o.main ? '700 17px/20px' : '600 16px/20px',
+      bg: o.main ? 'linear-gradient(180deg,#FFD84A,#F7BB00)' : OFF, fg: o.main ? '#1A1300' : '#F4F2EC', bd: o.main ? '#FFE38A' : 'rgba(255,255,255,.13)', sh: o.main ? 'inset 0 1px 0 rgba(255,255,255,.6),0 2px 0 #8C6A00' : SHOFF, ml: o.right ? 'auto' : '0' }); };
+    var cycle = function (list, cur, set) { return function () { var q = list.indexOf(cur); self.change(function (m) { set(m[sel], list[(q + 1) % list.length]); }); self.setState({ rev: self.state.rev + 1 }); }; };
+    var flip = function () { self.change(function (m) { m[sel].dir = -m[sel].dir; }); self.setState({ rev: self.state.rev + 1 }); };
+    v.warn = false; v.hasLook = false; v.info = [];
+    var tale = this.tale = story(B), mine = sel ? tale.by[sel] : null;
+    if (look) {
+      it = B.items[look];
+      v.title = NAME[it.t]; v.text = ''; v.info = (INFO[it.t] || []).map(function (q) { return { k: q[0], t: q[1] }; });
+      act('Torna al banco', function () { self.setState({ look: null }); }, { main: true });
     }
-    else if (burnt) { v.title = burnt.t === 'LED' ? 'Un LED si è bruciato' : 'Una lampadina si è bruciata'; v.text = 'Toccalo per capire perché, poi toglilo con la gomma.'; v.warn = true; }
-    else if (tool) { v.title = tool.name; v.text = tool.t === 'X' ? 'Tocca un pezzo sul banco per toglierlo.' : tool.t === 'GEN' ? 'Tocca il banco tra due punti vicini per appoggiarla lì. Da sola non basta: chiudi un anello con un LED o una lampadina.' : 'Tocca il banco tra due punti vicini per appoggiarlo lì.'; }
-    else if (!n) { v.title = 'Un banco vuoto'; v.text = 'Scegli un pezzo qui sotto e tocca il banco tra due punti. Per far scorrere la corrente il percorso deve chiudersi ad anello.'; }
-    else if (fall) { v.title = 'Il magnete cade'; v.text = 'Al rallentatore. La corrente scorre solo mentre il magnete attraversa le spire.'; }
-    else if (gen && !bat) { v.title = 'Il tuo circuito'; v.text = 'Tocca la bobina e lascia cadere il magnete: la corrente scorre solo mentre attraversa le spire. Trascina per girare il banco.'; }
-    else { v.title = 'Il tuo circuito'; v.text = ma > 0.5 ? 'L’anello è chiuso: scorrono ' + Math.round(ma) + ' mA. Tocca un pezzo per misurarlo o cambiarlo.' : 'La corrente non scorre: il percorso dal + al − non è ancora chiuso. Trascina per girare il banco.'; }
+    else if (B.warn && B.warn.short) { v.title = 'Cortocircuito'; v.text = tale.clash || 'La corrente va dal + al − senza incontrare niente che la freni: la pila si scalda e si scarica in fretta. Metti un carico sul percorso, oppure un fusibile che salti al posto suo.'; v.warn = true; if (it) act('Togli', function () { self.change(function (m) { delete m[sel]; }); self.setState({ sel: null, rev: st.rev + 1 }); }); }
+    else if (it) {
+      var mA = Math.round(Math.abs(s.i || 0) * 1000), vv = num(Math.abs(s.v || 0), 1), fl = Math.round((this.flash[it.id] || 0) * 1000), vf = (s.v || 0) * (it.dir || 1);
+      v.title = NAME[it.t]; v.hasLook = true;
+      if (s.burnt) act('Cambia', function () { B.st[it.id].burnt = false; B.st[it.id].burnT = 0; self.solve(); self.setState({ rev: st.rev + 1 }); }, { main: true, aria: 'Cambia il pezzo con uno nuovo' });
+      switch (it.t) {
+        case 'BAT':
+          v.text = mA ? 'Spinge ' + mA + ' mA nel circuito, dal polo + verso il −.' : 'Tiene ' + fmt('BAT', it.v) + ' tra i poli, ma il percorso non è chiuso: niente corrente.';
+          act(fmt('BAT', it.v), cycle(VALS.BAT, it.v, function (x, q) { x.v = q; }), { aria: 'Cambia la tensione della pila' }); act('Gira', flip); break;
+        case 'AC':
+          v.text = 'Scambia il + e il − una volta al secondo: la corrente va avanti e indietro. Un LED si accende solo per metà del tempo.';
+          act(fmt('AC', it.v), cycle(VALS.AC, it.v, function (x, q) { x.v = q; }), { aria: 'Cambia la tensione' }); break;
+        case 'GEN':
+          var pk = this.peak[sel], falling = !!(fall && fall.k === sel), late = pk ? (pk.t - Magnete.FREE) * 1000 : 0;
+          if (falling) v.text = 'Al rallentatore. Mentre il magnete attraversa le spire il suo campo cambia, e questo spinge la corrente nel filo.';
+          else if (pk && pk.end === 'sospeso') v.text = 'Il magnete non arriva in fondo: la corrente che la pila fa girare nella bobina lo ' + (pk.x > Magnete.LEN / 2 ? 'respinge e lo tiene sospeso.' : 'trattiene tra le spire.');
+          else if (pk && pk.dc > 0.001) v.text = 'Con la pila la bobina fa anche da elettrocalamita. Stavolta il magnete passa e arriva ' + (late >= 1 ? Math.round(late) + ' millesimi di secondo dopo' : late <= -1 ? Math.round(-late) + ' millesimi di secondo prima di' : 'insieme a') + ' una caduta libera.';
+          else if (pk && pk.v < 0.3 && pk.i > 0.003) v.text = 'I due capi sono uniti da un filo: ' + Math.round(pk.i * 1000) + ' mA girano solo nella bobina e frenano il magnete, che arriva ' + (late >= 1 ? Math.round(late) + ' millesimi di secondo dopo' : 'un soffio più tardi di') + ' una caduta libera.';
+          else if (pk && pk.i < 0.0005) v.text = 'Picco di ' + num(pk.v, 1) + ' V, ma il percorso è aperto: niente corrente, e il magnete cade libero in ' + num(pk.t, 2) + ' s.';
+          else if (pk) v.text = 'Picco di ' + num(pk.v, 1) + ' V e ' + Math.round(pk.i * 1000) + ' mA. La corrente frena il magnete: arriva ' + (late >= 1 ? Math.round(late) + ' millesimi di secondo dopo' : 'un soffio più tardi di') + ' una caduta libera.';
+          else v.text = 'Un magnete in cima a un tubo avvolto da ' + turns(it) + ' spire di rame. Lascialo cadere: mentre attraversa le spire spinge la corrente nel circuito.';
+          act(falling ? 'Sta cadendo' : pk ? 'Di nuovo' : 'Lascia cadere', function () { self.drop(sel); }, { main: true });
+          act(turns(it) + ' spire', cycle(VALS.GEN, turns(it), function (x, q) { x.v = q; }), { aria: 'Cambia il numero di spire' }); act('Gira', flip); break;
+        case 'R':
+          v.text = mA ? 'Frena la corrente: ne passano ' + mA + ' mA e ai suoi capi cadono ' + vv + ' V. Più ohm, meno corrente.' : 'Frena la corrente. Per ora non ne passa.';
+          act(fmt('R', it.v), cycle(VALS.R, it.v, function (x, q) { x.v = q; }), { aria: 'Cambia il valore della resistenza' }); break;
+        case 'POT':
+          v.text = 'Una resistenza che regoli tu: ora vale ' + fmt('POT', it.v) + (mA ? ' e lascia passare ' + mA + ' mA.' : '.') + ' Cambiala e guarda la luce alzarsi o abbassarsi.';
+          act(fmt('POT', it.v), cycle(VALS.POT, it.v, function (x, q) { x.v = q; }), { aria: 'Gira la manopola' }); break;
+        case 'LAMP':
+          v.text = s.burnt ? 'Bruciata: è fatta per ' + fmt('LAMP', it.v) + ' e ne ha ricevuti troppi. Cambiala e abbassa la tensione.' : mA ? 'Passano ' + mA + ' mA: ' + (s.p > 1 ? 'troppa luce, sta per bruciarsi!' : s.p > 0.35 ? 'luce piena.' : s.p > 0.08 ? 'luce debole.' : 'troppo pochi per fare luce.') : fl ? 'Ha fatto un lampo: ' + fl + ' mA mentre il magnete attraversava la bobina.' : 'Spenta: di qui non passa corrente.';
+          act(fmt('LAMP', it.v), cycle(VALS.LAMP, it.v, function (x, q) { x.v = q; }), { aria: 'Cambia il tipo di lampadina' }); break;
+        case 'LED':
+          v.text = s.burnt ? 'Bruciato: senza una resistenza in fila è passata troppa corrente. Cambialo e mettigli accanto una resistenza.' : mA > 30 ? 'Troppa corrente: ' + mA + ' mA, e ne regge 30. Brilla fortissimo, ma tra un attimo si brucia!' : mA ? 'Acceso con ' + mA + ' mA. La resistenza in fila lo tiene sotto i 30 che può reggere.' : fl ? 'Ha fatto un lampo da ' + fl + ' mA. Si accende solo in metà dell’impulso: la corrente lo attraversa in un verso solo.' : vf < -0.8 ? 'Spento: è al contrario. La corrente lo attraversa in un verso solo: premi Gira.' : vf > 0.4 ? 'Spento: gli arrivano ' + num(vf, 1) + ' V e per accendersi ne vuole ' + num(Bench.vonOf(it), 1) + '.' : gen && !bat ? 'Spento. Con la bobina fa solo un lampo, mentre il magnete attraversa le spire: tocca la bobina e lascialo cadere.' : 'Spento: di qui non arriva corrente. Controlla che l’anello sia chiuso.';
+          act(it.col, cycle(LCOL, it.col, function (x, q) { x.col = q; }), { aria: 'Cambia il colore del LED' }); act('Gira', flip); break;
+        case 'D':
+          v.text = mA ? 'Lascia passare ' + mA + ' mA e si tiene per sé 0,7 V.' : vf < -0.5 ? 'Blocca: la corrente prova a entrare dal lato della fascia chiara, e da lì non passa.' : 'Una valvola: la corrente passa solo verso il lato con la fascia chiara.';
+          act('Gira', flip); break;
+        case 'SW': v.text = it.on ? 'Chiuso: la corrente passa. Toccalo sul banco per aprirlo.' : 'Aperto: il percorso è interrotto. Toccalo sul banco per chiuderlo.'; break;
+        case 'PB': v.text = it.on ? 'Premuto: la corrente passa finché resta giù.' : 'Rilasciato: il percorso è aperto. Toccalo sul banco per premerlo: torna su da solo, come un campanello.'; act('Premi', function () { self.push(sel); }, { main: true }); break;
+        case 'C':
+          v.text = Math.abs(s.i || 0) > 2e-4 ? (Math.abs(s.vc || 0) < Math.abs(s.v || 0) - 0.01 || (s.i * s.v) > 0 ? 'Si sta caricando' : 'Si sta scaricando') + ': ora è a ' + num(Math.abs(s.vc || 0), 1) + ' V e passano ' + Math.max(1, mA) + ' mA, sempre meno.' : Math.abs(s.vc || 0) > 0.2 ? 'Carico a ' + num(Math.abs(s.vc), 1) + ' V: un piccolo serbatoio. Apri l’interruttore della pila e guarda la luce spegnersi piano.' : 'Scarico. Mettilo accanto a una luce, in parallelo: quando togli la pila la tiene accesa ancora un po’.';
+          act(fmt('C', it.v), cycle(VALS.C, it.v, function (x, q) { x.v = q; }), { aria: 'Cambia la capacità' }); break;
+        case 'BUZ':
+          v.text = sounding(it, s) ? 'Suona: gli arrivano ' + vv + ' V e consuma ' + mA + ' mA.' : (s.v || 0) * it.dir < -2 ? 'Muto: è al contrario. Ha un + e un −: premi Gira.' : 'Muto: per suonare gli servono almeno 2,5 V dal lato del +.';
+          act(it.mute ? 'Suono: no' : 'Suono: sì', function () { self.change(function (m) { m[sel].mute = !m[sel].mute; }); self.setState({ tick: st.tick + 1 }); }, { aria: 'Accendi o spegni il suono' }); act('Gira', flip); break;
+        case 'MOT': v.text = Math.abs(s.v || 0) > 0.8 ? 'Gira con ' + vv + ' V e ' + mA + ' mA. Più volt, più veloce; scambia i poli della pila e gira all’indietro.' : 'Fermo: gli serve corrente per girare.'; break;
+        case 'FUSE': v.text = s.burnt ? 'Saltato: è passata più corrente dei 500 mA che regge. Si è sacrificato per proteggere il resto: togli la causa e cambialo.' : 'Un filo sottile che regge fino a 500 mA' + (mA ? ': ora ne passano ' + mA + '.' : '.') + ' Se la corrente esagera, fonde e apre il circuito.'; break;
+        case 'LDR':
+          v.text = it.dark ? 'Al buio frena molto: 20 kΩ' + (mA ? ', passano appena ' + mA + ' mA.' : ', non passa quasi niente.') : 'Alla luce frena poco: 300 Ω' + (mA ? ', passano ' + mA + ' mA.' : '.') + ' Coprila e guarda che cosa cambia.';
+          act(it.dark ? 'Al buio' : 'Alla luce', function () { self.change(function (m) { m[sel].dark = !m[sel].dark; }); self.setState({ rev: st.rev + 1 }); }, { aria: 'Copri o scopri la fotoresistenza' }); break;
+        default: v.text = 'Un filo collega due punti senza frenare la corrente.';
+      }
+      if (mine && !s.burnt && (it.t === 'BAT' || it.t === 'LAMP' || it.t === 'R' || it.t === 'POT' || it.t === 'C' || (it.t === 'LED' && mA > 0 && mA <= 30))) v.text = mine + (mA && mine.length < 110 ? ' Qui passano ' + mA + ' mA.' : '');      // che cosa sta facendo insieme agli altri
+      if (s.burnt && it.t !== 'FUSE') v.warn = true;
+      act('Togli', function () { self.change(function (m) { delete m[sel]; }); self.setState({ sel: null, rev: st.rev + 1 }); });
+    }
+    else {
+      var tool = st.tool ? TOOLS.filter(function (t) { return t.t === st.tool; })[0] : null, dg;
+      if (this.note) { v.title = 'Banco libero'; v.text = this.note; }
+      else if (tool) { v.title = tool.name; v.text = tool.t === 'X' ? 'Tocca un pezzo sul banco per toglierlo.' : tool.hint + ' Tocca il banco tra due punti vicini per appoggiarlo.'; }
+      else if (!n) { v.title = 'Un banco vuoto'; v.text = 'Scegli un pezzo qui sotto e tocca il banco tra due punti. Per far scorrere la corrente il percorso deve chiudersi ad anello.'; }
+      else if (fall) { v.title = 'Il magnete cade'; v.text = 'Al rallentatore. La corrente scorre solo mentre il magnete attraversa le spire.'; }
+      else { dg = this.diagnose(ma); v.title = dg.title; v.text = dg.text; v.warn = !!dg.warn; }
+      if (n) act('Svuota il banco', function () { self.change(function (m) { for (var q in m) delete m[q]; }); self.B.st = {}; self.B.warn = {}; self.rest = {}; self.note = null; self.setState({ sel: null, tool: null, rev: st.rev + 1 }); }, { right: true });
+    }
     v.titleColor = v.warn ? '#FF9B85' : '#F4F2EC';
-    v.flip = function () { self.change(function (m) { m[sel].dir = -m[sel].dir; }); self.setState({ rev: st.rev + 1 }); };
-    v.del = function () { self.change(function (m) { delete m[sel]; }); self.setState({ sel: null, rev: st.rev + 1 }); };
-    v.clear = function () { self.change(function (m) { for (var q in m) delete m[q]; }); self.B.st = {}; self.B.warn = {}; self.rest = {}; self.setState({ sel: null, tool: null, rev: st.rev + 1 }); };
-    v.drop = function () { self.drop(sel); };
-    v.nextTurns = function () { self.change(function (m) { m[sel].v = NVAL[(NVAL.indexOf(turns(m[sel])) + 1) % NVAL.length]; }); self.setState({ rev: st.rev + 1 }); };
-    v.hasRow = v.hasSeg || v.hasFlip || v.hasDel || v.hasClear;
-    this.__sel = sel;
+    v.acts = acts;
+    v.look = function () { self.setState({ look: sel, tool: null }); };
+    v.drawer = !!st.drawer && !look; v.looking = !!look; v.plain = !v.drawer && !look; v.notDrawer = !v.drawer;
+    v.tools = TOOLS.map(function (t) {
+      var on = st.tool === t.t;
+      return { name: t.name, shown: t.t === 'X' || self.recent.indexOf(t.t) >= 0, pressed: String(on),
+        pick: function () { self.note = null; if (!on && t.t !== 'X') self.used(t.t); self.setState({ tool: on ? null : t.t, sel: null, drawer: false }); },
+        bg: on ? ON : OFF, sh: on ? SHON : SHOFF, led: on ? '#FFC918' : '#4A4F57', glow: on ? '0 0 6px #FFC918' : 'none', fg: on ? '#FFC918' : '#F4F2EC' };
+    });
+    v.openDrawer = function () { self.setState({ drawer: true, sel: null }); };
+    v.closeDrawer = function () { self.setState({ drawer: false }); };
+    this.__sel = sel; this.__look = look;
     return v;
   }
+  used(t) { var q = this.recent.indexOf(t); if (q >= 0) return; this.recent.unshift(t); this.recent = this.recent.slice(0, 6); this.save(); }
   afterDraw(host) {
-    var self = this, st = this.state, key = st.rev + '|' + (this.__sel || '');
+    var self = this, st = this.state, key = st.rev + '|' + (this.__sel || '') + '|' + this.size;
     this.__host = host;
     if (!window.LOV3D) { no3d(host); return; }
     if (this.__drawn !== key || !this.__ok) {
-      this.__ok = LOV3D.show(host.querySelector('.stage3d'), drawing(this.B, this.__sel), null, { top: 84, bottom: 30, planeZ: 0, onTap: function (tag, pt, ray) { self.tap(tag, pt, ray); } });
+      this.__ok = LOV3D.show(host.querySelector('.stage3d'), drawing(this.B, this.__look ? null : this.__sel), null, { top: 84, bottom: 30, planeZ: 0, onTap: function (tag, pt, ray) { self.tap(tag, pt, ray); } });
       this.__drawn = key;
       if (!this.__ok) { no3d(host); return; }
     }
     this.paint();
-    LOV3D.focus(null); LOV3D.sync();
+    LOV3D.focus(this.__look || null); LOV3D.sync();
   }
 }
 LOV.logic['banco'] = Component;

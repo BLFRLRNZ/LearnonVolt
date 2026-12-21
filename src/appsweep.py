@@ -8,7 +8,7 @@ CHECK = """() => { const app = document.getElementById('app'), s = app.querySele
   s.querySelectorAll('*').forEach(e => { if (e.closest('svg') || e.closest('.scroll')) return; const cs = getComputedStyle(e);
     if (cs.overflow !== 'visible' && (e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1) && e !== s.firstElementChild) out.push('ESCE ' + e.tagName + ' ' + (e.textContent || '').trim().slice(0, 26)); });
   const sh = s.querySelector('section.glass');
-  if (sh) { const b = sh.getBoundingClientRect(); sh.querySelectorAll('*').forEach(e => { const q = e.getBoundingClientRect(); if (q.width && (q.bottom > b.bottom + 0.6 || q.right > b.right + 0.6 || q.left < b.left - 0.6)) out.push('FUORI DAL FOGLIO ' + e.tagName + ' ' + (e.textContent || '').trim().slice(0, 22)); });
+  if (sh) { const b = sh.getBoundingClientRect(); sh.querySelectorAll('*').forEach(e => { if (e.parentElement && e.parentElement.closest('.scroll')) return; const q = e.getBoundingClientRect(); if (q.width && (q.bottom > b.bottom + 0.6 || q.right > b.right + 0.6 || q.left < b.left - 0.6)) out.push('FUORI DAL FOGLIO ' + e.tagName + ' ' + (e.textContent || '').trim().slice(0, 22)); });
     // i blocchi del foglio non si devono sovrapporre in verticale
     const kids = [...sh.children].filter(e => e.getBoundingClientRect().height > 0);
     for (let i = 1; i < kids.length; i++) { const p = kids[i - 1].getBoundingClientRect(), q = kids[i].getBoundingClientRect(); if (q.top < p.bottom - 0.6) out.push('SOVRAPPOSTI ' + (kids[i].textContent || '').trim().slice(0, 20)); }
@@ -69,13 +69,26 @@ async def main(sizes):
                             await case(f'{lab} L{s} pezzo', u, [last])
                             if await pg.locator('section [role=switch]').count(): await case(f'{lab} L{s} pezzo aperto', u, [last, 'section [role=switch]'])
                         if sw: await case(f'{lab} L{s} comando', u, ['[role=switch]'])
+                        if await pg.locator('section.glass button:has-text("Scheda")').count(): await case(f'{lab} L{s} scheda dal comando', u, ['section.glass button:has-text("Scheda")'])
                         if sg: await case(f'{lab} L{s} selettore', u, ['[role=group] .key >> nth=0'])
                 await case('home 0', '#/'); await case('home 1', '#/', ['.key >> nth=1']); await case('home 2', '#/', ['.key >> nth=2'])
                 await case('deviatore', '#/elettricista/deviatore'); await case('deviatore A', '#/elettricista/deviatore', ['section .key >> nth=0'])
                 await case('deviatore fine', '#/elettricista/deviatore', ['section .key >> nth=0', 'section .key >> nth=1', 'section .key >> nth=0'])
                 await case('atlante', '#/atlante'); await case('percorso', '#/percorso'); await case('percorso azzera', '#/percorso', ['.scroll button.key'])
                 await case('banco vuoto', '#/banco'); await case('banco pila', '#/banco', ['[aria-label=Pila]']); await case('banco gomma', '#/banco', ['[aria-label=Gomma]'])
-                await case('banco attrezzo bobina', '#/banco', ['[aria-label="Bobina col magnete"]'])
+                DRAWER = 'section.glass [role=group][aria-label="Tutti i pezzi"] button:has-text("%s")'
+                await case('banco cassetto', '#/banco', ['[aria-label="Tutti i pezzi"]'])
+                await case('banco attrezzo bobina', '#/banco', ['[aria-label="Tutti i pezzi"]', DRAWER % 'Bobina'])
+                await case('banco attrezzo fotoresistenza', '#/banco', ['[aria-label="Tutti i pezzi"]', DRAWER % 'Fotoresistenza'])
+                await case('banco grande', '#/banco', ['header button', 'header button', 'header button'])
+                parts = {'h,0,0': {'t': 'BAT', 'v': 9, 'dir': 1}, 'h,2,0': {'t': 'AC', 'v': 6, 'f': 1, 'dir': 1}, 'h,0,1': {'t': 'LAMP', 'v': 9}, 'h,2,1': {'t': 'LED', 'col': 'verde', 'dir': 1}, 'h,0,2': {'t': 'MOT'}, 'h,2,2': {'t': 'PB', 'on': False},
+                         'h,0,3': {'t': 'R', 'v': 10000}, 'h,2,3': {'t': 'POT', 'v': 750}, 'v,4,0': {'t': 'LDR', 'dark': False}, 'v,4,1': {'t': 'C', 'v': 1000}, 'v,4,2': {'t': 'D', 'dir': 1}, 'v,0,0': {'t': 'FUSE'}, 'v,3,0': {'t': 'BUZ', 'dir': 1}}
+                await pg.evaluate("(v) => localStorage.setItem('learnonvolt-banco-v1', v)", json.dumps({'items': {k: dict(v, id='p%d' % n) for n, (k, v) in enumerate(parts.items())}, 'n': 40}))
+                for k in parts:
+                    o, gx, gy = k.split(','); gx = int(gx); gy = int(gy)
+                    at = '@%s,%s,2' % ((13 + (gx + 0.5) * 20, 12 + gy * 20) if o == 'h' else (13 + gx * 20, 12 + (gy + 0.5) * 20))
+                    await case(f'banco pezzo {parts[k]["t"]}', '#/banco', [at])
+                    if parts[k]['t'] in ('MOT', 'LED', 'C'): await case(f'banco scheda {parts[k]["t"]}', '#/banco', [at, 'button:has-text("Scheda")'])
                 loop = {'h,1,1': {'id': 'e1', 't': 'GEN', 'v': 1500, 'dir': 1}, 'v,1,1': {'id': 'e2', 't': 'W'}, 'v,2,1': {'id': 'e3', 't': 'W'}, 'h,1,2': {'id': 'e4', 't': 'LED', 'col': 'rosso', 'dir': 1}}
                 COIL = '@43,32,2'
                 for label, last in (('LED', loop['h,1,2']), ('pila', {'id': 'e4', 't': 'BAT', 'v': 9, 'dir': -1}), ('pila girata', {'id': 'e4', 't': 'BAT', 'v': 9, 'dir': 1}), ('filo', {'id': 'e4', 't': 'W'})):

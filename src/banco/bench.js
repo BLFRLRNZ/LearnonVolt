@@ -3,7 +3,7 @@
    Condensatori e induttori con Eulero implicito, diodi e LED lineari a tratti. */
 const Bench = (() => {
   'use strict';
-  const NX = 7, NY = 6;
+  const NX = 12, NY = 9;
   const TYPES = {
     W: { name: 'Filo' },
     R: { name: 'Resistenza', unit: 'Ω', def: 220, min: 1, max: 1e5, log: true },
@@ -16,6 +16,12 @@ const Bench = (() => {
     C: { name: 'Condensatore', unit: 'µF', def: 1000, min: 1, max: 1e4, log: true },
     L: { name: 'Induttore', unit: 'mH', def: 100, min: 1, max: 1000, log: true },
     SW: { name: 'Interruttore' },
+    PB: { name: 'Pulsante' },
+    POT: { name: 'Potenziometro', unit: 'Ω', def: 500 },
+    LDR: { name: 'Fotoresistenza' },
+    MOT: { name: 'Motorino' },
+    BUZ: { name: 'Cicalino', polar: true },
+    FUSE: { name: 'Fusibile' },
     A: { name: 'Amperometro' },
     V: { name: 'Voltmetro' }
   };
@@ -25,6 +31,7 @@ const Bench = (() => {
   const vonOf = (it) => (it.t === 'LED' ? LEDV[it.col] || 1.8 : 0.65);
   const ronOf = (it) => (it.t === 'LED' ? 15 : 0.3);
   const rint = (it) => (it.t === 'AC' ? 1 : 0.1 + 0.1 * it.v);
+  const R_MOT = 60, R_BUZ = 450, R_LDR = [300, 20000], I_FUSE = 0.5, I_LED = 0.03;   // motorino, cicalino, fotoresistenza (luce, buio), portata del fusibile, corrente massima del LED
   const rgen = (it) => 0.055 * (it.v || 1500);   // filo da 0,15 mm su un raggio medio di 9 mm: 0,055 Ω per spira
   const ends = (k) => { const [o, x, y] = k.split(','); const X = +x, Y = +y; return o === 'h' ? [[X, Y], [X + 1, Y]] : [[X, Y], [X, Y + 1]]; };
   const keyOK = (k) => { const m = /^([hv]),(\d+),(\d+)$/.exec(k); if (!m) return false; const x = +m[2], y = +m[3]; return m[1] === 'h' ? x < NX - 1 && y < NY : x < NX && y < NY - 1; };
@@ -60,7 +67,12 @@ const Bench = (() => {
       case 'W': addG(G_W); break;
       case 'R': addG(1 / it.v); break;
       case 'LAMP': addG(s.burnt ? G_OFF : P_LAMP / (it.v * it.v)); break;
-      case 'SW': addG(it.on ? G_ON : G_OFF); break;
+      case 'SW': case 'PB': addG(it.on ? G_ON : G_OFF); break;
+      case 'POT': addG(1 / Math.max(1, it.v)); break;
+      case 'LDR': addG(1 / R_LDR[it.dark ? 1 : 0]); break;
+      case 'MOT': addG(1 / R_MOT); break;
+      case 'BUZ': addG(1 / R_BUZ); break;
+      case 'FUSE': addG(s.burnt ? G_OFF : G_ON); break;
       case 'A': addG(G_ON); break;
       case 'V': addG(G_VM); break;
       case 'BAT': { const g = 1 / rint(it); addG(g); addI(g * it.v * it.dir); break; }
@@ -81,7 +93,12 @@ const Bench = (() => {
       case 'W': return G_W * v;
       case 'R': return v / it.v;
       case 'LAMP': return s.burnt ? G_OFF * v : v * P_LAMP / (it.v * it.v);
-      case 'SW': return (it.on ? G_ON : G_OFF) * v;
+      case 'SW': case 'PB': return (it.on ? G_ON : G_OFF) * v;
+      case 'POT': return v / Math.max(1, it.v);
+      case 'LDR': return v / R_LDR[it.dark ? 1 : 0];
+      case 'MOT': return v / R_MOT;
+      case 'BUZ': return v / R_BUZ;
+      case 'FUSE': return (s.burnt ? G_OFF : G_ON) * v;
       case 'A': return G_ON * v;
       case 'V': return G_VM * v;
       case 'BAT': return (v + it.v * it.dir) / rint(it);
@@ -147,8 +164,9 @@ const Bench = (() => {
       const it = e.it;
       if (it.t === 'C') s.vc = v;
       if (it.t === 'L') s.il = i;
-      if (it.t === 'LED' && !s.burnt) { if (Math.abs(i) > 0.05) s.burnT += dt; else s.burnT = Math.max(0, s.burnT - dt); if (s.burnT > 0.15) { s.burnt = true; s.on = false; } }
-      if (it.t === 'LAMP' && !s.burnt) { if (s.p > 2 * P_LAMP) s.burnT += dt; else s.burnT = Math.max(0, s.burnT - dt); if (s.burnT > 0.4) s.burnt = true; }
+      if (it.t === 'LED' && !s.burnt) { if (Math.abs(i) > I_LED) s.burnT += dt; else s.burnT = Math.max(0, s.burnT - dt); if (s.burnT > 1.2) { s.burnt = true; s.on = false; } }   // regge un sovraccarico per poco più di un secondo: il tempo di vederlo
+      if (it.t === 'FUSE' && !s.burnt) { if (Math.abs(i) > I_FUSE) s.burnT += dt; else s.burnT = Math.max(0, s.burnT - dt); if (s.burnT > 0.06) s.burnt = true; }
+      if (it.t === 'LAMP' && !s.burnt) { if (s.p > 2 * P_LAMP) s.burnT += dt; else s.burnT = Math.max(0, s.burnT - dt); if (s.burnT > 1) s.burnt = true; }
       if ((it.t === 'BAT' || it.t === 'AC') && Math.abs(i) > 2) w.short = true;
       if (s.burnt) w.burnt = true;
       const c = win.cur[it.id] || (win.cur[it.id] = [Infinity, -Infinity]);
@@ -156,6 +174,6 @@ const Bench = (() => {
     }
   }
 
-  return { NX, NY, TYPES, LEDV, P_LAMP, vonOf, rint, rgen, ends, keyOK, create, prepare, step };
+  return { NX, NY, TYPES, LEDV, P_LAMP, R_MOT, R_BUZ, R_LDR, I_FUSE, I_LED, vonOf, rint, rgen, ends, keyOK, create, prepare, step };
 })();
 if (typeof module !== 'undefined') module.exports = Bench;
