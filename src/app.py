@@ -261,7 +261,7 @@ const items = l.pieces.map((p) => { const open = p.frm <= far; all++; if (open) 
 return { name: p.name, desc: p.desc, open, locked: !open, when: 'Lezione ' + p.frm, href: '#/' + l.id + (p.act ? '?lezione=' + p.frm : '?pezzo=' + p.id) }; });
 return { name: l.name, ink: l.ink, count: n + ' di ' + items.length, items };
 });
-return { groups, count: seen + ' pezzi su ' + all };
+return { groups, count: seen === 1 ? '1 pezzo su ' + all : seen + ' pezzi su ' + all };
 }
 }
 LOV.logic['atlante'] = Component;

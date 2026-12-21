@@ -629,7 +629,7 @@ dot: seen && lit ? '#FFD45C' : 'transparent', dbd: seen && !lit ? '2px solid #97
 }
 v.rule = done ? 'Accesa quando A e B scelgono la stessa navetta.' : 'Combinazioni provate: ' + n + ' su 4.';
 v.ruleColor = done ? '@@INK@@' : '#C6C8CC';
-v.notDone = !done; v.ctaLabel = done ? 'Avanti' : 'Mancano ' + (4 - n) + ' combinazioni';
+v.notDone = !done; v.ctaLabel = done ? 'Avanti' : n === 3 ? 'Manca 1 combinazione' : 'Mancano ' + (4 - n) + ' combinazioni';
 v.ctaBg = done ? 'linear-gradient(180deg,#FFD84A,#F7BB00)' : 'linear-gradient(180deg,#30343B,#23262C)'; v.ctaBd = done ? '1px solid #FFE38A' : '1px solid rgba(255,255,255,.13)';
 v.ctaSh = done ? 'inset 0 1px 0 rgba(255,255,255,.6),0 2px 0 #8C6A00' : 'inset 0 1px 0 rgba(255,255,255,.1),0 2px 0 rgba(0,0,0,.55)'; v.ctaFg = done ? '#1A1300' : '#C6C8CC';
 return v;
