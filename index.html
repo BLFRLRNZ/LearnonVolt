@@ -31,16 +31,29 @@ body{font-family:Barlow,Arial,sans-serif;color:#F4F2EC;-webkit-text-size-adjust:
 #frame{position:fixed;left:0;top:0;right:0;bottom:0;box-sizing:border-box;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 #strip{position:fixed;left:0;right:0;bottom:0;height:env(safe-area-inset-bottom);background:rgba(17,19,23,.8)}
 #area{position:relative;width:100%;height:100%;overflow:hidden}
-#app{position:absolute;left:50%;top:0;width:390px;height:844px;transform-origin:0 0;--k:1;--dy:0px}
-.screen{position:absolute;left:0;top:0;width:390px;height:100%;outline:none;animation:in .22s ease both}
+#app{position:absolute;left:0;top:0;width:390px;height:844px;transform-origin:0 0;--k:1;--dy:0px}
+.screen{position:absolute;left:0;top:0;width:100%;height:100%;outline:none;animation:in .22s ease both}
+.screen>div{width:100%!important}
+.listed>div>header,.listed .scroll,.listed>div>nav{padding-left:max(16px,calc(50% - 360px))!important;padding-right:max(16px,calc(50% - 360px))!important}
+#app[data-mode=wide] .stage3d,#app[data-mode=wide] .pins,#app[data-mode=wide] .stage3d+div:not(.pins),#app[data-mode=wide] .pins+div{bottom:0!important}
+#app[data-mode=wide] .staged section.glass{left:auto!important;right:16px!important;top:16px!important;bottom:16px!important;width:384px!important;height:auto!important;border-radius:22px!important;border:1px solid rgba(255,255,255,.16)!important;box-shadow:0 18px 50px rgba(0,0,0,.38)}
+#app[data-mode=wide] .staged section.glass>nav{margin-top:auto!important}
+#app[data-mode=wide] .staged section.glass>.go{margin-top:26px!important}
+#app[data-mode=wide] .staged>div>header{right:416px!important}
+#app[data-mode=wide] .staged>div>div[style*="left:16px;right:16px;top:68px"]{right:432px!important}
+#app[data-mode=wide] .staged>div>[style*="right:14px;bottom:"]{right:430px!important;bottom:16px!important}
 @keyframes in{from{opacity:0}}
 a{color:#F4F2EC}
 button{font:inherit;color:inherit}
+a.key,button.key{cursor:pointer}
+@media (hover:hover){a.key:hover,button.key:not([disabled]):hover{filter:brightness(1.12)}}
 .key:active{transform:translateY(1px);filter:brightness(.9)}
 .key[disabled]{cursor:default}
 a:focus-visible,button:focus-visible{outline:3px solid #FFC918;outline-offset:2px}
 .glass{-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
-.stage3d{touch-action:none}
+.stage3d{touch-action:none;cursor:grab}
+.stage3d:active{cursor:grabbing}
+body[data-mode=wide] #strip{display:none}
 .pins [data-at]{will-change:transform}
 .scroll{-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:none}
 .scroll::-webkit-scrollbar{display:none}
@@ -380,7 +393,7 @@ noscript p{position:fixed;left:0;right:0;top:40%;margin:0;padding:0 24px;text-al
 <sc-for list="{{ bars }}" as="b" hint-placeholder-count="12"><span style="flex:1;height:4px;border-radius:2px;background:{{b.bg}}"></span></sc-for>
 </div>
 <p style="margin:10px 0 0;font:400 15px/20px Barlow,Arial,sans-serif;color:#C6C8CC">{{ next }}</p>
-<div style="margin-top:auto">
+<div class="go" style="margin-top:auto">
 <a href="{{ href }}" class="key" style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:8px;padding:0;border:1px solid #FFE38A;border-radius:13px;background:linear-gradient(180deg,#FFD84A,#F7BB00);box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 2px 0 #8C6A00;color:#1A1300;cursor:pointer;text-decoration:none;height:54px;font:700 19px/22px 'Barlow Semi Condensed',Arial,sans-serif">{{ cta }}</a>
 </div>
 <nav aria-label="Sezioni" style="flex:none;margin-top:12px;padding-top:6px;border-top:1px solid rgba(255,255,255,.1);display:grid;grid-template-columns:repeat(4, minmax(0, 1fr))">
@@ -440,7 +453,7 @@ noscript p{position:fixed;left:0;right:0;top:40%;margin:0;padding:0 24px;text-al
 </section>
 <section style="margin-top:28px">
 <button type="button" onClick="{{ reset }}" class="key" style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:8px;padding:0;border:1px solid rgba(255,255,255,.13);border-radius:13px;background:linear-gradient(180deg,#30343B,#23262C);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 2px 0 rgba(0,0,0,.55);color:#F4F2EC;cursor:pointer;text-decoration:none;width:100%;min-height:48px;padding:0 14px;font:600 16px/20px Barlow,Arial,sans-serif;color:{{ resetFg }}">{{ resetLabel }}</button>
-<p style="margin:18px 0 0;text-align:center;font:400 14px/18px Barlow,Arial,sans-serif;color:#979BA3">LearnOnVolt, versione 0.2</p>
+<p style="margin:18px 0 0;text-align:center;font:400 14px/18px Barlow,Arial,sans-serif;color:#979BA3">LearnOnVolt, versione 0.3</p>
 </section>
 </div>
 <nav aria-label="Sezioni" style="position:absolute;left:0;right:0;bottom:0;height:67px;box-sizing:border-box;padding:6px 16px 12px;background:rgba(17,19,23,.92);border-top:1px solid rgba(255,255,255,.12);display:grid;grid-template-columns:repeat(4, minmax(0, 1fr))"><a href="#/" style="height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font:600 13px/16px Barlow,Arial,sans-serif;color:#979BA3;text-decoration:none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5z"></path><path d="m3 13 9 5 9-5"></path></svg>Laboratori</a><a href="#/banco" style="height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font:600 13px/16px Barlow,Arial,sans-serif;color:#979BA3;text-decoration:none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3 8h18v4H3zM6 12v8M18 12v8"></path></svg>Banco</a><a href="#/atlante" style="height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font:600 13px/16px Barlow,Arial,sans-serif;color:#979BA3;text-decoration:none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h5v16H4z"></path><path d="M9 4h4v16H9z"></path><path d="m14.5 5 3.8-1 3.2 15-3.8 1z"></path></svg>Atlante</a><a href="#/percorso" aria-current="page" style="height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font:600 13px/16px Barlow,Arial,sans-serif;color:#F4F2EC;text-decoration:none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 21h18"></path><path d="M6 17v-5"></path><path d="M11 17V7"></path><path d="M16 17v-8"></path><path d="M21 17V4"></path></svg>Percorso</a></nav>
@@ -617,18 +630,28 @@ var ROUTES = { '': 'home', 'circuiti': 'lab-circuiti', 'elettricista': 'lab-elet
   'elettricista/deviatore': 'deviatore', 'atlante': 'atlante', 'percorso': 'percorso', 'banco': 'banco' };
 var app, area, cur = null, handlers = [], H = 844;
 
+// Tre impaginazioni. Telefono: la colonna da 390 punti di sempre. Tablet in piedi: la stessa, più larga e più grande.
+// Schermo largo (tablet sdraiato, computer): la scena prende tutto lo schermo e gli strumenti stanno in una colonna a destra.
+var PANEL = 384, GAP = 16;
 function layout() {
   if (!area) return;
   var w = area.clientWidth, h = area.clientHeight;
   if (!w || !h) return;
-  var scale = Math.min(w / 390, 520 / 390, h / 680);
-  H = h / scale;
+  var k, dw, mode;
+  if (w >= 560 && w >= h * 1.08) {
+    mode = 'wide'; k = Math.min(1.5, Math.max(1, h / 780), w / 860);
+    if (h / k < 450) k = Math.max(0.6, h / 450);
+    dw = w / k;
+  } else if (w >= 600) {
+    mode = 'tall'; k = Math.max(1, Math.min(w / Math.max(540, Math.min(680, w / 1.4)), h / 700)); dw = w / k;
+  } else { mode = 'phone'; k = Math.min(w / 390, h / 680); dw = 390; }
+  H = h / k;
+  app.style.width = dw.toFixed(2) + 'px';
   app.style.height = H.toFixed(2) + 'px';
-  app.style.transform = 'translateX(' + (-195 * scale).toFixed(2) + 'px) scale(' + scale.toFixed(5) + ')';
-  var f = cur && cur.fit, k = 1, dy = 0;
-  if (f) { k = Math.max(0.36, Math.min(1, (H - f[2] - f[3] - f[0]) / (f[1] - f[0]))); dy = Math.max(0, (H - 844) / 2); }
-  app.style.setProperty('--k', k.toFixed(4));
-  app.style.setProperty('--dy', dy.toFixed(1) + 'px');
+  app.style.transform = 'translateX(' + ((w - dw * k) / 2).toFixed(2) + 'px) scale(' + k.toFixed(5) + ')';
+  if (app.getAttribute('data-mode') !== mode) { app.setAttribute('data-mode', mode); document.body.setAttribute('data-mode', mode); }
+  LOV.mode = mode;
+  if (window.LOV3D) { LOV3D.pad = mode === 'wide' ? { right: PANEL + 2 * GAP } : null; if (LOV3D.repad) LOV3D.repad(); }
 }
 
 function show(name, params) {
@@ -658,6 +681,7 @@ function show(name, params) {
   document.title = def.title ? def.title + ' · LearnOnVolt' : 'LearnOnVolt';
   layout();
   draw();
+  host.className = 'screen ' + (host.querySelector('.stage3d') ? 'staged' : 'listed');      // con la scena 3D oppure un elenco
   try { host.focus({ preventScroll: true }); } catch (e) {}
 }
 
@@ -1039,13 +1063,13 @@ function modelOf(name) {
   return d.model;
 }
 function dirOf(az, pol, out) { return out.set(Math.sin(pol) * Math.cos(az), Math.sin(pol) * Math.sin(az), Math.cos(pol)); }
-function fitDist(lo, hi, az, pol, w, h, top, bottom) {   // la distanza a cui il solido lo..hi sta nella fascia libera dello schermo
+function fitDist(lo, hi, az, pol, w, h, top, bottom, side) {   // la distanza a cui il solido lo..hi sta nella parte libera dello schermo (side: i pixel coperti ai lati)
   var c = new T.Vector3((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2), d = dirOf(az, pol, new T.Vector3());
   var right = new T.Vector3().crossVectors(new T.Vector3(0, 0, 1), d).normalize(), up = new T.Vector3().crossVectors(d, right).normalize();
   var mx = 0, my = 0, i, p = new T.Vector3();
   for (i = 0; i < 8; i++) { p.set(i & 1 ? hi[0] : lo[0], i & 2 ? hi[1] : lo[1], i & 4 ? hi[2] : lo[2]).sub(c); mx = Math.max(mx, Math.abs(p.dot(right))); my = Math.max(my, Math.abs(p.dot(up))); }
   var band = Math.max(60, h - top - bottom), tan = Math.tan(camera.fov * DEG / 2);
-  var need = Math.max(my / (band / h), mx / (w / h) * 1.0);      // metà altezza del quadro che serve, in unità
+  var need = Math.max(my / (band / h), mx / (Math.max(60, w - (side || 0)) / h));      // metà altezza del quadro che serve, in unità
   return { c: c, dist: need / tan / 0.84 };
 }
 function place() {
@@ -1054,11 +1078,13 @@ function place() {
   camera.position.copy(c.tgt).addScaledVector(d, c.dist);
   camera.up.set(0, 0, 1); camera.lookAt(c.tgt);
   camera.aspect = c.w / c.h;
-  camera.setViewOffset(c.w, c.h, 0, -(c.top - c.bottom) / 2, c.w, c.h);
+  camera.setViewOffset(c.w, c.h, (c.right - c.left) / 2, -(c.top - c.bottom) / 2, c.w, c.h);      // la scena sta al centro della parte libera
   camera.updateMatrixWorld();
 }
+var QUAL = 1, slow = 0;                                  // la finezza del disegno scende se i fotogrammi arrivano lenti
 function resize() {
   var c = cur, r = c.host.getBoundingClientRect(), pr = Math.min(2, window.devicePixelRatio || 1);
+  pr = Math.min(pr, Math.sqrt(4e6 / Math.max(1, r.width * r.height))) * QUAL;      // su schermi grandi mai più di quattro milioni di pixel, meno se il dispositivo fatica
   var w = Math.max(1, c.host.clientWidth), h = Math.max(1, c.host.clientHeight);
   var bw = Math.max(1, Math.round(r.width * pr)), bh = Math.max(1, Math.round(r.height * pr));
   if (canvas.width !== bw || canvas.height !== bh) renderer.setSize(bw, bh, false);
@@ -1067,22 +1093,23 @@ function resize() {
 function refit(jump) {                                   // ricalcola la distanza giusta per quello che si guarda
   var c = cur, m = c.model, f;
   var fb = m.focusTag ? m.boxOf(m.focusTag) : null;
-  if (fb) f = fitDist(fb.lo, fb.hi, c.gaz, c.gpol, c.w, c.h, c.top, c.bottom + 8);
-  else f = fitDist(m.def.lo, m.def.hi, (m.def.az == null ? 45 : m.def.az) * DEG, (m.def.pol == null ? 54.74 : m.def.pol) * DEG, c.w, c.h, c.top, c.bottom);
+  if (fb) f = fitDist(fb.lo, fb.hi, c.gaz, c.gpol, c.w, c.h, c.top, c.bottom + 8, c.left + c.right);
+  else f = fitDist(m.def.lo, m.def.hi, (m.def.az == null ? 45 : m.def.az) * DEG, (m.def.pol == null ? 54.74 : m.def.pol) * DEG, c.w, c.h, c.top, c.bottom, c.left + c.right);
   c.fit = f.dist; c.gtgt = f.c; c.gdist = f.dist * (c.zoom || 1);
   if (jump) { c.tgt.copy(c.gtgt); c.dist = c.gdist; c.az = c.gaz; c.pol = c.gpol; }
 }
 function frame(now) {
   rafId = requestAnimationFrame(frame);
   if (!cur || document.hidden) return;
-  var dt = Math.min(60, now - last) || 16; last = now;
+  var raw = now - last, dt = Math.min(60, raw) || 16; last = now;
   var c = cur, k = 1 - Math.exp(-dt / 110);
   resize();
   if (c.opts.spin && !c.down && now - c.touched > 2500) c.gaz += dt * 0.00007;
   var moving = Math.abs(c.gaz - c.az) + Math.abs(c.gpol - c.pol) > 1e-4 || Math.abs(c.gdist - c.dist) > 0.05 || c.gtgt.distanceToSquared(c.tgt) > 0.01;
   c.az += (c.gaz - c.az) * k; c.pol += (c.gpol - c.pol) * k; c.dist += (c.gdist - c.dist) * k; c.tgt.lerp(c.gtgt, k);
   var anim = c.model.tick(now, dt);
-  if (!(moving || anim || c.dirty)) return;
+  if (!(moving || anim || c.dirty)) { slow = 0; return; }
+  if (raw > 50 && raw < 400) { if (++slow > 12 && QUAL > 0.5) { QUAL = Math.max(0.5, QUAL * 0.8); slow = 0; } } else if (raw < 34) slow = 0;
   c.dirty = false;
   place();
   c.model.walls(camera.position);
@@ -1162,7 +1189,7 @@ L3.mount = function (host, name, pinsEl, opts) {
   var A0 = (model.def.az == null ? 45 : model.def.az) * DEG, P0 = (model.def.pol == null ? 54.74 : model.def.pol) * DEG;
   if (!same) {
     var keep = cur && cur.model === model ? cur : null;
-    cur = { host: host, model: model, opts: opts, w: 0, h: 0, top: opts.top || 0, bottom: opts.bottom || 0, zoom: 1, down: false, touched: 0, dirty: true,
+    cur = { host: host, model: model, opts: opts, w: 0, h: 0, top: opts.top || 0, bottom: opts.bottom || 0, left: (L3.pad || {}).left || 0, right: (L3.pad || {}).right || 0, zoom: 1, down: false, touched: 0, dirty: true,
       az: keep ? keep.az : A0, pol: keep ? keep.pol : P0, gaz: keep ? keep.gaz : A0, gpol: keep ? keep.gpol : P0,
       dist: 400, gdist: 400, tgt: new T.Vector3(), gtgt: new T.Vector3(), polMin: 12 * DEG, polMax: 86 * DEG, fit: 400 };
     if (canvas.parentNode !== host) host.appendChild(canvas);
@@ -1204,6 +1231,8 @@ L3.focus = function (tag) {
   refit(false); c.dirty = true;
 };
 L3.move = function (name, x, y, z) { var g = cur && cur.model.dyn[name]; if (g && (g.position.x !== x || g.position.y !== y || g.position.z !== z)) { g.position.set(x, y, z); cur.dirty = true; } };   // sposta un gruppo che si muove da solo (il magnete che cade)
+// su uno schermo largo gli strumenti stanno in una colonna a lato: L3.pad = { left, right } dice quanti pixel coprono
+L3.repad = function () { if (cur) { var p = L3.pad || {}, l = p.left || 0, r = p.right || 0; if (cur.left !== l || cur.right !== r) { cur.left = l; cur.right = r; refit(true); cur.dirty = true; } } };
 L3.sync = function () { if (cur) { place(); pins(); cur.dirty = true; } };
 L3.reset = function () { if (cur) { var d = cur.model.def, a0 = (d.az == null ? 45 : d.az) * DEG; cur.gaz = a0 + Math.round((cur.az - a0) / (2 * Math.PI)) * 2 * Math.PI; cur.gpol = (d.pol == null ? 54.74 : d.pol) * DEG; cur.zoom = 1; refit(false); cur.dirty = true; } };
 L3.unmount = function (host) {
@@ -1215,7 +1244,7 @@ L3.project = function (x, y, z) {                        // dove cade sullo sche
   var r = canvas.getBoundingClientRect();
   return { x: r.left + (PV.x * 0.5 + 0.5) * r.width, y: r.top + (-PV.y * 0.5 + 0.5) * r.height };
 };
-L3.debug = function () { return cur ? { az: cur.az, pol: cur.pol, dist: cur.dist, w: cur.w, h: cur.h, fit: cur.fit, calls: renderer.info.render.calls, tris: renderer.info.render.triangles } : null; };
+L3.debug = function () { return cur ? { q: QUAL, az: cur.az, pol: cur.pol, dist: cur.dist, w: cur.w, h: cur.h, fit: cur.fit, calls: renderer.info.render.calls, tris: renderer.info.render.triangles } : null; };
 L3.view = function (az, pol, zoom) { if (cur) { if (az != null) cur.gaz = cur.az = az * DEG; if (pol != null) cur.gpol = cur.pol = pol * DEG; if (zoom) { cur.zoom = zoom; cur.gdist = cur.dist = cur.fit * zoom; } cur.dirty = true; } };
 function wire() {
   canvas.addEventListener('pointerdown', onDown); canvas.addEventListener('pointermove', onMove);

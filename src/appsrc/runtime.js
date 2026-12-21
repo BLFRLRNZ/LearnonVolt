@@ -131,18 +131,28 @@ var ROUTES = { '': 'home', 'circuiti': 'lab-circuiti', 'elettricista': 'lab-elet
   'elettricista/deviatore': 'deviatore', 'atlante': 'atlante', 'percorso': 'percorso', 'banco': 'banco' };
 var app, area, cur = null, handlers = [], H = 844;
 
+// Tre impaginazioni. Telefono: la colonna da 390 punti di sempre. Tablet in piedi: la stessa, più larga e più grande.
+// Schermo largo (tablet sdraiato, computer): la scena prende tutto lo schermo e gli strumenti stanno in una colonna a destra.
+var PANEL = 384, GAP = 16;
 function layout() {
   if (!area) return;
   var w = area.clientWidth, h = area.clientHeight;
   if (!w || !h) return;
-  var scale = Math.min(w / 390, 520 / 390, h / 680);
-  H = h / scale;
+  var k, dw, mode;
+  if (w >= 560 && w >= h * 1.08) {
+    mode = 'wide'; k = Math.min(1.5, Math.max(1, h / 780), w / 860);
+    if (h / k < 450) k = Math.max(0.6, h / 450);
+    dw = w / k;
+  } else if (w >= 600) {
+    mode = 'tall'; k = Math.max(1, Math.min(w / Math.max(540, Math.min(680, w / 1.4)), h / 700)); dw = w / k;
+  } else { mode = 'phone'; k = Math.min(w / 390, h / 680); dw = 390; }
+  H = h / k;
+  app.style.width = dw.toFixed(2) + 'px';
   app.style.height = H.toFixed(2) + 'px';
-  app.style.transform = 'translateX(' + (-195 * scale).toFixed(2) + 'px) scale(' + scale.toFixed(5) + ')';
-  var f = cur && cur.fit, k = 1, dy = 0;
-  if (f) { k = Math.max(0.36, Math.min(1, (H - f[2] - f[3] - f[0]) / (f[1] - f[0]))); dy = Math.max(0, (H - 844) / 2); }
-  app.style.setProperty('--k', k.toFixed(4));
-  app.style.setProperty('--dy', dy.toFixed(1) + 'px');
+  app.style.transform = 'translateX(' + ((w - dw * k) / 2).toFixed(2) + 'px) scale(' + k.toFixed(5) + ')';
+  if (app.getAttribute('data-mode') !== mode) { app.setAttribute('data-mode', mode); document.body.setAttribute('data-mode', mode); }
+  LOV.mode = mode;
+  if (window.LOV3D) { LOV3D.pad = mode === 'wide' ? { right: PANEL + 2 * GAP } : null; if (LOV3D.repad) LOV3D.repad(); }
 }
 
 function show(name, params) {
@@ -172,6 +182,7 @@ function show(name, params) {
   document.title = def.title ? def.title + ' · LearnOnVolt' : 'LearnOnVolt';
   layout();
   draw();
+  host.className = 'screen ' + (host.querySelector('.stage3d') ? 'staged' : 'listed');      // con la scena 3D oppure un elenco
   try { host.focus({ preventScroll: true }); } catch (e) {}
 }
 

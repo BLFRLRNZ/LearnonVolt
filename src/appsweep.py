@@ -17,7 +17,15 @@ CHECK = """() => { const app = document.getElementById('app'), s = app.querySele
   // i tasti non devono finire sotto il foglio o fuori dallo schermo
   s.querySelectorAll('.key').forEach(e => { const q = e.getBoundingClientRect(); if (q.width && (q.left < A.left - 0.6 || q.right > A.right + 0.6 || q.bottom > A.bottom + 0.6 || q.top < A.top - 0.6) && !e.closest('.scroll')) out.push('TASTO FUORI ' + (e.textContent || e.getAttribute('aria-label') || '').trim().slice(0, 18)); });
   const nomi = [...s.querySelectorAll('.key')].find(e => e.textContent.trim() === 'Nomi');
-  if (nomi && sh) { const q = nomi.getBoundingClientRect(), b = sh.getBoundingClientRect(); if (q.bottom > b.top + 0.6) out.push('NOMI SUL FOGLIO'); }
+  const hit = (q, b) => q.width > 0 && q.bottom > b.top + 0.6 && q.top < b.bottom - 0.6 && q.right > b.left + 0.6 && q.left < b.right - 0.6;
+  if (sh) { const b = sh.getBoundingClientRect();
+    if (nomi && hit(nomi.getBoundingClientRect(), b)) out.push('NOMI SUL FOGLIO');
+    // su schermo largo il foglio è una colonna a destra: titolo, barre e tasti della scena non devono finirci sotto
+    s.querySelectorAll('header *, .key').forEach(e => { if (!sh.contains(e) && hit(e.getBoundingClientRect(), b) && !e.children.length) out.push('SOTTO IL FOGLIO ' + (e.textContent || e.getAttribute('aria-label') || e.tagName).trim().slice(0, 18)); });
+    if (app.getAttribute('data-mode') === 'wide') { const st = s.querySelector('.stage3d'); if (st) { const q = st.getBoundingClientRect(); if (Math.abs(q.bottom - A.bottom) > 1 || Math.abs(q.right - A.right) > 1) out.push('LA SCENA NON RIEMPIE LO SCHERMO'); if (Math.abs(b.right - (A.right - 16 * A.width / app.offsetWidth)) > 1.5) out.push('COLONNA FUORI POSTO'); } } }
+  const mode = app.getAttribute('data-mode'), want = innerWidth >= 560 && innerWidth >= innerHeight * 1.08 ? 'wide' : innerWidth >= 600 ? 'tall' : 'phone';
+  if (mode !== want) out.push('IMPAGINAZIONE ' + mode + ' invece di ' + want);
+  if (Math.abs(A.width - innerWidth) > 1.5 && mode !== 'phone') out.push('NON RIEMPIE LA LARGHEZZA ' + A.width.toFixed(0));
   return out.slice(0, 6); }"""
 
 async def main(sizes):

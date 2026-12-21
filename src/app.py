@@ -27,7 +27,7 @@ AFTER = {'circuiti': ('#/percorso', 'Vedi il percorso'), 'elettricista': ('#/ele
 ACT_DESC = {('circuiti', 'interruttore'): 'Apre o chiude l’anello del circuito: aperto, la corrente si ferma dappertutto.',
             ('elettricista', 'interruttore'): 'Interrompe la fase prima della lampada: a luce spenta al portalampada non arriva tensione.',
             ('pcb', 'morsetto'): 'Porta sulla scheda i 5 volt dell’alimentazione: da qui partono le piste.'}
-VERSION = '0.2'
+VERSION = '0.3'
 FH, FB, KEY, KEYY = B.FH, B.FB, B.KEY, B.KEYY
 HI, MID, LOW = '#F4F2EC', '#C6C8CC', '#979BA3'
 GRAPH = 'radial-gradient(120% 46% at 50% 0%,#2B2F36 0%,#17191D 62%,#0E0F12 100%)'
@@ -234,6 +234,7 @@ def home():
     t = t[:a] + stage + t[b:]
     t = once(t, 'left:0;top:0;width:390px;height:570px;pointer-events:none;background:{{ vig }}', 'left:0;right:0;top:0;bottom:268px;pointer-events:none;background:{{ vig }}')
     t = once(t, '>5 lezioni su 32</span>', '>{{ total }}</span>')
+    t = once(t, '<div style="margin-top:auto">', '<div class="go" style="margin-top:auto">')      # su schermo largo il tasto sta sotto il testo, non in fondo
     a = t.index('<sc-if value="{{ is0 }}" hint-placeholder-val="{{ true }}"><a href="Lab-Circuiti.dc.html"')
     b = t.index('</div>\n<nav aria-label="Sezioni"')
     t = t[:a] + '<a href="{{ href }}" class="key" style="@@KEYY@@;height:54px;@@CTAF@@">{{ cta }}</a>\n' + t[b:]
@@ -469,16 +470,29 @@ body{font-family:Barlow,Arial,sans-serif;color:#F4F2EC;-webkit-text-size-adjust:
 #frame{position:fixed;left:0;top:0;right:0;bottom:0;box-sizing:border-box;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 #strip{position:fixed;left:0;right:0;bottom:0;height:env(safe-area-inset-bottom);background:rgba(17,19,23,.8)}
 #area{position:relative;width:100%;height:100%;overflow:hidden}
-#app{position:absolute;left:50%;top:0;width:390px;height:844px;transform-origin:0 0;--k:1;--dy:0px}
-.screen{position:absolute;left:0;top:0;width:390px;height:100%;outline:none;animation:in .22s ease both}
+#app{position:absolute;left:0;top:0;width:390px;height:844px;transform-origin:0 0;--k:1;--dy:0px}
+.screen{position:absolute;left:0;top:0;width:100%;height:100%;outline:none;animation:in .22s ease both}
+.screen>div{width:100%!important}
+.listed>div>header,.listed .scroll,.listed>div>nav{padding-left:max(16px,calc(50% - 360px))!important;padding-right:max(16px,calc(50% - 360px))!important}
+#app[data-mode=wide] .stage3d,#app[data-mode=wide] .pins,#app[data-mode=wide] .stage3d+div:not(.pins),#app[data-mode=wide] .pins+div{bottom:0!important}
+#app[data-mode=wide] .staged section.glass{left:auto!important;right:16px!important;top:16px!important;bottom:16px!important;width:384px!important;height:auto!important;border-radius:22px!important;border:1px solid rgba(255,255,255,.16)!important;box-shadow:0 18px 50px rgba(0,0,0,.38)}
+#app[data-mode=wide] .staged section.glass>nav{margin-top:auto!important}
+#app[data-mode=wide] .staged section.glass>.go{margin-top:26px!important}
+#app[data-mode=wide] .staged>div>header{right:416px!important}
+#app[data-mode=wide] .staged>div>div[style*="left:16px;right:16px;top:68px"]{right:432px!important}
+#app[data-mode=wide] .staged>div>[style*="right:14px;bottom:"]{right:430px!important;bottom:16px!important}
 @keyframes in{from{opacity:0}}
 a{color:#F4F2EC}
 button{font:inherit;color:inherit}
+a.key,button.key{cursor:pointer}
+@media (hover:hover){a.key:hover,button.key:not([disabled]):hover{filter:brightness(1.12)}}
 .key:active{transform:translateY(1px);filter:brightness(.9)}
 .key[disabled]{cursor:default}
 a:focus-visible,button:focus-visible{outline:3px solid #FFC918;outline-offset:2px}
 .glass{-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
-.stage3d{touch-action:none}
+.stage3d{touch-action:none;cursor:grab}
+.stage3d:active{cursor:grabbing}
+body[data-mode=wide] #strip{display:none}
 .pins [data-at]{will-change:transform}
 .scroll{-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:none}
 .scroll::-webkit-scrollbar{display:none}
@@ -562,7 +576,7 @@ def page():
 
 MANIFEST = {
     "name": "LearnOnVolt", "short_name": "LearnOnVolt", "description": DESC, "lang": "it", "dir": "ltr",
-    "start_url": "./", "scope": "./", "id": "./", "display": "standalone", "orientation": "portrait",
+    "start_url": "./", "scope": "./", "id": "./", "display": "standalone", "orientation": "any",
     "background_color": "#081F19", "theme_color": "#081F19", "categories": ["education"],
     "icons": [
         {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},

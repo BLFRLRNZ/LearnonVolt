@@ -341,13 +341,13 @@ function modelOf(name) {
   return d.model;
 }
 function dirOf(az, pol, out) { return out.set(Math.sin(pol) * Math.cos(az), Math.sin(pol) * Math.sin(az), Math.cos(pol)); }
-function fitDist(lo, hi, az, pol, w, h, top, bottom) {   // la distanza a cui il solido lo..hi sta nella fascia libera dello schermo
+function fitDist(lo, hi, az, pol, w, h, top, bottom, side) {   // la distanza a cui il solido lo..hi sta nella parte libera dello schermo (side: i pixel coperti ai lati)
   var c = new T.Vector3((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2), d = dirOf(az, pol, new T.Vector3());
   var right = new T.Vector3().crossVectors(new T.Vector3(0, 0, 1), d).normalize(), up = new T.Vector3().crossVectors(d, right).normalize();
   var mx = 0, my = 0, i, p = new T.Vector3();
   for (i = 0; i < 8; i++) { p.set(i & 1 ? hi[0] : lo[0], i & 2 ? hi[1] : lo[1], i & 4 ? hi[2] : lo[2]).sub(c); mx = Math.max(mx, Math.abs(p.dot(right))); my = Math.max(my, Math.abs(p.dot(up))); }
   var band = Math.max(60, h - top - bottom), tan = Math.tan(camera.fov * DEG / 2);
-  var need = Math.max(my / (band / h), mx / (w / h) * 1.0);      // metà altezza del quadro che serve, in unità
+  var need = Math.max(my / (band / h), mx / (Math.max(60, w - (side || 0)) / h));      // metà altezza del quadro che serve, in unità
   return { c: c, dist: need / tan / 0.84 };
 }
 function place() {
@@ -356,11 +356,13 @@ function place() {
   camera.position.copy(c.tgt).addScaledVector(d, c.dist);
   camera.up.set(0, 0, 1); camera.lookAt(c.tgt);
   camera.aspect = c.w / c.h;
-  camera.setViewOffset(c.w, c.h, 0, -(c.top - c.bottom) / 2, c.w, c.h);
+  camera.setViewOffset(c.w, c.h, (c.right - c.left) / 2, -(c.top - c.bottom) / 2, c.w, c.h);      // la scena sta al centro della parte libera
   camera.updateMatrixWorld();
 }
+var QUAL = 1, slow = 0;                                  // la finezza del disegno scende se i fotogrammi arrivano lenti
 function resize() {
   var c = cur, r = c.host.getBoundingClientRect(), pr = Math.min(2, window.devicePixelRatio || 1);
+  pr = Math.min(pr, Math.sqrt(4e6 / Math.max(1, r.width * r.height))) * QUAL;      // su schermi grandi mai più di quattro milioni di pixel, meno se il dispositivo fatica
   var w = Math.max(1, c.host.clientWidth), h = Math.max(1, c.host.clientHeight);
   var bw = Math.max(1, Math.round(r.width * pr)), bh = Math.max(1, Math.round(r.height * pr));
   if (canvas.width !== bw || canvas.height !== bh) renderer.setSize(bw, bh, false);
@@ -369,22 +371,23 @@ function resize() {
 function refit(jump) {                                   // ricalcola la distanza giusta per quello che si guarda
   var c = cur, m = c.model, f;
   var fb = m.focusTag ? m.boxOf(m.focusTag) : null;
-  if (fb) f = fitDist(fb.lo, fb.hi, c.gaz, c.gpol, c.w, c.h, c.top, c.bottom + 8);
-  else f = fitDist(m.def.lo, m.def.hi, (m.def.az == null ? 45 : m.def.az) * DEG, (m.def.pol == null ? 54.74 : m.def.pol) * DEG, c.w, c.h, c.top, c.bottom);
+  if (fb) f = fitDist(fb.lo, fb.hi, c.gaz, c.gpol, c.w, c.h, c.top, c.bottom + 8, c.left + c.right);
+  else f = fitDist(m.def.lo, m.def.hi, (m.def.az == null ? 45 : m.def.az) * DEG, (m.def.pol == null ? 54.74 : m.def.pol) * DEG, c.w, c.h, c.top, c.bottom, c.left + c.right);
   c.fit = f.dist; c.gtgt = f.c; c.gdist = f.dist * (c.zoom || 1);
   if (jump) { c.tgt.copy(c.gtgt); c.dist = c.gdist; c.az = c.gaz; c.pol = c.gpol; }
 }
 function frame(now) {
   rafId = requestAnimationFrame(frame);
   if (!cur || document.hidden) return;
-  var dt = Math.min(60, now - last) || 16; last = now;
+  var raw = now - last, dt = Math.min(60, raw) || 16; last = now;
   var c = cur, k = 1 - Math.exp(-dt / 110);
   resize();
   if (c.opts.spin && !c.down && now - c.touched > 2500) c.gaz += dt * 0.00007;
   var moving = Math.abs(c.gaz - c.az) + Math.abs(c.gpol - c.pol) > 1e-4 || Math.abs(c.gdist - c.dist) > 0.05 || c.gtgt.distanceToSquared(c.tgt) > 0.01;
   c.az += (c.gaz - c.az) * k; c.pol += (c.gpol - c.pol) * k; c.dist += (c.gdist - c.dist) * k; c.tgt.lerp(c.gtgt, k);
   var anim = c.model.tick(now, dt);
-  if (!(moving || anim || c.dirty)) return;
+  if (!(moving || anim || c.dirty)) { slow = 0; return; }
+  if (raw > 50 && raw < 400) { if (++slow > 12 && QUAL > 0.5) { QUAL = Math.max(0.5, QUAL * 0.8); slow = 0; } } else if (raw < 34) slow = 0;
   c.dirty = false;
   place();
   c.model.walls(camera.position);
@@ -464,7 +467,7 @@ L3.mount = function (host, name, pinsEl, opts) {
   var A0 = (model.def.az == null ? 45 : model.def.az) * DEG, P0 = (model.def.pol == null ? 54.74 : model.def.pol) * DEG;
   if (!same) {
     var keep = cur && cur.model === model ? cur : null;
-    cur = { host: host, model: model, opts: opts, w: 0, h: 0, top: opts.top || 0, bottom: opts.bottom || 0, zoom: 1, down: false, touched: 0, dirty: true,
+    cur = { host: host, model: model, opts: opts, w: 0, h: 0, top: opts.top || 0, bottom: opts.bottom || 0, left: (L3.pad || {}).left || 0, right: (L3.pad || {}).right || 0, zoom: 1, down: false, touched: 0, dirty: true,
       az: keep ? keep.az : A0, pol: keep ? keep.pol : P0, gaz: keep ? keep.gaz : A0, gpol: keep ? keep.gpol : P0,
       dist: 400, gdist: 400, tgt: new T.Vector3(), gtgt: new T.Vector3(), polMin: 12 * DEG, polMax: 86 * DEG, fit: 400 };
     if (canvas.parentNode !== host) host.appendChild(canvas);
@@ -506,6 +509,8 @@ L3.focus = function (tag) {
   refit(false); c.dirty = true;
 };
 L3.move = function (name, x, y, z) { var g = cur && cur.model.dyn[name]; if (g && (g.position.x !== x || g.position.y !== y || g.position.z !== z)) { g.position.set(x, y, z); cur.dirty = true; } };   // sposta un gruppo che si muove da solo (il magnete che cade)
+// su uno schermo largo gli strumenti stanno in una colonna a lato: L3.pad = { left, right } dice quanti pixel coprono
+L3.repad = function () { if (cur) { var p = L3.pad || {}, l = p.left || 0, r = p.right || 0; if (cur.left !== l || cur.right !== r) { cur.left = l; cur.right = r; refit(true); cur.dirty = true; } } };
 L3.sync = function () { if (cur) { place(); pins(); cur.dirty = true; } };
 L3.reset = function () { if (cur) { var d = cur.model.def, a0 = (d.az == null ? 45 : d.az) * DEG; cur.gaz = a0 + Math.round((cur.az - a0) / (2 * Math.PI)) * 2 * Math.PI; cur.gpol = (d.pol == null ? 54.74 : d.pol) * DEG; cur.zoom = 1; refit(false); cur.dirty = true; } };
 L3.unmount = function (host) {
@@ -517,7 +522,7 @@ L3.project = function (x, y, z) {                        // dove cade sullo sche
   var r = canvas.getBoundingClientRect();
   return { x: r.left + (PV.x * 0.5 + 0.5) * r.width, y: r.top + (-PV.y * 0.5 + 0.5) * r.height };
 };
-L3.debug = function () { return cur ? { az: cur.az, pol: cur.pol, dist: cur.dist, w: cur.w, h: cur.h, fit: cur.fit, calls: renderer.info.render.calls, tris: renderer.info.render.triangles } : null; };
+L3.debug = function () { return cur ? { q: QUAL, az: cur.az, pol: cur.pol, dist: cur.dist, w: cur.w, h: cur.h, fit: cur.fit, calls: renderer.info.render.calls, tris: renderer.info.render.triangles } : null; };
 L3.view = function (az, pol, zoom) { if (cur) { if (az != null) cur.gaz = cur.az = az * DEG; if (pol != null) cur.gpol = cur.pol = pol * DEG; if (zoom) { cur.zoom = zoom; cur.gdist = cur.dist = cur.fit * zoom; } cur.dirty = true; } };
 function wire() {
   canvas.addEventListener('pointerdown', onDown); canvas.addEventListener('pointermove', onMove);

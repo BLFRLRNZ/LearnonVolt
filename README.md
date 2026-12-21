@@ -10,8 +10,9 @@ Un'app per imparare l'elettricità facendo. Ci sono tre laboratori, ognuno parte
 
 L'alone arancione dice dove c'è tensione, i trattini che scorrono dicono dove passa corrente, e i due display in basso le misurano.
 
-## Cosa c'è nella versione 0.2
+## Cosa c'è nella versione 0.3
 
+- **Si adatta allo schermo**: sul telefono la colonna di sempre; sul tablet in piedi la stessa, più larga e più grande; sul tablet sdraiato e sul computer la scena prende tutto lo schermo e gli strumenti stanno in una colonna a destra. Col mouse si trascina per girare, la rotella avvicina e il doppio clic riporta alla vista iniziale.
 - **Scene in 3D vero**: si girano con un dito e si avvicinano con due. Un muro che finisce davanti si fa trasparente.
 - **Pezzi da esplorare**: tocchi un pezzo, resta solo lui e lo rigiri come vuoi. Contatore e quadro elettrico si aprono per vedere dentro.
 - **Banco libero**: un ripiano vuoto e otto attrezzi (filo, pila, bobina col magnete, lampadina, interruttore, resistenza, LED, gomma). Appoggi i pezzi tra due punti e il circuito funziona davvero: se manca la resistenza il LED si brucia, se colleghi i poli c'è il cortocircuito.
