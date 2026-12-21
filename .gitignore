@@ -1,0 +1,7 @@
+__pycache__/
+node_modules/
+src/appshots/
+src/logo/
+*.pyc
+.DS_Store
+project/

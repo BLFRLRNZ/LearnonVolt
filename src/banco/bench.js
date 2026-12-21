@@ -1,0 +1,157 @@
+/* Banco di prova: circuito su griglia risolto con l'analisi nodale.
+   Ogni lato della griglia ospita un filo o un componente a due terminali (a = primo nodo, b = secondo).
+   Condensatori e induttori con Eulero implicito, diodi e LED lineari a tratti. */
+const Bench = (() => {
+  'use strict';
+  const NX = 7, NY = 6;
+  const TYPES = {
+    W: { name: 'Filo' },
+    R: { name: 'Resistenza', unit: 'Ω', def: 220, min: 1, max: 1e5, log: true },
+    BAT: { name: 'Batteria', unit: 'V', def: 4.5, min: 1.5, max: 12, step: 0.5, polar: true },
+    AC: { name: 'Generatore alternato', unit: 'V', def: 6, min: 1, max: 12, step: 0.5, polar: true },
+    LAMP: { name: 'Lampadina', unit: 'V', def: 6, min: 1.5, max: 12, step: 0.5 },
+    LED: { name: 'LED', polar: true },
+    D: { name: 'Diodo', polar: true },
+    C: { name: 'Condensatore', unit: 'µF', def: 1000, min: 1, max: 1e4, log: true },
+    L: { name: 'Induttore', unit: 'mH', def: 100, min: 1, max: 1000, log: true },
+    SW: { name: 'Interruttore' },
+    A: { name: 'Amperometro' },
+    V: { name: 'Voltmetro' }
+  };
+  const LEDV = { rosso: 1.8, verde: 2.1, blu: 2.9 };
+  const P_LAMP = 0.5;               // potenza nominale delle lampadine [W]
+  const G_W = 1000, G_ON = 100, G_OFF = 1e-9, G_VM = 1e-7, GMIN = 1e-9;
+  const vonOf = (it) => (it.t === 'LED' ? LEDV[it.col] || 1.8 : 0.65);
+  const ronOf = (it) => (it.t === 'LED' ? 15 : 0.3);
+  const rint = (it) => (it.t === 'AC' ? 1 : 0.1 + 0.1 * it.v);
+  const ends = (k) => { const [o, x, y] = k.split(','); const X = +x, Y = +y; return o === 'h' ? [[X, Y], [X + 1, Y]] : [[X, Y], [X, Y + 1]]; };
+  const keyOK = (k) => { const m = /^([hv]),(\d+),(\d+)$/.exec(k); if (!m) return false; const x = +m[2], y = +m[3]; return m[1] === 'h' ? x < NX - 1 && y < NY : x < NX && y < NY - 1; };
+
+  function create() { return { items: {}, t: 0, st: {}, net: null, warn: {}, win: { start: 0, T: 1, cur: {}, last: {} } }; }
+
+  function prepare(B) {
+    const nodes = new Map();
+    let n = 0;
+    const idx = (x, y) => { const k = x + ',' + y; if (!nodes.has(k)) nodes.set(k, n++); return nodes.get(k); };
+    const els = [];
+    for (const [k, it] of Object.entries(B.items)) {
+      const [[x1, y1], [x2, y2]] = ends(k);
+      els.push({ k, it, a: idx(x1, y1), b: idx(x2, y2), s: null });
+    }
+    // periodo della finestra per le statistiche: quello del generatore più lento
+    let T = 0.5;
+    for (const e of els) if (e.it.t === 'AC') T = Math.max(T, 1 / Math.max(0.05, e.it.f || 1));
+    B.win.T = T;
+    B.net = { n, els, nodes, V: new Float64Array(n) };
+    for (const e of els) {
+      if (!B.st[e.it.id]) B.st[e.it.id] = { v: 0, i: 0, p: 0, on: false, vc: 0, il: 0, burnT: 0, burnt: false };
+      e.s = B.st[e.it.id];
+    }
+    return B.net;
+  }
+
+  function stamp(e, G, I, N, dt, t) {
+    const it = e.it, a = e.a, b = e.b, s = e.s;
+    const addG = (g) => { G[a * N + a] += g; G[b * N + b] += g; G[a * N + b] -= g; G[b * N + a] -= g; };
+    const addI = (j) => { I[a] -= j; I[b] += j; };       // corrente costante da a verso b dentro l'elemento
+    switch (it.t) {
+      case 'W': addG(G_W); break;
+      case 'R': addG(1 / it.v); break;
+      case 'LAMP': addG(s.burnt ? G_OFF : P_LAMP / (it.v * it.v)); break;
+      case 'SW': addG(it.on ? G_ON : G_OFF); break;
+      case 'A': addG(G_ON); break;
+      case 'V': addG(G_VM); break;
+      case 'BAT': { const g = 1 / rint(it); addG(g); addI(g * it.v * it.dir); break; }
+      case 'AC': { const g = 1 / rint(it); addG(g); addI(g * it.v * Math.sin(2 * Math.PI * (it.f || 1) * t) * it.dir); break; }
+      case 'C': { const g = it.v * 1e-6 / dt; addG(g); addI(-g * s.vc); break; }
+      case 'L': { const Ld = it.v * 1e-3 / dt, g = 1 / (1 + Ld); addG(g); addI(g * Ld * s.il); break; }
+      case 'LED': case 'D': {
+        if (s.burnt || !s.on) { addG(G_OFF); break; }
+        const g = 1 / ronOf(it); addG(g); addI(-g * vonOf(it) * it.dir); break;
+      }
+    }
+  }
+  // corrente da a verso b, dato v = Va - Vb
+  function current(e, v, t, dt) {
+    const it = e.it, s = e.s;
+    switch (it.t) {
+      case 'W': return G_W * v;
+      case 'R': return v / it.v;
+      case 'LAMP': return s.burnt ? G_OFF * v : v * P_LAMP / (it.v * it.v);
+      case 'SW': return (it.on ? G_ON : G_OFF) * v;
+      case 'A': return G_ON * v;
+      case 'V': return G_VM * v;
+      case 'BAT': return (v + it.v * it.dir) / rint(it);
+      case 'AC': return (v + it.v * Math.sin(2 * Math.PI * (it.f || 1) * t) * it.dir) / rint(it);
+      case 'C': return it.v * 1e-6 / dt * (v - s.vc);
+      case 'L': { const Ld = it.v * 1e-3 / dt; return (v + Ld * s.il) / (1 + Ld); }
+      case 'LED': case 'D': return s.burnt || !s.on ? G_OFF * v : (v - vonOf(it) * it.dir) / ronOf(it);
+    }
+    return 0;
+  }
+  function gauss(G, I, N) {
+    const A = G, x = Float64Array.from(I);
+    for (let c = 0; c < N; c++) {
+      let p = c, best = Math.abs(A[c * N + c]);
+      for (let r = c + 1; r < N; r++) { const v = Math.abs(A[r * N + c]); if (v > best) { best = v; p = r; } }
+      if (best < 1e-30) continue;
+      if (p !== c) { for (let k = 0; k < N; k++) { const tmp = A[c * N + k]; A[c * N + k] = A[p * N + k]; A[p * N + k] = tmp; } const tx = x[c]; x[c] = x[p]; x[p] = tx; }
+      const d = A[c * N + c];
+      for (let r = c + 1; r < N; r++) {
+        const f = A[r * N + c] / d;
+        if (f === 0) continue;
+        for (let k = c; k < N; k++) A[r * N + k] -= f * A[c * N + k];
+        x[r] -= f * x[c];
+      }
+    }
+    for (let r = N - 1; r >= 0; r--) {
+      let s = x[r];
+      for (let k = r + 1; k < N; k++) s -= A[r * N + k] * x[k];
+      x[r] = Math.abs(A[r * N + r]) < 1e-30 ? 0 : s / A[r * N + r];
+    }
+    return x;
+  }
+
+  function step(B, dt) {
+    const net = B.net || prepare(B);
+    const N = net.n;
+    B.t += dt;
+    if (!N) return;
+    let V = net.V;
+    for (let iter = 0; iter < 40; iter++) {
+      const G = new Float64Array(N * N), I = new Float64Array(N);
+      for (let i = 0; i < N; i++) G[i * N + i] = GMIN;
+      for (const e of net.els) stamp(e, G, I, N, dt, B.t);
+      V = gauss(G, I, N);
+      let changed = false;
+      for (const e of net.els) {
+        const t = e.it.t;
+        if ((t !== 'LED' && t !== 'D') || e.s.burnt) continue;
+        const v = V[e.a] - V[e.b], von = vonOf(e.it);
+        const on = e.it.dir > 0 ? v > von : v < -von;
+        if (on !== e.s.on) { e.s.on = on; changed = true; }
+      }
+      if (!changed) break;
+    }
+    net.V = V;
+    const w = B.warn = { short: false, burnt: false };
+    const win = B.win;
+    if (B.t - win.start > win.T) { win.last = win.cur; win.cur = {}; win.start = B.t; }
+    for (const e of net.els) {
+      const s = e.s, v = V[e.a] - V[e.b], i = current(e, v, B.t, dt);
+      s.v = v; s.i = i; s.p = v * i;
+      const it = e.it;
+      if (it.t === 'C') s.vc = v;
+      if (it.t === 'L') s.il = i;
+      if (it.t === 'LED' && !s.burnt) { if (Math.abs(i) > 0.05) s.burnT += dt; else s.burnT = Math.max(0, s.burnT - dt); if (s.burnT > 0.15) { s.burnt = true; s.on = false; } }
+      if (it.t === 'LAMP' && !s.burnt) { if (s.p > 2 * P_LAMP) s.burnT += dt; else s.burnT = Math.max(0, s.burnT - dt); if (s.burnT > 0.4) s.burnt = true; }
+      if ((it.t === 'BAT' || it.t === 'AC') && Math.abs(i) > 2) w.short = true;
+      if (s.burnt) w.burnt = true;
+      const c = win.cur[it.id] || (win.cur[it.id] = [Infinity, -Infinity]);
+      if (i < c[0]) c[0] = i; if (i > c[1]) c[1] = i;
+    }
+  }
+
+  return { NX, NY, TYPES, LEDV, P_LAMP, vonOf, rint, ends, keyOK, create, prepare, step };
+})();
+if (typeof module !== 'undefined') module.exports = Bench;
