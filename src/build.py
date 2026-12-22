@@ -128,7 +128,7 @@ METERS = fill('''<div style="flex:none;display:flex;gap:10px">
 </div>
 <div role="img" aria-label="{{ aAria }}" style="flex:1;min-width:0;display:flex;flex-direction:column;gap:5px">
 <span style="@@MLAB@@"><svg width="22" height="8" viewBox="0 0 22 8" aria-hidden="true"><path d="M2 4h18" stroke="#FFF0B0" stroke-width="3" stroke-linecap="round" stroke-dasharray="1.5 5.5"></path></svg>Corrente</span>
-<span style="@@LCD@@"><sc-for list="{{ aDigits }}" as="d" hint-placeholder-count="3">@@DIGIT@@</sc-for><span style="@@UNIT@@">mA</span></span>
+<span style="@@LCD@@"><sc-for list="{{ aDigits }}" as="d" hint-placeholder-count="3">@@DIGIT@@</sc-for><span style="@@UNIT@@">{{ aUnit }}</span></span>
 </div>
 </div>''', MLAB=MLAB, LCD=LCD, DIGIT=DIGIT, UNIT=UNIT)
 
@@ -237,11 +237,12 @@ const P = @@PIECES@@;
 const N = @@TOTAL@@, LAST = @@LAST@@, INK = '@@INK@@';      // LAST: l'ultima lezione che si fa qui dentro
 const v = {};
 for (let i = 1; i <= LAST; i++) { v['g' + i] = s >= i ? 1 : 0; v['cl' + i] = s === i ? 'pop' : ''; }
-let volt = '', amp = '', ctl = null, hide = null;      // hide: i punti da non mostrare adesso, per nome del pezzo
+let volt = '', amp = '', unit = 'mA', ctl = null, hide = null;      // unit: mA sul banco e per le luci, A quando la corrente è quella delle prese; hide: i punti da non mostrare adesso, per nome del pezzo
 @@LOGIC@@
 @@LCDJS@@
 v.vDigits = lcd(volt); v.aDigits = lcd(amp);
-v.vAria = 'Tensione: ' + volt.trim().replace('.', ',') + ' volt'; v.aAria = 'Corrente: ' + amp.trim() + ' milliampere';
+v.aUnit = unit;
+v.vAria = 'Tensione: ' + volt.trim().replace('.', ',') + ' volt'; v.aAria = 'Corrente: ' + amp.trim().replace('.', ',') + (unit === 'A' ? ' ampere' : ' milliampere');
 const fp = st.f ? P.find((p) => p.id === st.f) : null;
 v.cam = fp ? 'translate(' + (195 - 1.6 * fp.x).toFixed(1) + 'px,' + (@@CY@@ - 1.6 * fp.y).toFixed(1) + 'px) scale(1.6)' : 'translate(0px,0px) scale(1)';
 const jump = (n) => this.setState(Object.assign({ s: n, f: null, k: st.k + 1 }, @@RESET@@));
@@ -380,12 +381,44 @@ note: ['Dal trasformatore escono 7,5 V alternati.', 'Dopo il ponte: sempre lo st
         ]),
     'Lab-Elettricista': dict(
         title='Laboratorio Elettricista', name='Elettricista', world='blue', total=10, init=4, after=('Lezione-deviatore.dc.html', 'Prossima lezione'), scene=lambda sc: S.casa(sc, 'lab'), spots='casa', prefix='ca',
+        reset=dict(c7=0, c8=0, c9=0, c10=0, fx=False, fnd=False, t0=0),
         label='Vista 3D di una stanza con le pareti aperte: a ogni lezione compare un pezzo dell’impianto',
-        logic='''const lit = s === 4 || (s === 5 && st.sw);
-v.on = lit ? 1 : 0; v.off = lit ? 0 : 1; v.fa = s === 4 ? 1 : 0; v.fb = s === 5 && st.sw ? 1 : 0;
+        logic='''const el = (performance.now() - (st.t0 || 0)) / 1000, late = s >= 7;      // dalla settima lezione la luce resta accesa e si lavora sul resto dell'impianto
+let trip = 0;      // chi ha staccato: 1 il differenziale (dal quadro in giù è tutto spento), 2 il contatore (tutta la casa)
+if (s === 7 && st.c7 === 2 && el > 2.6) trip = 2;
+if (s === 8 && st.c8 === 1 && el > 2.0) trip = 1;
+const key = s === 10 || (late && st.sw);      // il tasto dell'interruttore nelle ultime lezioni: si può sempre premere, tranne nella decima dove resta acceso per cercare il guasto
+const lit = s === 4 || (s === 5 && st.sw) || (late && s < 10 && key && !trip) || (s === 10 && st.fx);
+v.on = lit ? 1 : 0; v.fa = s === 4 ? 1 : 0; v.fb = lit && s !== 4 ? 1 : 0;
+v.ron = late ? (key ? 1 : 0) : v.on; v.roff = v.ron ? 0 : 1;      // quando salta la corrente la lampada si spegne, ma il tasto resta dov'è
+v.lvq = trip === 2 ? 0 : 1; v.liv = trip ? 0 : 1; v.ret = late ? (v.liv && v.ron ? 1 : 0) : v.on;
+v.g7x = s === 7 ? 1 : 0; v.g8x = s === 8 ? 1 : 0; v.g9 = s === 9 ? 1 : 0; v.pe8 = 1;
 volt = s >= 1 ? '230' : '  0'; amp = lit ? ' 39' : '  0';
-const acts = { sw: () => this.setState({ sw: !st.sw }) };
-if (s === 5) ctl = { kind: 'sw', label: 'Interruttore', on: st.sw, state: st.sw ? 'Acceso: la fase arriva alla lampada' : 'Spento: alla lampada non arriva tensione', tap: acts.sw };''',
+const acts = { sw: () => { if (s !== 10) this.setState({ sw: !st.sw }); }, fix: () => this.setState({ fx: true }) };
+if (s === 5) ctl = { kind: 'sw', label: 'Interruttore', on: st.sw, state: st.sw ? 'Acceso: la fase arriva alla lampada' : 'Spento: alla lampada non arriva tensione', tap: acts.sw };
+if (s === 7) { const c = st.c7, n = trip ? 0 : c;      // le stufette accese: nessuna, una, tutte e due (e allora il contatore stacca)
+v.h7a = n >= 1 ? 1 : 0; v.h7b = n >= 2 ? 1 : 0; v.f7a = v.h7a; v.f7b = v.h7b;
+unit = 'A'; volt = trip ? '  0' : '230'; amp = [' 0.0', ' 9.6', '19.1'][n]; v.anim = c === 2 && !trip;
+ctl = { kind: 'seg', aria: 'Stufette accese', opts: ['Spente', 'Una', 'Due'], sel: c, pick: (i) => this.setState({ c7: i, t0: performance.now() }), warn: c === 2,
+note: ['Le prese sono in parallelo: 230 V a ognuna.', 'Una stufetta da 2200 W: sulla linea 9,6 A.', trip ? 'Troppo per 3 kW: il contatore ha staccato tutto.' : 'Due stufette: 19 A, cioè 4,4 kW. Troppo…'][c] }; }
+if (s === 8) { const c = st.c8;      // la lavatrice: a posto, col guasto verso la carcassa, e lo stesso guasto senza il filo di terra
+v.g8f = c ? 1 : 0; v.pe8 = c === 2 ? 0 : 1; v.x8 = c === 2 ? 1 : 0; v.c8 = v.x8; v.p8 = v.x8;
+v.f8n = trip ? 0 : 1; v.f8e = c === 1 && !trip ? 1 : 0; v.fit = 'terra';
+unit = 'A'; volt = trip ? '  0' : '230'; amp = trip ? ' 0.0' : ' 8.7'; v.anim = c === 1 && !trip;
+ctl = { kind: 'seg', aria: 'Che cosa succede alla lavatrice', opts: ['A posto', 'Guasto', 'Senza terra'], sel: c, pick: (i) => this.setState({ c8: i, t0: performance.now() }), warn: c === 2,
+note: ['Tutto a posto: nel giallo-verde non passa niente.', trip ? 'Il differenziale ha staccato: nessuno si fa male.' : 'La dispersione corre a terra dal giallo-verde…', 'Senza terra la carcassa resta a 230 V: pericolo.'][c] }; }
+if (s === 9) { const c = st.c9;      // la casa intera, poi il bagno e la cucina da vicino
+v.h9 = c === 2 ? 1 : 0; v.f9 = v.h9; v.fit = ['casa9', 'bagno', 'cucina'][c];
+hide = { dedicata: c === 1, zone: c === 2 };      // guardando una stanza da vicino, il punto dell'altra finirebbe sul bordo
+unit = 'A'; amp = c === 2 ? ' 9.6' : ' 0.0';
+ctl = { kind: 'seg', aria: 'Quale stanza guardare', opts: ['Insieme', 'Bagno', 'Cucina'], sel: c, pick: (i) => this.setState({ c9: i }),
+note: ['Acqua da una parte, carichi grossi dall’altra.', 'Niente prese a meno di 60 cm da vasca e doccia.', 'Forno e piano cottura: una linea solo per loro.'][c] }; }
+if (s === 10) { const c = st.c10, fx = !!st.fx, found = !!st.fnd;      // il tester al quadro, in scatola, alla lampada; trovato il punto, si stringe il morsetto
+v.t10a = c === 0 ? 1 : 0; v.t10b = c === 1 ? 1 : 0; v.t10c = c === 2 ? 1 : 0; v.t10c0 = fx ? 0 : 1; v.t10c1 = fx ? 1 : 0; v.x10 = found && !fx ? 1 : 0; v.fit = 'terra';
+volt = c === 2 && !fx ? '  0' : '230';
+hide = { tester: true, guasto: !found || fx };
+ctl = { kind: 'seg', aria: 'Dove misurare col tester', opts: ['Al quadro', 'In scatola', 'Lampada'], sel: c, pick: (i) => this.setState({ c10: i, fnd: found || i === 2 }), warn: c === 2 && !fx,
+note: fx ? 'Morsetto stretto: 230 V fino alla lampada.' : ['Al quadro 230 V: la linea parte bene.', 'In scatola 230 V: fin qui la tensione arriva.', 'Alla lampada 0 V: si perde in scatola. Tocca il punto.'][c] }; }''',
         lessons=[
             dict(t='Una stanza vuota', d='Pareti aperte e nessun filo. Qui costruisci un impianto vero e vedi la corrente dentro i muri.'),
             dict(t='Il contatore', d='Dalla rete arrivano due fili: la fase, marrone, e il neutro, blu. Tra loro ci sono 230 volt.'),
@@ -393,13 +426,26 @@ if (s === 5) ctl = { kind: 'sw', label: 'Interruttore', on: st.sw, state: st.sw 
             dict(t='Il primo cavo', d='Fase, neutro e terra nello stesso tubo. C’è tensione, lo dice l’alone, ma il circuito è aperto: niente corrente.'),
             dict(t='La lampada', d='Tra fase e neutro la lampada chiude il circuito: la corrente va e torna. Così però resta sempre accesa.'),
             dict(t='L’interruttore', d='Va sempre sulla fase: a luce spenta al portalampada non deve arrivare tensione. Premilo e guarda l’alone.'),
+            dict(t='Il deviatore', d='Due comandi per la stessa luce: questa lezione si fa in una schermata tutta sua.'),
+            dict(t='Le prese', d='Una linea tutta loro: fili più grossi e un magnetotermico da 16 A. Ogni stufetta aggiunge la sua corrente.'),
+            dict(t='La messa a terra', d='Il giallo-verde lega le carcasse di metallo al terreno: un guasto scarica lì, non su chi tocca.'),
+            dict(t='Bagno e cucina', d='Due stanze con regole in più: dove c’è acqua le prese stanno lontane, i carichi grossi hanno una linea loro.'),
+            dict(t='Cerca il guasto', d='La luce non si accende. Segui la tensione col tester: dove sparisce, lì c’è il guasto.'),
         ],
         pieces=[
-            dict(id='contatore', frm=1, side='b', name='Contatore', full='Contatore', desc='Misura l’energia che la casa prende dalla rete, in chilowattora. Da qui in poi l’impianto è tuo.', chips=['230 V', '3 kW', 'kWh'], apri='Coperchio', aperto='Dentro: la fase passa per lo shunt, che misura la corrente, e per il relè di distacco. Il neutro passa dritto. Quello vero è sigillato.'),
-            dict(id='quadro', frm=2, side='t', name='Quadro', full='Quadro elettrico', desc='Divide l’impianto in linee e protegge ognuna. Nelle prossime lezioni lo apri e lo cabli.', chips=['C10 luci', 'C16 prese', '30 mA'], apri='Sportello', aperto='Dal differenziale la fase scende al pettine e sale nei due magnetotermici: C10 per le luci, C16 per le prese. In basso la barra di terra.'),
-            dict(id='cavi', frm=3, side='t', name='Tubo e cavi', full='Tubo e cavi', desc='Marrone la fase, blu il neutro, giallo-verde la terra. Le giunzioni si fanno solo nelle scatole.', chips=['1,5 mm² luci', '2,5 mm² prese']),
-            dict(id='lampada', frm=4, side='b', name='Punto luce', full='Punto luce', desc='La lampada sta tra fase e neutro. La terra arriva fin qui per i lampadari di metallo.', chips=['9 W', '39 mA']),
-            dict(id='interruttore', frm=5, side='b', name='Interruttore', act='sw', aria='Interruttore: accendi o spegni la luce'),
+            dict(id='contatore', frm=1, quiet=5, side='b', name='Contatore', full='Contatore', desc='Misura l’energia che la casa prende dalla rete, in chilowattora. Da qui in poi l’impianto è tuo.', chips=['230 V', '3 kW', 'kWh'], apri='Coperchio', aperto='Dentro: la fase passa per lo shunt, che misura la corrente, e per il relè di distacco. Il neutro passa dritto. Quello vero è sigillato.'),
+            dict(id='quadro', frm=2, quiet=5, side='t', name='Quadro', full='Quadro elettrico', desc='Divide l’impianto in linee e protegge ognuna. Nelle prossime lezioni lo apri e lo cabli.', chips=['C10 luci', 'C16 prese', '30 mA'], apri='Sportello', aperto='Dal differenziale la fase scende al pettine e sale nei due magnetotermici: C10 per le luci, C16 per le prese. In basso la barra di terra.'),
+            dict(id='cavi', frm=3, quiet=5, side='t', name='Tubo e cavi', full='Tubo e cavi', desc='Marrone la fase, blu il neutro, giallo-verde la terra. Le giunzioni si fanno solo nelle scatole.', chips=['1,5 mm² luci', '2,5 mm² prese']),
+            dict(id='lampada', frm=4, quiet=5, side='b', name='Punto luce', full='Punto luce', desc='La lampada sta tra fase e neutro. La terra arriva fin qui per i lampadari di metallo.', chips=['9 W', '39 mA']),
+            dict(id='interruttore', frm=5, quiet=5, side='b', name='Interruttore', act='sw', aria='Interruttore: accendi o spegni la luce'),
+            dict(id='presa', frm=7, quiet=7, max=7, side='t', name='Presa', full='Presa', desc='Tre fori in fila: fase e neutro ai lati, la terra al centro. Da qui i 230 volt arrivano agli apparecchi.', chips=['10/16 A', '2,5 mm²', 'terra al centro']),
+            dict(id='stufetta', frm=7, until=7, side='r', name='Stufetta', full='Stufetta', desc='Un carico grosso: 2200 watt, quasi 10 ampere. Ne bastano due per superare quello che il contratto di casa concede.', chips=['2200 W', '9,6 A']),
+            dict(id='terra', frm=8, quiet=8, max=8, side='t', name='Dispersore', full='Dispersore di terra', desc='Un picchetto di rame piantato nel terreno fuori casa: è lì che finisce il filo giallo-verde di tutto l’impianto.', chips=['picchetto', 'giallo-verde', 'nel terreno']),
+            dict(id='differenziale', frm=8, quiet=8, max=8, side='t', name='Differenziale', full='Differenziale', desc='Il salvavita: confronta la corrente che va con quella che torna e, se ne manca un po’, stacca in un attimo.', chips=['30 mA', 'tasto di prova', 'salvavita']),
+            dict(id='zone', frm=9, until=9, side='t', name='Zone del bagno', full='Zone del bagno', desc='Attorno a vasca e doccia lo spazio è diviso in zone: più sei vicino all’acqua, meno cose elettriche puoi mettere.', chips=['zona 1', 'zona 2', '60 cm']),
+            dict(id='dedicata', frm=9, until=9, side='t', name='Linea dedicata', full='Linea dedicata', desc='Un cavo che dal quadro va a un solo apparecchio, con il suo magnetotermico: così forno e piano non pesano sulle altre prese.', chips=['forno', 'piano cottura', 'un cavo solo']),
+            dict(id='tester', frm=10, side='t', name='Tester', full='Tester', desc='Il multimetro usato da voltmetro: coi due puntali dice quanta tensione c’è tra due fili.', chips=['230 V ~', 'due puntali']),
+            dict(id='guasto', frm=10, side='b', name='Morsetto lento', act='fix', aria='Morsetto lento in scatola: stringilo'),
         ]),
     'Lab-PCB': dict(
         title='Laboratorio Schede e PCB', name='Schede e PCB', world='cad', total=10, init=5, scene=S.scheda, spots='scheda', prefix='sk',
@@ -714,6 +760,7 @@ const n = Object.keys(st.seen).length, done = n >= 4;
 const v = { on: on ? 1 : 0, a1: a === 1 ? 1 : 0, a2: a === 2 ? 1 : 0, b1: b === 1 ? 1 : 0, b2: b === 2 ? 1 : 0, h1: a === 1 ? 1 : 0, h2: a === 2 ? 1 : 0, f1: on && a === 1 ? 1 : 0, f2: on && a === 2 ? 1 : 0 };
 @@LCDJS@@
 v.vDigits = lcd('230'); v.aDigits = lcd(on ? ' 39' : '  0');
+v.aUnit = 'mA';
 v.vAria = 'Tensione: 230 volt'; v.aAria = 'Corrente: ' + (on ? 39 : 0) + ' milliampere';
 v.toggleA = () => set(a === 1 ? 2 : 1, b); v.toggleB = () => set(a, b === 1 ? 2 : 1);
 v.ring = n === 1 ? 'pulse' : '';
@@ -800,8 +847,8 @@ LISTS = {
                  ('Il multimetro', 'multimetro'), ('Serie e parallelo', 'seconda lampadina'), ('Il condensatore', 'condensatore'), ('Il diodo e il ponte', 'quattro diodi'),
                  ('Il transistor', 'transistor'), ('La breadboard', 'breadboard'), ('Il magnete e la bobina', 'la bobina'), ('L’alimentatore', 'trasformatore')],
     'Elettricista': [('Il contatore', 'linea e contatore'), ('Il quadro elettrico', 'quadro, che si apre'), ('Il primo cavo', 'tubo, cavi, scatole'), ('La lampada', 'punto luce'),
-                     ('L’interruttore', 'interruttore sulla fase'), ('Il deviatore', 'comando A, navette'), ('Le prese', 'linea da 16 A, prese'), ('La messa a terra', 'dispersore, collettore'),
-                     ('Bagno e cucina', 'linee dedicate'), ('Cerca il guasto', 'multimetro, cercafase')],
+                     ('L’interruttore', 'interruttore sulla fase'), ('Il deviatore', 'comando A, navette'), ('Le prese', 'linea da 16 A, prese'), ('La messa a terra', 'dispersore, differenziale'),
+                     ('Bagno e cucina', 'zone, linea dedicata'), ('Cerca il guasto', 'tester, morsetto lento')],
     'Schede e PCB': [('Il laminato', 'FR-4 ramato'), ('Piste e piazzole', 'rame inciso'), ('Solder mask e serigrafia', 'vernice'), ('I primi componenti', 'morsetto, LED'),
                      ('Regolatore e chip', 'regolatore, chip'), ('Fori e vie', 'secondo strato, vie'), ('SMD e THT', 'componenti in miniatura'), ('Il piano di massa', 'rame di massa'),
                      ('Dallo schema al layout', 'lo schema'), ('Come si produce', 'pannello, saldatura')],

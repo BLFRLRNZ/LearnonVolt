@@ -22,16 +22,18 @@ SITE = 'https://blfrlrnz.github.io/LearnonVolt/'
 LABS = [('Lab-Circuiti', 'circuiti', 'Circuiti', 'Circuiti'), ('Lab-Elettricista', 'elettricista', 'Elettricista', 'Elettricista'), ('Lab-PCB', 'pcb', 'Schede', 'Schede e PCB')]
 ENV = {'circuiti': 'Un banco di lavoro: pila, fili, componenti.', 'elettricista': 'La stanza di una casa: dal contatore alla luce.', 'pcb': 'Una scheda che nasce strato dopo strato.'}
 SCENES = {'circuiti': 'banco', 'elettricista': 'casa', 'pcb': 'scheda'}
-AFTER = {'circuiti': ('#/percorso', 'Vedi il percorso'), 'elettricista': ('#/elettricista/deviatore', 'Prossima lezione'), 'pcb': ('#/percorso', 'Vedi il percorso')}
+AFTER = {'circuiti': ('#/percorso', 'Vedi il percorso'), 'elettricista': ('#/percorso', 'Vedi il percorso'), 'pcb': ('#/percorso', 'Vedi il percorso')}
+DETOUR = {'elettricista': {6: '#/elettricista/deviatore'}}      # lezioni che si fanno in una schermata tutta loro: il laboratorio le salta e manda lì
 # i pezzi che sono comandi non hanno una scheda nel laboratorio: nell'Atlante serve comunque una riga
 ACT_DESC = {('circuiti', 'interruttore'): 'Apre o chiude l’anello del circuito: aperto, la corrente si ferma dappertutto.',
             ('elettricista', 'interruttore'): 'Interrompe la fase prima della lampada: a luce spenta al portalampada non arriva tensione.',
+            ('elettricista', 'guasto'): 'Il filo che sale alla lampada non è stretto nel suo morsetto: la tensione arriva in scatola e lì si ferma.',
             ('pcb', 'morsetto'): 'Porta sulla scheda i 5 volt dell’alimentazione: da qui partono le piste.'}
-VERSION = '0.7'
+VERSION = '0.8'
 # pezzi in più che hanno una scheda: fili, scatole e parti minori delle scene
 EXTRA = {
  'circuiti': [dict(id='fili', frm=2, quiet=5, max=5, side='b', name='Fili', full='Fili di collegamento', desc='Portano la corrente da un pezzo all’altro: rosso per il lato del +, nero per il ritorno al −.', chips=['rame', 'guaina isolante'])],
- 'elettricista': [dict(id='scatola', frm=3, side='b', name='Scatola', full='Scatola di derivazione', desc='Il punto dove i fili si incontrano e si uniscono: da qui la linea si dirama verso lampade, interruttori e prese.', chips=['giunzioni', 'coperchio a vista'])],
+ 'elettricista': [dict(id='scatola', frm=3, quiet=5, side='b', name='Scatola', full='Scatola di derivazione', desc='Il punto dove i fili si incontrano e si uniscono: da qui la linea si dirama verso lampade, interruttori e prese.', chips=['giunzioni', 'coperchio a vista'])],
  'pcb': [dict(id='quarzo', frm=5, quiet=5, side='t', name='Quarzo', full='Quarzo', desc='Dà il ritmo al microcontrollore: un cristallo che vibra a una frequenza precisissima.', chips=['16 MHz', 'orologio del chip']),
          dict(id='connettore', frm=5, quiet=5, side='b', name='Connettore', full='Connettore a pettine', desc='Una fila di piedini che porta fuori dalla scheda i segnali del chip, per collegare sensori, fili o altre schede.', chips=['passo 2,54 mm', '6 piedini']),
          dict(id='smd', frm=5, quiet=5, side='b', name='LED del chip', full='LED comandato dal chip', desc='Un LED minuscolo a montaggio superficiale, con la sua resistenza accanto: lo accende e lo spegne il programma.', chips=['montaggio superficiale', 'resistenza in serie'])],
@@ -98,6 +100,30 @@ MORE = {
  ('circuiti', 'oscilloscopio'): [('Che cos’è.', 'Uno strumento che disegna come cambia la tensione nel tempo: verso destra scorre il tempo, verso l’alto sale la tensione.'),
                                 ('Che cosa mostra qui.', 'All’uscita del trasformatore un’onda che va su e giù cinquanta volte al secondo. Dopo il ponte le mezze onde stanno tutte dallo stesso lato. Col condensatore resta quasi una linea dritta: il picco dell’onda, meno gli 1,4 volt del ponte.'),
                                 ('Da sapere.', 'Il multimetro dà un numero solo; l’oscilloscopio fa vedere la forma. La pallina gialla sul filo è la sonda: dice dove sta guardando.')],
+ ('elettricista', 'presa'): [('Com’è fatta.', 'Dietro la placca c’è una scatola murata con il frutto: tre alveoli chiusi da uno schermo che si apre solo quando i due spinotti entrano insieme. Sul retro, tre morsetti a vite: giralo per vederli.'),
+                            ('Come si collega.', 'La linea entra ed esce dagli stessi morsetti e prosegue verso la presa dopo: tutte le prese sono in parallelo. Marrone e blu ai lati, giallo-verde al centro.'),
+                            ('Da sapere.', 'Per le prese da 16 ampere servono fili da 2,5 mm² e un magnetotermico da 16 A. La presa bipasso accetta sia le spine piccole da 10 A sia quelle grandi da 16.')],
+ ('elettricista', 'stufetta'): [('Che cos’è.', 'Una resistenza che la corrente arroventa: tutta l’energia elettrica diventa calore. Per questo è tra i carichi più pesanti di casa.'),
+                               ('I conti.', 'Potenza diviso tensione dà la corrente: 2200 watt diviso 230 volt fanno 9,6 ampere. Due stufette insieme chiedono 19 ampere, cioè 4,4 chilowatt.'),
+                               ('Da sapere.', 'Con un contratto da 3 kW il contatore lascia passare 3,3 kW senza limiti e fino a 4 kW per circa tre ore; oltre i 4 kW stacca entro due minuti. Qui il tempo è accorciato a pochi secondi.')],
+ ('elettricista', 'terra'): [('Com’è fatto.', 'Un picchetto di acciaio ramato, lungo un metro e mezzo o più, piantato nel terreno dentro un pozzetto. Un morsetto lo unisce al conduttore di terra che arriva dal quadro.'),
+                            ('A che cosa serve.', 'Tiene le carcasse di metallo degli apparecchi allo stesso potenziale del terreno. Se un filo in tensione tocca una carcassa, la corrente trova subito una strada verso terra e il differenziale stacca.'),
+                            ('Da sapere.', 'Nel quadro tutti i fili giallo-verdi si riuniscono su una barra, il collettore di terra. L’impianto di terra va controllato ogni tanto: un morsetto ossidato lo rende inutile senza che nessuno se ne accorga.')],
+ ('elettricista', 'differenziale'): [('Com’è fatto.', 'Fase e neutro passano insieme dentro un anello di ferro, il toroide. Fuori si vedono la leva che lo riarma e un tasto, segnato T, che serve a provarlo.'),
+                                    ('Come funziona.', 'Se tutta la corrente che va torna indietro, nell’anello i due effetti si annullano. Se una parte scappa verso terra, la differenza fa scattare lo sgancio: bastano 30 milliampere, e ci mette pochi centesimi di secondo.'),
+                                    ('Da sapere.', 'Protegge anche dove la terra manca, ma solo dopo che la corrente ha cominciato a passare da chi tocca: per questo terra e differenziale lavorano insieme. Il tasto T va premuto ogni tanto, per controllare che scatti.')],
+ ('elettricista', 'zone'): [('Come sono fatte.', 'La zona 0 è l’interno della vasca o del piatto doccia. La zona 1 è lo spazio sopra, fino a 2,25 metri da terra. La zona 2 è una fascia di 60 centimetri tutto attorno.'),
+                           ('Che cosa cambia.', 'Dentro queste zone non si mettono prese né interruttori normali, e quello che è ammesso deve essere protetto contro gli spruzzi. La presa per il phon va fuori dalla zona 2, sotto un differenziale da 30 mA.'),
+                           ('Da sapere.', 'In bagno i tubi e le parti di metallo si collegano tra loro e alla terra: è il collegamento equipotenziale. Le regole precise stanno nella norma CEI 64-8, sezione 701: un bagno vero lo progetta e lo certifica un installatore abilitato.')],
+ ('elettricista', 'dedicata'): [('Che cos’è.', 'Una linea che parte dal quadro con il suo magnetotermico e arriva a un apparecchio solo, senza passare da altre prese.'),
+                               ('Perché serve.', 'Forno e piano a induzione assorbono migliaia di watt per molto tempo. Con una linea loro il cavo ha la sezione giusta, e un guasto o un sovraccarico spegne solo loro.'),
+                               ('Da sapere.', 'Anche lavatrice, lavastoviglie e condizionatore stanno meglio su linee separate. E con un contratto da 3 kW conviene non accendere insieme due carichi grossi.')],
+ ('elettricista', 'tester'): [('Com’è fatto.', 'Un multimetro col selettore sui volt in alternata e due puntali, uno rosso e uno nero: si appoggiano sui due punti tra cui vuoi conoscere la tensione.'),
+                             ('Come si usa.', 'Si parte da dove la tensione c’è di sicuro e si va avanti un punto alla volta. Dove passa da 230 a 0 volt, lì in mezzo c’è l’interruzione.'),
+                             ('Attenzione.', 'Qui si misura con l’impianto in tensione, come fa un elettricista con strumenti e guanti adatti. Prima di mettere le mani su un morsetto si stacca il magnetotermico e si controlla col tester che la tensione non ci sia più.')],
+ ('elettricista', 'guasto'): [('Che cosa è successo.', 'Nella scatola di derivazione il filo di ritorno dell’interruttore si unisce a quello che sale alla lampada. Il morsetto si è allentato e il contatto non c’è più.'),
+                             ('Come si ripara.', 'Si stacca il magnetotermico delle luci, si controlla col tester che la tensione sia sparita, si rimette il filo nel morsetto e si stringe. Poi si richiude la scatola e si riattacca.'),
+                             ('Da sapere.', 'Un morsetto lento che ancora tocca è peggio di uno staccato: scalda, annerisce la plastica e può far partire un incendio. Per questo le giunzioni si fanno solo nelle scatole, con morsetti veri.')],
  ('elettricista', 'contatore'): [('Com’è fatto.', 'Una scatola sigillata dal distributore, con un display e un limitatore. Dentro passano fase e neutro appena arrivati dalla strada.'),
                                  ('Come funziona.', 'Misura tensione e corrente istante per istante e somma l’energia consumata, in chilowattora. Se chiedi più della potenza del contratto, il limitatore stacca.'),
                                  ('Da sapere.', 'È il confine: prima è della rete, dopo è il tuo impianto. Il sigillo non si tocca.')],
@@ -260,6 +286,7 @@ if (p.act) { const f = this.__acts && this.__acts[p.act]; if (f) f(); } else if 
 let s0 = q.anteprima ? Math.max(0, Math.min(LAST, q.lezione | 0)) : q.lezione != null ? Math.max(0, Math.min(LAST, far, q.lezione | 0)) : Math.min(LAST, LOV.at(ID)), f0 = null;
 const pz = q.pezzo ? PIECES.find((p) => p.id === q.pezzo && p.from <= far) : null;
 if (pz) { s0 = Math.max(pz.from, Math.min(s0, pz.until || pz.max || LAST)); f0 = pz.id; }      // max: l'ultima lezione in cui quel pezzo sta al suo posto
+if (DETOUR[s0]) s0 -= 1;      // una lezione che sta altrove: qui si resta su quella prima (di norma ci pensa già la navigazione a mandare là)
 if (!q.anteprima) LOV.reach(ID, s0);
 this.state = Object.assign({ s: s0, r: 1, bk: false, names: false, f: f0, k: 0, op: false }, @@RESET@@);""")
     t = once(t, "tap: p.act ? acts[p.act] : () => this.setState({ f: on ? null : p.id, k: st.k + 1 }) };", "tap: p.act ? acts[p.act] : () => this.setState({ f: on ? null : p.id, k: st.k + 1, op: false }) };")
@@ -271,7 +298,7 @@ v.poA = 'O'; v.poB = 'I'; v.pooBg = st.op ? '#1B1D22' : '#3B4048'; v.pooFg = st.
 v.xo = fp && st.op ? 1 : 0; v.xc = v.xo ? 0 : 1;""")
     t = once(t, 'const P = @@PIECES@@;', 'const P = PIECES;')
     t = once(t, "const jump = (n) => this.setState(Object.assign({ s: n, f: null, k: st.k + 1 }, @@RESET@@));",
-             "const jump = (n) => { LOV.reach(ID, n); this.setState(Object.assign({ s: n, f: null, k: st.k + 1 }, @@RESET@@)); };")
+             "const jump = (n) => { if (DETOUR[n]) { LOV.go(DETOUR[n]); return; } LOV.reach(ID, n); this.setState(Object.assign({ s: n, f: null, k: st.k + 1 }, @@RESET@@)); };")
     t = once(t, "v.nextLink = @@HASAFTER@@ && s === LAST; v.nextBtn = !v.nextLink;", "v.nextLink = s === LAST; v.nextBtn = !v.nextLink; v.fin = () => LOV.finish(ID, LAST);")
     return t
 
@@ -309,7 +336,7 @@ def labs():
                       AFTER=AFTER[lid][0], AFTERLABEL=AFTER[lid][1])
         blocks += block('screen', 'lab-' + lid, html, title=name, edge=w['edge'])
         js = B.fill(lab_js(), LESSONS=JS(c['lessons']), TOTAL=c['total'], LAST=len(c['lessons']) - 1, RESET=JS(B.reset_of(c)), INK=w['ink'], LOGIC=c['logic'], LCDJS=B.LCD_JS, CY=280)
-        logic += f"(function () {{\nconst ID = '{lid}', SCENE = '{SCENES[lid]}';\nconst PIECES = {JS(pieces)};\n{js}\nLOV.logic['lab-{lid}'] = Component;\n}})();\n"
+        logic += f"(function () {{\nconst ID = '{lid}', SCENE = '{SCENES[lid]}', DETOUR = {JS({str(k): v for k, v in DETOUR.get(lid, {}).items()})};\nconst PIECES = {JS(pieces)};\n{js}\nLOV.logic['lab-{lid}'] = Component;\n}})();\n"
         full = B.LISTS[name]
         assert [t for t, _ in full[:len(c['lessons']) - 1]] == [l['t'] for l in c['lessons'][1:]], name
         atl = [dict(id=p['id'], name=p.get('full', p['name']), desc=p.get('desc') or ACT_DESC[(lid, p['id'])], frm=p['frm'], act=bool(p.get('act'))) for p in every]
@@ -355,8 +382,8 @@ def deviatore():
                   METERS=B.METERS, ROCKA=B.rocker('a'), ROCKB=B.rocker('b'), C11=B.cell('c11'), C12=B.cell('c12'), C21=B.cell('c21'), C22=B.cell('c22'),
                   KEY=KEY, KEYY=KEYY, SHEET=B.SHEET, H2=B.H2, TXT=B.TXT, CTAF=B.CTA_FONT, BACK=B.ICON_BACK, X=B.ICON_X, FH=FH, FB=FB)
     js = B.fill(B.LEZ_JS, LCDJS=B.LCD_JS, INK=w['ink'])
-    js = once(js, "this.state = { a: 1, b: 1, seen: { '11': true } };", "this.state = { a: 1, b: 1, seen: { '11': true }, f: null };\nLOV.reach('elettricista', 6);")
-    js = once(js, "return v;\n}\n}", """v.avanti = () => { LOV.finish('elettricista', 6); LOV.go('#/percorso'); };
+    js = once(js, "this.state = { a: 1, b: 1, seen: { '11': true } };", "this.state = { a: 1, b: 1, seen: LOV.far('elettricista') > 6 ? { '11': true, '12': true, '21': true, '22': true } : { '11': true }, f: null };      // chi l'ha già finita e ci ripassa non deve rifare le quattro prove\nLOV.reach('elettricista', 6);")
+    js = once(js, "return v;\n}\n}", """v.avanti = () => { LOV.finish('elettricista', 6); LOV.go('#/elettricista?lezione=7'); };
 const card = !!this.state.f;                                // la scheda del deviatore: il pezzo da solo, con la placca tolta
 v.card = card; v.lesson = !card; v.xo = card ? 1 : 0; v.xc = card ? 0 : 1;
 v.openCard = () => this.setState({ f: 'B' }); v.closeCard = () => this.setState({ f: null });

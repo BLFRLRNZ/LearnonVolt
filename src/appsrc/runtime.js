@@ -6,7 +6,8 @@
 
 // ---------------------------------------------------------------- i progressi
 var STORE = 'learnonvolt-v1';
-var AVAIL = { circuiti: 12, elettricista: 6, pcb: 10 };      // lezioni pronte in ogni laboratorio
+var AVAIL = { circuiti: 12, elettricista: 10, pcb: 10 };      // lezioni pronte in ogni laboratorio
+var DETOUR = { elettricista: { 6: '#/elettricista/deviatore' } };      // lezioni che hanno una schermata tutta loro
 var mem = { labs: {}, tab: 0 };                             // copia in memoria: l'app funziona anche se salvare non è permesso
 try { var d = JSON.parse(localStorage.getItem(STORE)); if (d && typeof d === 'object' && d.labs && typeof d.labs === 'object') { mem.labs = d.labs; mem.tab = d.tab | 0; } } catch (e) {}
 function save() { try { localStorage.setItem(STORE, JSON.stringify(mem)); } catch (e) {} }
@@ -189,6 +190,11 @@ function show(name, params) {
 function route() {
   var h = location.hash.replace(/^#\/?/, ''), q = h.indexOf('?'), path = (q < 0 ? h : h.slice(0, q)).replace(/\/+$/, ''), params = {};
   if (q >= 0) h.slice(q + 1).split('&').forEach(function (kv) { var e = kv.indexOf('='); if (e > 0) { try { params[decodeURIComponent(kv.slice(0, e))] = decodeURIComponent(kv.slice(e + 1)); } catch (x) {} } });
+  var dt = DETOUR[path];
+  if (dt && params.pezzo == null) {                       // la lezione chiesta (o quella da cui riprendere) sta in un'altra schermata: si va là
+    var n = params.lezione != null ? (params.lezione | 0) : LOV.at(path);
+    if (dt[n] && (params.lezione == null || n <= LOV.far(path))) { location.replace(dt[n]); return; }
+  }
   show(ROUTES.hasOwnProperty(path) ? ROUTES[path] : null, params);
 }
 

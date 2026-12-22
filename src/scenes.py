@@ -20,7 +20,9 @@ HEAD = "'Barlow Semi Condensed', sans-serif"
 # punti toccabili, in coordinate di scena
 SPOTS = {
     'banco': {'fili': (94, 52, 2.6), 'pila': (11, 36, 14), 'lampadina': (88, 47.5, 2.5), 'interruttore': (67, 60, 7), 'resled': (84, 16, 12), 'multimetro': (20, 68, 5)},
-    'casa': {'contatore': (3, 65, 36), 'quadro': (3.5, 48, 36), 'cavi': (1.5, 10, 50.5), 'scatola': (2.2, 28, 45), 'lampada': (44.5, 38, 29), 'interruttore': (44, 1.2, 24)},
+    'casa': {'contatore': (3, 65, 36), 'quadro': (3.5, 48, 36), 'cavi': (1.5, 10, 50.5), 'scatola': (2.2, 28, 45), 'lampada': (44.5, 38, 29), 'interruttore': (44, 1.2, 24),
+             'presa': (1.4, 14, 15), 'stufetta': (22.5, 14, 15), 'terra': (77.5, 77.5, 2.2), 'differenziale': (3.6, 52.2, 38.4), 'zone': (9.5, 131, 13), 'dedicata': (112, 13.2, 17.4),
+             'tester': (2.6, 37, 38.4), 'guasto': (48, 2.8, 56.6)},
     'dev': {'A': (1.2, 28, 24), 'B': (44, 1.2, 24)},
     'scheda': {'quarzo': (64, 10, 3.6), 'connettore': (92, 22, 9.5), 'smd': (80, 50, 2.6), 'scheda': (86, 60, 2.4), 'morsetto': (5.5, 38, 9.9), 'resled': (29, 34, 8), 'regcap': (31, 15, 9), 'mcu': (64, 30, 4)},
 }
@@ -133,6 +135,10 @@ def casa(sc, mode='lab'):
     dev = mode == 'dev'
     A = sc.add
 
+    def live(hole):
+        """Un tratto che ha tensione finché chi sta a monte non stacca: nel laboratorio si può spegnere (lvq: dal contatore al quadro; liv: dal quadro in poi)."""
+        sc.open(None if dev else hole)
+
     zN, zL, zPE = 52.5, 49.5, 46.5
     xPE, xN, xR, yLamp = 41, 44.5, 48, 38
     W = 2.8                       # spessore dei fili
@@ -172,7 +178,7 @@ def casa(sc, mode='lab'):
 
     # 2 · quadro -------------------------------------------------------
     grp(sc, 2, dev)
-    sc.halo([(0, 59, 38), (0, 56, 38)])
+    live('lvq'); sc.halo([(0, 59, 38), (0, 56, 38)]); sc.close()
     sc.cable([(0, 59, 38), (0, 56, 38)], BROWN, W)
     sc.cable([(0, 59, 34.5), (0, 56, 34.5)], BLUE, W)
     sc.tag('quadro')
@@ -189,9 +195,11 @@ def casa(sc, mode='lab'):
     grp(sc, 3, dev)
     sc.tag('cavi')
     sc.line([(0, 46, 44), (0, 46, zL), (0, 0, zL), (38, 0, zL)], '#C6CDD7', 6.5 * sc.s, track=False)
+    live('liv')
     sc.halo([(0, 46, 44), (0, 46, zL), (0, 34, zL)])
     if not dev:
         sc.halo([(0, 22, zL), (0, 0, zL), (38, 0, zL)])
+    sc.close()
     earth(sc, [(0, 43, 44), (0, 43, zPE), (0, 34, zPE)], W)
     sc.cable([(0, 46, 44), (0, 46, zL), (0, 34, zL)], BROWN, W)
     sc.cable([(0, 49, 44), (0, 49, zN), (0, 34, zN)], BLUE, W)
@@ -218,9 +226,9 @@ def casa(sc, mode='lab'):
     # 5 · l'interruttore (laboratorio): scende la fase, risale il ritorno ----------
     if not dev:
         grp(sc, 5)
-        sc.halo([(41, 0, 41), (41, 0, 31)])
+        live('liv'); sc.halo([(41, 0, 41), (41, 0, 31)]); sc.close()
         sc.cable([(41, 0, 41), (41, 0, 31)], BROWN, W)
-        sc.open('on'); sc.halo([(xR, 0, 31), (xR, 0, 41)]); sc.close()
+        sc.open('ret'); sc.halo([(xR, 0, 31), (xR, 0, 41)]); sc.close()        # il ritorno dall'interruttore alla scatola: ha tensione a tasto premuto, anche se più avanti il filo è interrotto
         sc.cable([(xR, 0, 31), (xR, 0, 41)], DARK, W)
         sc.close()
     else:
@@ -264,8 +272,8 @@ def casa(sc, mode='lab'):
         grp(sc, 5)
         sc.tag('interruttore')
         sc.box(37, 0, 17, 14, 1.2, 14, '#FFFFFF', top='#FFFFFF', front='#FFFFFF', side='#C9CED6', stroke=FIX, sw=0.5)
-        rocker_right('on', True)
-        rocker_right('off', False)
+        rocker_right('ron', True)
+        rocker_right('roff', False)
         sc.tag()
         sc.close()
 
@@ -288,6 +296,8 @@ def casa(sc, mode='lab'):
         contatore_dentro(sc, W)
         quadro_dentro(sc, W)
         interruttore_dentro(sc, W, 'interruttore', 2)
+        if not mini:
+            _casa_dopo(sc, W)
     if getattr(sc, 'rec', False) and dev:
         interruttore_dentro(sc, W, 'B', 3)
 
@@ -352,6 +362,297 @@ def interruttore_dentro(sc, W, tag, poli=2):
         sc.text_plane((x, 0.22, z0 + 12.75), (-1, 0, 0), (0, 0, -1), nm, 1.5, '#F4F2EC', 700, 'middle')
     sc.close()
     sc.tag()
+
+
+def _casa_dopo(sc, W):
+    """Elettricista, lezioni 7-10: la linea delle prese, la terra, bagno e cucina, la ricerca del guasto. Solo per il 3D vero.
+    g7 e g8 restano (sono impianto); g7x, g8x, g9 e g10 sono le prove di una lezione sola. Ogni gruppo si costruisce quando arriva la sua lezione."""
+    Lx, Ly, Hh, t = 72, 72, 58, 5
+    FIX, body, cord = '#8A929C', '#3A4656', '#2B3440'
+    W7 = 3.5                                           # i fili delle prese: 2,5 mm², più grossi di quelli delle luci
+    zN7, zPE7, zL7 = 12.6, 9.6, 6.6                     # la linea delle prese corre bassa; la terra sta in mezzo, come il foro di mezzo della presa
+    yN7, yPE7, yL7, yD9, yE8 = 44, 47, 50, 52.5, 55     # da dove scendono, sotto il quadro: prese, linea dedicata, conduttore di terra
+    xP2 = 62                                            # la seconda presa, sulla parete di fondo
+    zN, xN, xR, yLamp = 52.5, 44.5, 48, 38
+    holes3 = (zN7 - 0.2, zPE7, zL7 + 0.2)
+
+    def lazy(name, cls=None):
+        sc.open(name, f' class="{H(cls)}"' if cls else '', lazy=1)
+
+    def flow(name, *paths, gap=None):
+        sc.open(name)
+        for q in paths:
+            sc.flow(q, gap=gap)
+        sc.close()
+
+    def up(h):
+        return f' data-up="{h}"'
+
+    sc.quiet = True
+    inL = [(0, Ly + 10, 38), (0, 56, 38), (0, yL7, 33), (0, yL7, zL7)]             # dalla rete giù per la fase delle prese
+    outN = [(0, yN7, zN7), (0, yN7, 33), (0, 52, 34.5), (0, Ly + 10, 34.5)]        # e il ritorno dal neutro
+
+    # ---- 7 · le prese: una linea tutta loro, coi fili più grossi, che passa da una presa all'altra ----------------
+    lazy('g7', 'cl7')
+    sc.tag('cavi')
+    sc.line([(0, yPE7, 26), (0, yPE7, zPE7), (0, 0, zPE7), (xP2, 0, zPE7)], '#C6CDD7', 6.5 * sc.s, track=False)
+    sc.open('liv'); sc.halo([(0, yL7, 26), (0, yL7, zL7), (0, 0, zL7), (xP2, 0, zL7)], w=W7); sc.close()
+    sc.cable([(0, yN7, 26), (0, yN7, zN7), (0, 0, zN7), (xP2, 0, zN7)], BLUE, W7)
+    sc.cable([(0, yL7, 26), (0, yL7, zL7), (0, 0, zL7), (xP2, 0, zL7)], BROWN, W7)
+    earth(sc, [(0, yPE7, 26), (0, yPE7, zPE7), (0, 0, zPE7), (30, 0, zPE7)], W7)
+    sc.open('pe8'); earth(sc, [(30, 0, zPE7), (xP2, 0, zPE7)], W7); sc.close()     # l'ultimo tratto di terra: nella lezione 8 si interrompe
+    sc.tag('presa', 2)
+    sc.box(0, 9, 4.6, 1.2, 10, 10, '#FFFFFF', top='#FFFFFF', front='#C9CED6', side='#FFFFFF', stroke=FIX, sw=0.5)
+    for z in holes3:
+        sc.cyl((1.2, 14, z), 0.72, 0.16, 'x', '#2B3440')
+    sc.tag('presa2')
+    sc.box(xP2 - 5, 0, 4.6, 10, 1.2, 10, '#FFFFFF', top='#FFFFFF', front='#FFFFFF', side='#C9CED6', stroke=FIX, sw=0.5)
+    for z in holes3:
+        sc.cyl((xP2, 1.2, z), 0.72, 0.16, 'y', '#2B3440')
+    sc.tag()
+    sc.close()
+    sc.open(None, lazy='det')                                                    # la presa da sola: dietro la placca, la scatola murata e i tre morsetti
+    sc.tag('presa', 1)
+    sc.box(-4.4, 9.8, 5.4, 4.4, 8.4, 8.4, '#9AA5B4')
+    for z, col in zip(holes3, (BLUE, None, BROWN)):
+        sc.box(-1.5, 12.7, z - 0.85, 1.5, 2.6, 1.7, BRASS)
+        for seg in ([(-0.75, 22.5, z), (-0.75, 15.3, z)], [(-0.75, 12.7, z), (-0.75, 5.5, z)]):
+            if col:
+                sc.cable(seg, col, W7 * 0.7)
+            else:
+                earth(sc, seg, W7 * 0.7)
+    sc.tag()
+    sc.close()
+
+    lazy('g7x')                                                                  # due stufette, una per presa
+
+    def stufa(x, y, along, hole, tag):
+        """Una stufetta a barre: along = 'y' guarda verso la stanza da sinistra, along = 'x' dal fondo."""
+        sc.tag(tag)
+        w, d = (5, 12) if along == 'y' else (12, 5)
+        sc.box(x, y, 1.5, w, d, 13, body)
+        for k in (0.6, 9.9):
+            sc.box(*((x + 0.5, y + k, 0, 4, 1.5, 1.5) if along == 'y' else (x + k, y + 0.5, 0, 1.5, 4, 1.5)), cord)
+        if along == 'y':
+            sc.poly([(x + 5, y + 1, 3), (x + 5, y + 11, 3), (x + 5, y + 11, 13.4), (x + 5, y + 1, 13.4)], '#1E252E', extra=up(0.05))
+        else:
+            sc.poly([(x + 1, y + 5, 3), (x + 11, y + 5, 3), (x + 11, y + 5, 13.4), (x + 1, y + 5, 13.4)], '#1E252E', extra=up(0.05))
+        bar = lambda z, r, col, k: sc.cyl((x + 5.3 + k, y + 1.5, z) if along == 'y' else (x + 1.5, y + 5.3 + k, z), r, 9, 'y' if along == 'y' else 'x', col)
+        for z in (5.2, 8.2, 11.2):
+            bar(z, 0.5, '#6B7480', 0)
+        sc.open(hole)                                                              # accesa: le barre arroventate
+        for z in (5.2, 8.2, 11.2):
+            bar(z, 0.62, '#FF7A1A', 0.06)
+        sc.glow((x + 7.5, y + 6, 8.2) if along == 'y' else (x + 6, y + 7.5, 8.2), 15 * sc.s, '#FF8A3D')
+        sc.close()
+        sc.tag()
+
+    stufa(20, 8, 'y', 'h7a', 'stufetta')
+    stufa(xP2 - 6, 20, 'x', 'h7b', 'stufa2')
+    cordA = [(2.8, 14, zPE7), (6, 14, 4.5), (10, 14, 1), (19.6, 14, 1), (20.1, 14, 3)]
+    cordB = [(xP2, 2.8, zPE7), (xP2, 6, 4.5), (xP2, 10, 1), (xP2, 19.6, 1), (xP2, 20.1, 3)]
+    sc.tag('stufetta')
+    sc.box(1.2, 12.8, 8.4, 1.6, 2.4, 2.4, cord)
+    sc.cable(cordA, cord, 1.6)
+    sc.tag('stufa2')
+    sc.box(xP2 - 1.2, 1.2, 8.4, 2.4, 1.6, 2.4, cord)
+    sc.cable(cordB, cord, 1.6)
+    sc.tag()
+    flow('f7a', inL + [(0, 14, zL7), (1.4, 14, zPE7)] + cordA + cordA[::-1] + [(1.4, 14, zPE7), (0, 14, zN7)] + outN)
+    flow('f7b', inL + [(0, 0, zL7), (xP2, 0, zL7), (xP2, 1.4, zPE7)] + cordB + cordB[::-1] + [(xP2, 1.4, zPE7), (xP2, 0, zN7), (0, 0, zN7)] + outN)
+    sc.close()
+
+    # ---- 8 · la messa a terra: dal quadro un conduttore scende e va al dispersore, piantato nel terreno fuori casa --
+    lazy('g8', 'cl8')
+    xE, yE = 77.5, 77.5
+    earthMain = [(0, yE8, 26), (0, yE8, 1.4), (0, 70.5, 1.4), (1.5, 73.4, -1.6), (xE - 3.5, 73.4, -1.6), (xE, yE, -1.6), (xE, yE, 1.0)]
+    sc.tag('cavi')
+    earth(sc, earthMain[:5], W)
+    sc.tag('terra')
+    earth(sc, earthMain[4:], W)
+    sc.box(xE - 4.5, yE - 4.5, -4, 9, 9, 2, '#7A8594', top='#667180')              # il pozzetto
+    sc.poly([(xE - 3.3, yE - 3.3, -2), (xE + 3.3, yE - 3.3, -2), (xE + 3.3, yE + 3.3, -2), (xE - 3.3, yE + 3.3, -2)], '#2B3440', extra=up(0.04))
+    sc.cyl((xE, yE, -2), 0.95, 5.2, 'z', '#C8752F')                                # la testa del picchetto di rame
+    sc.cyl((xE, yE, 0.6), 1.5, 1.1, 'z', '#9AA3AF')                                # il morsetto che stringe il conduttore
+    sc.tag()
+    for i, half in enumerate((4.2, 2.8, 1.4)):                                     # il simbolo di terra, disegnato sul piano
+        sc.line([(xE + 9 + i * 1.7, yE - half, -3.9), (xE + 9 + i * 1.7, yE + half, -3.9)], '#CFE3FF', 1.3, track=False)
+    sc.line([(xE + 4.5, yE, -3.9), (xE + 9, yE, -3.9)], '#CFE3FF', 1.3, track=False)
+    sc.text_plane((xE, yE + 12.5, -3.9), (1, 0, 0), (0, 1, 0), 'terra', 5.4, '#CFE3FF', 500, 'middle', extra=' opacity="0.75"')
+    sc.close()
+    sc.open(None, lazy='det')                                                    # il differenziale da solo: due moduli, la leva e il tasto di prova
+    sc.tag('differenziale', 1)
+    y0, w = 50.0, 4.4
+    sc.box(1.5, y0, 29.5, 2.4, w, 11, '#F4F6F8')
+    sc.box(3.9, y0 + 0.25, 32.6, 0.5, w - 0.5, 5, '#E3E7EC')
+    sc.box(4.4, y0 + 1.5, 35.2, 1.0, 1.4, 1.8, '#2B3440')                         # la leva, su: inserito
+    sc.box(4.4, y0 + 0.45, 33.2, 0.35, 0.9, 0.9, YG_Y)                            # il tasto di prova
+    _scritta(sc, 4.46, y0 + 0.9, 32.95, 'T', 0.6, '#39424F')
+    _scritta(sc, 4.46, y0 + w / 2, 31.6, 'Id 0,03 A', 0.78, '#39424F')
+    _scritta(sc, 4.46, y0 + w / 2, 30.5, '25 A', 0.7, '#6B7786')
+    for y, col in ((y0 + 3.3, BROWN), (y0 + 1.1, BLUE)):                          # fase e neutro entrano da sopra ed escono da sotto
+        sc.cable([(2.7, y, 44.5), (2.7, y, 40.5)], col, W * 0.7)
+        sc.cable([(2.7, y, 29.5), (2.7, y, 25.5)], col, W * 0.7)
+        sc.box(2.2, y - 0.5, 40.0, 1.0, 1.0, 0.6, BRASS)
+        sc.box(2.2, y - 0.5, 29.4, 1.0, 1.0, 0.6, BRASS)
+    sc.tag()
+    sc.close()
+
+    lazy('g8x')                                                                  # la lavatrice col suo guasto
+    mx, my, mw, md, mh = 54, 4, 15, 14, 20
+    sc.tag('lavatrice')
+    sc.box(mx, my, 0, mw, md, mh, '#EEF1F4', top='#FFFFFF', front='#E2E6EB', side='#C9CED6', stroke=FIX, sw=0.5)
+    sc.cyl((mx + 7.5, my + md, 9.3), 5.2, 0.5, 'y', '#39424F')                     # l'oblò
+    sc.cyl((mx + 7.5, my + md + 0.5, 9.3), 3.8, 0.25, 'y', '#8FA3BA')
+    sc.poly([(mx + 1, my + md, 16.2), (mx + mw - 1, my + md, 16.2), (mx + mw - 1, my + md, 19.2), (mx + 1, my + md, 19.2)], '#D5DAE1', extra=up(0.05))
+    sc.cyl((mx + 12, my + md + 0.05, 17.7), 0.9, 0.5, 'y', '#39424F')
+    sc.tag()
+    sc.box(xP2 - 1.2, 1.2, 8.4, 2.4, 1.6, 2.4, cord)                              # la spina, dietro la macchina
+    sc.cable([(xP2, 2.8, zPE7), (xP2, 3.4, 7), (xP2, 4.2, 6.5)], cord, 1.6)
+    sc.open('g8f')                                                                 # il guasto: dentro, un filo tocca la carcassa
+    sc.line([(mx + 2.2, my + md + 0.5, 7.4), (mx + 4.2, my + md + 0.5, 5), (mx + 2.8, my + md + 0.5, 5), (mx + 4.8, my + md + 0.5, 2.4)], '#FFC918', 1.6, track=False)
+    sc.glow((mx + 3.5, my + md + 1, 5), 8 * sc.s, '#FFC918')
+    sc.close()
+    sc.open('c8')                                                                  # senza terra tutta la carcassa resta in tensione
+    sc.halo([(mx, my + md, mh), (mx + mw, my + md, mh), (mx + mw, my, mh), (mx, my, mh), (mx, my + md, mh)], w=2.2)
+    sc.halo([(mx, my + md, 0.4), (mx, my + md, mh)], w=2.2)
+    sc.halo([(mx + mw, my + md, 0.4), (mx + mw, my + md, mh)], w=2.2)
+    sc.close()
+    sc.open('x8')                                                                  # dove il filo di terra è interrotto
+    for a, b in (((28.4, 1.0, 11.6), (32.4, 1.0, 7.6)), ((28.4, 1.0, 7.6), (32.4, 1.0, 11.6))):
+        sc.line([a, b], '#E0453A', 2.0, track=False)
+    sc.close()
+    sc.open('p8')                                                                  # qualcuno che sta per appoggiarci la mano
+    skin, shirt, trousers = '#EBC29E', '#4F7CC4', '#39424F'
+    sc.box(44.6, 24.6, 0, 2.5, 2.8, 15.5, trousers)
+    sc.box(47.9, 24.6, 0, 2.5, 2.8, 15.5, trousers)
+    sc.box(44.2, 24.2, 15.5, 6.6, 3.6, 13.5, shirt)
+    sc.sphere((47.5, 26, 32.6), 3.1, skin, skin)
+    sc.line([(50.6, 25.4, 27), (53.6, 21.5, 22)], shirt, 2.4)
+    sc.sphere((53.9, 21.1, 21.6), 1.25, skin, skin)
+    sc.close()
+    toM = [(0, 0, zL7), (xP2, 0, zL7), (xP2, 1.4, zPE7), (xP2, 4.2, 6.5)]
+    flow('f8n', inL + toM + [(xP2, 1.4, zPE7), (xP2, 0, zN7), (0, 0, zN7)] + outN)
+    flow('f8e', [(xP2, 4.2, 6.5), (xP2, 1.4, zPE7), (xP2, 0, zPE7), (0, 0, zPE7), (0, yPE7, zPE7), (0, yPE7, 26), (0, yE8, 26.8)] + earthMain[1:] + [(xE, yE, -3.6)])
+    sc.close()
+
+    # ---- 9 · bagno e cucina: le due stanze accanto, dove le regole sono di più --------------------------------------
+    lazy('g9')
+    wall, wtop, slab = '#DDE2E9', '#FFFFFF', '#A9B3C0'
+    Z2 = 48.4                                                                      # 2,25 m: fin lì arrivano le zone attorno alla vasca
+    sc.box(0, 77, -4, 67, 68, 4, slab, top='#E3ECF1')                              # il pavimento del bagno
+    sc.tag('~wx'); sc.box(-t, 72, 0, t, 78, Hh, wall, top=wtop); sc.tag()
+    sc.tag('zone')
+    sc.box(1, 118, 0, 17, 26, 12, '#F7F9FB', top='#FFFFFF')                        # la vasca
+    sc.poly([(3, 120, 12), (16, 120, 12), (16, 142, 12), (3, 142, 12)], '#9CC7E8', extra=up(0.06))
+    sc.box(1, 118, 12.1, 17, 26, Z2 - 12.1, '#E0453A', extra=' opacity="0.2"')     # zona 1: sopra la vasca
+    sc.box(18, 118, 0.1, 13, 26, Z2 - 0.1, '#FF9A3D', extra=' opacity="0.17"')     # zona 2: 60 cm tutto attorno
+    sc.box(1, 105, 0.1, 30, 13, Z2 - 0.1, '#FF9A3D', extra=' opacity="0.17"')
+    sc.text_plane((0.2, 142, 53.6), (0, -1, 0), (0, 0, -1), 'zona 1', 4.4, '#B4261D', 700)
+    sc.text_plane((44, 131, 0.5), (0, -1, 0), (1, 0, 0), 'zona 2', 4.6, '#B45309', 700, 'middle')
+    sc.line([(18, 114.5, 0.4), (31, 114.5, 0.4)], '#B45309', 1.0, track=False)      # la quota dei 60 cm
+    for x in (18, 31):
+        sc.line([(x, 112.8, 0.4), (x, 116.2, 0.4)], '#B45309', 1.0, track=False)
+    sc.text_plane((36, 111.5, 0.5), (0, -1, 0), (1, 0, 0), '60 cm', 3.8, '#B45309', 600, 'middle')
+    sc.tag()
+    sc.box(0.6, 84, 15, 8, 12, 3.6, '#FFFFFF')                                     # il lavabo, con la colonna e lo specchio
+    sc.box(2.4, 88.5, 0, 3.4, 3, 15, '#F0F3F6')
+    sc.poly([(0, 85, 24), (0, 95, 24), (0, 95, 39), (0, 85, 39)], '#BFD9EE', extra=up(0.12))
+    sc.tag('zone')
+    sc.box(0, 98, 21, 1.2, 6, 8, '#FFFFFF', top='#FFFFFF', front='#C9CED6', side='#FFFFFF', stroke=FIX, sw=0.5)      # la presa che si può mettere: fuori dalle zone
+    for z in (27, 25, 23):
+        sc.cyl((1.2, 101, z), 0.55, 0.14, 'x', '#2B3440')
+    sc.cyl((0.4, 101, 34.4), 2.5, 1.0, 'x', '#2E9E44')
+    sc.line([(1.6, 102.2, 34.3), (1.6, 101.3, 33.3), (1.6, 99.8, 35.6)], '#FFFFFF', 1.2, track=False)
+    sc.box(0, 108.5, 21, 1.2, 6, 8, '#FFFFFF', extra=' opacity="0.55"')            # e quella che non si può: dentro la zona 2
+    sc.cyl((0.4, 111.5, 34.4), 2.5, 1.0, 'x', '#E0453A')
+    for a, b in (((1.6, 110.3, 35.6), (1.6, 112.7, 33.2)), ((1.6, 110.3, 33.2), (1.6, 112.7, 35.6))):
+        sc.line([a, b], '#FFFFFF', 1.2, track=False)
+    sc.tag()
+    sc.box(77, 0, -4, 68, 67, 4, slab, top='#EFEDE6')                              # il pavimento della cucina
+    sc.tag('~wy'); sc.box(72, -t, 0, 78, t, Hh, wall, top=wtop); sc.tag()
+    sc.tag('dedicata')
+    sc.box(84, 0, 0, 58, 13, 19, '#E7E2D6', top='#CFC8B8')                         # il piano di lavoro
+    sc.tag()
+    sc.box(128, 0, 0, 14, 13.4, 40, '#F2F4F6', top='#FFFFFF')                      # il frigorifero
+    sc.poly([(88, 2.5, 19), (99, 2.5, 19), (99, 10.5, 19), (88, 10.5, 19)], '#B8C2CC', extra=up(0.06))                # il lavello
+    for x in (94, 123):                                                            # le prese sopra il piano
+        sc.box(x - 3, 0, 23.5, 6, 1.2, 8, '#FFFFFF', top='#FFFFFF', front='#FFFFFF', side='#C9CED6', stroke=FIX, sw=0.5)
+        for z in (29.5, 27.5, 25.5):
+            sc.cyl((x, 1.2, z), 0.55, 0.14, 'y', '#2B3440')
+    ded = [(0, yD9, 26), (0, yD9, 3.3), (0, 0, 3.3), (112, 0, 3.3), (112, 0, 8)]
+    sc.tag('dedicata')
+    sc.poly([(104, 2, 19), (120, 2, 19), (120, 11, 19), (104, 11, 19)], '#1E252E', extra=up(0.06))                    # il piano cottura
+    for cx, cy in ((108, 4.5), (116, 4.5), (108, 8.5), (116, 8.5)):
+        sc.disc((cx, cy, 19.14), 1.6, '#4A5462')
+    sc.poly([(105, 13, 4.5), (119, 13, 4.5), (119, 13, 16.5), (105, 13, 16.5)], '#1E252E', extra=up(0.06))            # il forno
+    sc.line([(106.5, 13.5, 15), (117.5, 13.5, 15)], '#C9CED6', 1.3, track=False)
+    sc.open('h9')                                                                  # il forno acceso
+    sc.poly([(106.5, 13, 6), (117.5, 13, 6), (117.5, 13, 13.2), (106.5, 13, 13.2)], '#FF7A1A', extra=up(0.12))
+    sc.glow((112, 15.5, 9.6), 15 * sc.s, '#FF8A3D')
+    sc.halo(ded, w=3.8)
+    sc.close()
+    sc.cable(ded[3:], '#5F6B7A', 3.8)                                              # la linea dedicata: un cavo solo per forno e piano
+    sc.tag('cavi')
+    sc.cable(ded[:4], '#5F6B7A', 3.8)
+    sc.tag()
+    flow('f9', [(0, Ly + 10, 38), (0, 56, 38), (0, yD9, 33)] + ded + ded[::-1][:-1] + [(0, yD9, 33), (0, 52, 34.5), (0, Ly + 10, 34.5)])
+    sc.close()
+
+    # ---- 10 · cerca il guasto: il tester in tre punti, e il morsetto lento in scatola ------------------------------
+    lazy('g10')
+    probe = lambda q, col: sc.sphere(q, 0.85, col, col)
+    yel, lcd, dark = '#F2B233', '#C9D4C2', '#17231B'
+    sc.tag('tester')
+    sc.open('t10a')                                                                # al quadro, sui due fili appena usciti
+    sc.box(0.3, 34.6, 29, 2.2, 5, 9, yel)
+    sc.poly([(2.5, 35.3, 33.8), (2.5, 38.9, 33.8), (2.5, 38.9, 37), (2.5, 35.3, 37)], lcd, extra=up(0.05))
+    sc.text_plane((2.62, 38.6, 36.5), (0, -1, 0), (0, 0, -1), '230', 2.5, dark, 700)
+    sc.cable([(1.4, 38.2, 38), (2.6, 42, 42.5), (1.4, 46, 45.2)], RED, 0.9); probe((1.2, 46, 45.2), RED)
+    sc.cable([(1.4, 36, 38), (3.4, 43.5, 44.4), (1.4, 49, 45.8)], '#20262E', 0.9); probe((1.2, 49, 45.8), '#20262E')
+    sc.close()
+    sc.open('t10b')                                                                # in scatola: sul ritorno dell'interruttore e sul neutro
+    sc.box(53, 0.3, 31, 5, 2.2, 9, yel)
+    sc.poly([(53.7, 2.5, 35.8), (57.3, 2.5, 35.8), (57.3, 2.5, 39), (53.7, 2.5, 39)], lcd, extra=up(0.05))
+    sc.text_plane((54, 2.62, 38.5), (1, 0, 0), (0, 0, -1), '230', 2.5, dark, 700)
+    sc.cable([(54.4, 1.4, 40), (51.5, 2.8, 41.5), (xR, 1.4, 39.6)], RED, 0.9); probe((xR, 1.3, 39.6), RED)
+    sc.cable([(56.6, 1.4, 40), (52, 3.6, 50), (36.6, 1.4, zN)], '#20262E', 0.9); probe((36.6, 1.3, zN), '#20262E')
+    sc.close()
+    sc.open('t10c')                                                                # alla lampada, sui due fili che arrivano al portalampada
+    sc.box(52, 30, 41, 5, 2.2, 9, yel)
+    sc.poly([(52.7, 32.2, 45.8), (56.3, 32.2, 45.8), (56.3, 32.2, 49), (52.7, 32.2, 49)], lcd, extra=up(0.05))
+    sc.open('t10c0'); sc.text_plane((55.9, 32.32, 48.5), (1, 0, 0), (0, 0, -1), '0', 2.5, dark, 700, 'end'); sc.close()
+    sc.open('t10c1'); sc.text_plane((53, 32.32, 48.5), (1, 0, 0), (0, 0, -1), '230', 2.5, dark, 700); sc.close()
+    sc.cable([(53.4, 31.1, 50), (51, 31.5, 54), (xR, 31, Hh - 0.6)], RED, 0.9); probe((xR, 31, Hh - 0.7), RED)
+    sc.cable([(55.6, 31.1, 50), (50, 33.5, 55.5), (xN, 33, Hh - 0.6)], '#20262E', 0.9); probe((xN, 33, Hh - 0.7), '#20262E')
+    sc.close()
+    sc.tag()
+    sc.open(None, lazy='det')
+    sc.tag('guasto', 1)
+    sc.box(38, 0, 41, 12, 0.6, 15, '#C9CED6')                                      # la scatola senza coperchio: il fondo e i quattro bordi
+    for x0, x1, z0, z1 in ((38, 50, 41, 41.8), (38, 50, 55.2, 56), (38, 38.8, 41, 56), (49.2, 50, 41, 56)):
+        sc.box(x0, 0.6, z0, x1 - x0, 1.7, z1 - z0, '#E9ECF0')
+    for x in (41, 44.5, xR):                                                       # tre morsetti: fase, neutro, ritorno
+        sc.box(x - 1.1, 0.7, 47.5, 2.2, 1.5, 2.2, BRASS)
+    earth(sc, [(36.5, 0.9, 46.5), (39.6, 0.9, 46.5), (39.6, 0.9, 53.6), (41, 0.9, 57.5)], W * 0.7)
+    sc.cable([(36.5, 1.5, 49.5), (40.2, 1.5, 49.5), (41, 1.5, 49.3)], BROWN, W * 0.7)   # la fase arriva e scende all'interruttore
+    sc.cable([(41, 1.5, 47.7), (41, 1.5, 39.5)], BROWN, W * 0.7)
+    sc.cable([(36.5, 1.5, 52.6), (43.4, 1.5, 52.6), (44, 1.5, 49.5)], BLUE, W * 0.7)    # il neutro arriva e sale alla lampada
+    sc.cable([(45, 1.5, 49.5), (45, 1.5, 57.5)], BLUE, W * 0.7)
+    sc.cable([(xR, 1.5, 39.5), (xR, 1.5, 47.7)], DARK, W * 0.7)                    # il ritorno dall'interruttore entra nel suo morsetto...
+    sc.cable([(xR + 1.5, 1.7, 51.4), (xR + 0.5, 1.7, 53.6), (xR, 1.5, 57.5)], DARK, W * 0.7)   # ...ma il filo che sale alla lampada ne è uscito
+    sc.cyl((xR + 1.5, 1.7, 50.3), 0.42, 1.1, 'z', '#C8752F')                        # la punta di rame, nuda
+    sc.glow((xR + 1.2, 2.4, 50.2), 6.5 * sc.s, '#FF5A4D')
+    sc.tag()
+    sc.close()
+    sc.tag('guasto')
+    sc.open('x10')                                                                 # il morsetto lento: dove il ritorno lascia la scatola per salire al soffitto
+    sc.sphere((xR, 2.6, 56), 1.5, '#FF6B5E', '#C62828')
+    sc.glow((xR, 3, 56), 9 * sc.s, '#FF5A4D')
+    sc.close()
+    sc.tag()
+    sc.close()
+    sc.quiet = False
 
 
 def contatore_dentro(sc, W):
@@ -1085,6 +1386,9 @@ SPOTS['banco'].update({'lampada2': (89, 37, 22.3), 'condensatore': (88, 24, 18),
                        'breadboard': (98.5, 60.5, 4.2), 'bobina': (88.5, 48.5, 3.2), 'magnete': (78, 40, 46), 'trasformatore': (24, 36, 26.5), 'oscilloscopio': (82, 8, 43)})
 RIDE['banco'] = {'magnete': 'mag'}
 FITS['banco'] = {'bobina': dict(lo=(0, 4, -5), hi=(104, 80, 52)), 'alim': dict(lo=(-9, 4, -5), hi=(104, 80, 44))}
+# la casa: col dispersore fuori dall'angolo; con le due stanze accanto; e ciascuna delle due da vicino
+FITS['casa'] = {'terra': dict(lo=(-5, -5, -4), hi=(84, 86, 58)), 'casa9': dict(lo=(-5, -5, -4), hi=(150, 150, 58)),
+                'bagno': dict(lo=(-5, 72, -4), hi=(72, 150, 58)), 'cucina': dict(lo=(72, -5, -4), hi=(150, 72, 58))}
 
 
 

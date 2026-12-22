@@ -32,7 +32,7 @@ CHECK = """() => { const app = document.getElementById('app'), s = app.querySele
 async def main(sizes):
     srv = subprocess.Popen([sys.executable, '-m', 'http.server', str(PORT), '--directory', APP, '--bind', '127.0.0.1'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     time.sleep(0.8)
-    store = json.dumps({'labs': {'circuiti': {'at': 12, 'far': 13}, 'elettricista': {'at': 5, 'far': 6}, 'pcb': {'at': 10, 'far': 11}}, 'tab': 0})
+    store = json.dumps({'labs': {'circuiti': {'at': 12, 'far': 13}, 'elettricista': {'at': 10, 'far': 11}, 'pcb': {'at': 10, 'far': 11}}, 'tab': 0})
     bad = 0; n = 0
     try:
         async with async_playwright() as p:
@@ -58,9 +58,10 @@ async def main(sizes):
                         bad += 1; n += 1; print(size, label, 'TOCCO FALLITO', a, type(e).__name__); return
                     r = await pg.evaluate(CHECK); n += 1
                     if r or errs: bad += 1; print(size, label, r, errs[:2]); errs.clear()
-                for lab, last_lesson in (('circuiti', 12), ('elettricista', 5), ('pcb', 10)):
+                for lab, last_lesson in (('circuiti', 12), ('elettricista', 10), ('pcb', 10)):
                     if SOLO and lab != SOLO: continue
                     for s in range(last_lesson + 1):
+                        if lab == 'elettricista' and s == 6: continue      # la lezione del deviatore ha la sua schermata: si prova più sotto
                         u = f'#/{lab}?lezione={s}'
                         await case(f'{lab} L{s}', u)
                         cnt = await pg.locator('.pins button[aria-label^="Apri"]').count()
@@ -89,6 +90,24 @@ async def main(sizes):
                     await case('circuiti L11 caduto, scheda della bobina', '#/circuiti?lezione=11', [SW, '@attesa 2700', '.pins button[aria-label="Apri la scheda: Bobina"]'])      # i due punti stanno vicini: devono restare toccabili tutti e due
                     await case('circuiti L11 caduto, scheda del magnete', '#/circuiti?lezione=11', [SW, '@attesa 2700', '.pins button[aria-label="Apri la scheda: Magnete"]'])
                     await case('circuiti L11 cambio lezione in caduta', '#/circuiti?lezione=11', [SW, '@attesa 500', 'button[aria-label="Lezione precedente"]'])
+                if SOLO in ('', 'elettricista'):
+                    SG = '[role=group] .key >> nth=%d'
+                    await case('elettricista L7 sovraccarico', '#/elettricista?lezione=7', [SG % 2, '@attesa 600'])
+                    await case('elettricista L7 contatore staccato', '#/elettricista?lezione=7', [SG % 2, '@attesa 3100'])
+                    await case('elettricista L7 riarmato', '#/elettricista?lezione=7', [SG % 2, '@attesa 3100', SG % 1])
+                    await case('elettricista L7 staccato, scheda della presa', '#/elettricista?lezione=7', [SG % 2, '@attesa 3100', '.pins button[aria-label="Apri la scheda: Presa"]'])
+                    await case('elettricista L8 dispersione', '#/elettricista?lezione=8', [SG % 1, '@attesa 500'])
+                    await case('elettricista L8 differenziale staccato', '#/elettricista?lezione=8', [SG % 1, '@attesa 2500'])
+                    await case('elettricista L8 senza terra dopo il guasto', '#/elettricista?lezione=8', [SG % 1, '@attesa 2500', SG % 2])
+                    await case('elettricista L9 cucina, linea dedicata', '#/elettricista?lezione=9', [SG % 2, '.pins button[aria-label="Apri la scheda: Linea dedicata"]'])
+                    await case('elettricista L10 guasto trovato', '#/elettricista?lezione=10', [SG % 2])
+                    await case('elettricista L10 riparato', '#/elettricista?lezione=10', [SG % 2, '.pins button[aria-label^="Morsetto lento"]'])
+                    await case('elettricista L10 riparato, al quadro', '#/elettricista?lezione=10', [SG % 2, '.pins button[aria-label^="Morsetto lento"]', SG % 0])
+                    await case('elettricista scheda del tester', '#/elettricista?pezzo=tester')
+                    await case('elettricista scheda del morsetto', '#/elettricista?pezzo=guasto')
+                    await case('elettricista L6 manda al deviatore', '#/elettricista?lezione=6')
+                    await case('deviatore già fatto: avanti', '#/elettricista/deviatore', ['section.glass button:has-text("Avanti")'])
+                    await case('elettricista L7 indietro: deviatore', '#/elettricista?lezione=7', ['button[aria-label="Lezione precedente"]'])
                 if SOLO: await ctx.close(); continue
                 await case('home 0', '#/'); await case('home 1', '#/', ['.key >> nth=1']); await case('home 2', '#/', ['.key >> nth=2'])
                 await case('deviatore', '#/elettricista/deviatore'); await case('deviatore A', '#/elettricista/deviatore', ['section .key >> nth=0'])

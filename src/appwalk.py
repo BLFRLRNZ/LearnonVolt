@@ -1,4 +1,4 @@
-"""Percorre le lezioni 5-10 di Schede e PCB e le lezioni 5-12 di Circuiti come farebbe una persona,
+"""Percorre le lezioni 5-10 di Schede e PCB, 5-12 di Circuiti e 6-10 di Elettricista come farebbe una persona,
    e controlla progressi, etichette, comandi, valori dei display, Home, Percorso e Atlante.
    python3 src/appwalk.py   (servono Playwright e Chrome; LOV_APP = cartella dell'app, LOV_PORT = porta)"""
 import asyncio, json, os, subprocess, sys, time
@@ -28,7 +28,8 @@ async def main():
                 """Che cosa segnano i due display: (volt, milliampere), letti dalle etichette per chi non vede."""
                 v = await pg.locator('[role=img][aria-label^="Tensione"]').first.get_attribute('aria-label')
                 a = await pg.locator('[role=img][aria-label^="Corrente"]').first.get_attribute('aria-label')
-                return v.split(': ')[1].replace(' volt', ''), int(a.split(': ')[1].replace(' milliampere', ''))
+                a = a.split(': ')[1]      # «39 milliampere» sul banco e per le luci, «9,6 ampere» per le prese
+                return v.split(': ')[1].replace(' volt', ''), int(a.replace(' milliampere', '')) if 'milli' in a else float(a.replace(' ampere', '').replace(',', '.'))
             async def seg(k, wait=450):
                 await pg.locator(SEG % k).click(); await pg.wait_for_timeout(wait)
             async def lesson(lab, n, total, title):
@@ -46,9 +47,9 @@ async def main():
             ok('16 lezioni su 32' in body, 'home: 16 lezioni su 32 (' + ' '.join(x for x in body.split('\n') if 'lezioni su' in x) + ')')
             await pg.goto(U + '#/percorso'); await pg.wait_for_timeout(600)
             body = await txt('#app')
-            ok('in arrivo' in body, 'percorso: restano lezioni in arrivo (Elettricista)')
+            ok('in arrivo' not in body, 'percorso: nessuna lezione «in arrivo», in nessun laboratorio')
             rows_of = "(name) => [...document.querySelectorAll('#app section')].filter(s => s.textContent.includes(name)).map(s => [...s.querySelectorAll('li')].map(l => l.textContent.replace(/\\s+/g, ' ').trim()))[0]"
-            for name, n in (('Schede e PCB', 10), ('Circuiti', 12)):
+            for name, n in (('Schede e PCB', 10), ('Circuiti', 12), ('Elettricista', 10)):
                 rows = await pg.evaluate(rows_of, name)
                 ok(rows and len(rows) == n and not any('in arrivo' in r for r in rows), f'percorso: in {name} {n} lezioni, nessuna «in arrivo»: ' + str(rows[5:] if rows else rows))
             await pg.goto(U + '#/pcb'); await pg.wait_for_timeout(1200)
@@ -164,6 +165,74 @@ async def main():
             ok('Lezione 5 di 12' in await txt('header'), 'indietro fino alla 5')
             ok(await meters() == ('9,0', 115), f'circuiti 5 dopo il giro: {await meters()}')
             d = await pg.evaluate("() => LOV3D.debug()"); ok(d and d['tris'] > 1000, f'circuiti 5 dopo il giro: il 3D disegna ({d and d["tris"]} triangoli)')
+
+            # ---------------- Elettricista: dal deviatore (6) alla 10 ----------------
+            E = 'elettricista'
+            await pg.goto(U + '#/'); await pg.wait_for_timeout(900)
+            await pg.locator('#app .key:has-text("Elettricista")').first.click(); await pg.wait_for_timeout(700)
+            body = await txt('#app')
+            ok('6 di 10 fatte' in body, 'home: Elettricista, 6 di 10 fatte prima di cominciare')
+            ok('Prossima: Le prese' in body, 'home: la prossima è Le prese')
+            await pg.goto(U + '#/elettricista'); await pg.wait_for_timeout(1300)
+            ok((await pg.evaluate('location.hash')) == '#/elettricista/deviatore', 'elettricista: si riprende dalla lezione del deviatore (' + await pg.evaluate('location.hash') + ')')
+            ok(await pg.locator('section.glass button:has-text("Avanti")').is_enabled(), 'deviatore: già fatto, si può andare avanti senza rifare le prove')
+            await pg.locator('section.glass button:has-text("Avanti")').click(); await pg.wait_for_timeout(1300)
+            ok((await pg.evaluate('location.hash')) == '#/elettricista?lezione=7', 'dal deviatore si passa alla lezione 7')
+            await lesson(E, 7, 10, 'Le prese')
+            ok(await meters() == ('230', 0.0), f'elettricista 7: stufette spente, {await meters()}')
+            await seg(1); ok(await meters() == ('230', 9.6), f'elettricista 7: una stufetta, {await meters()}')
+            await seg(2); ok(await meters() == ('230', 19.1), f'elettricista 7: due stufette, {await meters()}')
+            await pg.wait_for_timeout(2900); ok(await meters() == ('0', 0.0), f'elettricista 7: il contatore stacca ({await meters()})')
+            ok('contatore ha staccato' in await txt('section.glass'), 'elettricista 7: lo dice')
+            await seg(0); ok(await meters() == ('230', 0.0), f'elettricista 7: tolte le stufette torna la corrente ({await meters()})')
+            await pg.locator('section.glass button[aria-label="Lezione precedente"]').click(); await pg.wait_for_timeout(1200)
+            ok((await pg.evaluate('location.hash')) == '#/elettricista/deviatore', 'indietro dalla 7: la lezione del deviatore')
+            await pg.locator('section.glass button:has-text("Avanti")').click(); await pg.wait_for_timeout(1300)
+            ok('Lezione 7 di 10' in await txt('header'), 'e di nuovo avanti: lezione 7')
+            await pg.locator(NEXT).click(); await pg.wait_for_timeout(1300); await lesson(E, 8, 10, 'La messa a terra')
+            ok(await meters() == ('230', 8.7), f'elettricista 8: lavatrice a posto, {await meters()}')
+            await seg(1, 300); ok(await meters() == ('230', 8.7), f'elettricista 8: appena dopo il guasto c’è ancora tensione ({await meters()})')
+            await pg.wait_for_timeout(2300); ok(await meters() == ('0', 0.0), f'elettricista 8: il differenziale stacca ({await meters()})')
+            await seg(2); ok(await meters() == ('230', 8.7), f'elettricista 8: senza terra non stacca nessuno ({await meters()})')
+            ok('pericolo' in await txt('section.glass'), 'elettricista 8: avverte del pericolo')
+            await pg.locator(NEXT).click(); await pg.wait_for_timeout(1500); await lesson(E, 9, 10, 'Bagno e cucina')
+            ok(await meters() == ('230', 0.0), f'elettricista 9: insieme, {await meters()}')
+            await seg(1, 900); ok(await pg.locator('.pins button').count() == 1, 'elettricista 9: nel bagno resta un punto solo')
+            await seg(2, 900); ok(await meters() == ('230', 9.6), f'elettricista 9: in cucina il forno acceso, {await meters()}')
+            await pg.locator(NEXT).click(); await pg.wait_for_timeout(1500)
+            ok('Lezione 10 di 10' in await txt('header') and (await txt('section.glass h2')).strip() == 'Cerca il guasto', 'elettricista 10: etichetta e titolo')
+            ok(await meters() == ('230', 0), f'elettricista 10: al quadro 230 V, lampada spenta ({await meters()})')
+            ok(await pg.locator('.pins button').count() == 0, 'elettricista 10: nessun punto finché il guasto non è trovato')
+            await seg(1); ok(await meters() == ('230', 0), f'elettricista 10: in scatola 230 V ({await meters()})')
+            await seg(2); ok(await meters() == ('0', 0), f'elettricista 10: alla lampada 0 V ({await meters()})')
+            ok(await pg.locator('.pins button[aria-label^="Morsetto lento"]').count() == 1, 'elettricista 10: compare il morsetto lento')
+            await seg(0); ok(await pg.locator('.pins button[aria-label^="Morsetto lento"]').count() == 1, 'elettricista 10: trovato una volta, il punto resta')
+            await pg.locator('.pins button[aria-label^="Morsetto lento"]').click(); await pg.wait_for_timeout(700)
+            ok(await meters() == ('230', 39), f'elettricista 10: stretto il morsetto la lampada si accende ({await meters()})')
+            ok(await pg.locator('.pins button').count() == 0, 'elettricista 10: riparato, il punto sparisce')
+            await seg(2); ok(await meters() == ('230', 39), f'elettricista 10: ora alla lampada 230 V ({await meters()})')
+            ok(await pg.locator('section.glass a:has-text("Vedi il percorso")').count() == 1, 'elettricista 10: il tasto porta al percorso')
+            await pg.locator('section.glass a:has-text("Vedi il percorso")').click(); await pg.wait_for_timeout(700)
+            r = await rec(E); ok(r['far'] == 11, f'elettricista: progressi finali {r}')
+            body = await txt('#app'); ok('32 lezioni su 32' in body, 'percorso: 32 lezioni su 32'); ok('in arrivo' not in body and 'più avanti' not in body, 'percorso: tutte fatte')
+            await pg.goto(U + '#/atlante'); await pg.wait_for_timeout(600)
+            body = await txt('#app')
+            for name in ('Presa', 'Stufetta', 'Dispersore di terra', 'Differenziale', 'Zone del bagno', 'Linea dedicata', 'Tester', 'Morsetto lento'):
+                ok(name in body, f'atlante: c’è «{name}»')
+            ok('14 di 14' in body, 'atlante: 14 pezzi di Elettricista (' + ' '.join(x for x in body.split('\n') if ' di ' in x and len(x) < 12) + ')')
+            await pg.locator('a:has-text("Differenziale")').click(); await pg.wait_for_timeout(1300)
+            ok('Lezione 8 di 10' in await txt('header'), 'atlante → differenziale: apre la lezione 8')
+            ok((await txt('section.glass h2')).strip() == 'Differenziale', 'atlante → differenziale: la scheda è aperta')
+            await pg.goto(U + '#/atlante'); await pg.wait_for_timeout(600)
+            await pg.locator('a:has-text("Contatore")').click(); await pg.wait_for_timeout(1300)
+            ok((await txt('section.glass h2')).strip() == 'Contatore', 'atlante → contatore: la scheda si apre anche a laboratorio finito (' + (await txt('header')).replace('\n', ' ') + ')')
+            await pg.goto(U + '#/elettricista?lezione=6'); await pg.wait_for_timeout(1200)
+            ok((await pg.evaluate('location.hash')) == '#/elettricista/deviatore', 'la lezione 6 chiesta al laboratorio manda al deviatore')
+            await pg.goto(U + '#/elettricista?lezione=5'); await pg.reload(); await pg.wait_for_timeout(1300)
+            ok(await meters() == ('230', 39), f'elettricista 5: come prima ({await meters()})')
+            await pg.locator('section.glass [role=switch]').click(); await pg.wait_for_timeout(500); ok(await meters() == ('230', 0), f'elettricista 5: spento, {await meters()}')
+            await pg.locator(NEXT).click(); await pg.wait_for_timeout(1200)
+            ok((await pg.evaluate('location.hash')) == '#/elettricista/deviatore', 'dalla 5 «Prossima lezione» porta al deviatore')
             print('errori', errs); ok(not errs, 'nessun errore in console')
             await b.close()
     finally:

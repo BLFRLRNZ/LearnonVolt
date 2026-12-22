@@ -5,13 +5,21 @@
 Un'app per imparare l'elettricità facendo. Ci sono tre laboratori, ognuno parte da un ambiente 3D vuoto e ogni lezione fa comparire un pezzo da provare:
 
 - **Circuiti**: un banco di lavoro che parte da pila, fili e lampadina e arriva a condensatore, diodi, transistor, breadboard, bobina e alimentatore.
-- **Elettricista**: la stanza di una casa, dal contatore al quadro, ai cavi nei tubi, alla lampada con il suo interruttore e al deviatore.
+- **Elettricista**: la stanza di una casa, dal contatore al quadro, ai cavi nei tubi, alla lampada col suo interruttore, fino alle prese, alla messa a terra, a bagno e cucina e alla ricerca di un guasto.
 - **Schede e PCB**: una scheda che nasce strato dopo strato, dal laminato ai componenti saldati, e poi si guarda dentro: vie, piano di massa, schema, produzione.
 
 L'alone arancione dice dove c'è tensione, i trattini che scorrono dicono dove passa corrente, e i due display in basso le misurano.
 
-## Cosa c'è nella versione 0.7
+## Cosa c'è nella versione 0.8
 
+- **Tutte e 32 le lezioni sono pronte**: 12 di Circuiti, 10 di Elettricista, 10 di Schede e PCB.
+- **Elettricista ha tutte e dieci le lezioni.** Dopo il deviatore arrivano: le prese, la messa a terra, bagno e cucina, cerca il guasto.
+- **Le prese**: una linea coi fili più grossi, che passa da una presa all'altra. Accendi una stufetta e poi due: le correnti si sommano e, arrivati a 4,4 kW, il contatore stacca tutta la casa.
+- **La messa a terra**: una lavatrice con un filo che tocca la carcassa. Con la terra la dispersione corre al dispersore e il differenziale stacca; senza, la carcassa resta a 230 V e nessuno se ne accorge.
+- **Bagno e cucina**: le due stanze accanto prendono forma. In bagno le zone attorno alla vasca, con la presa che si può mettere e quella che no; in cucina la linea dedicata a forno e piano cottura.
+- **Cerca il guasto**: la luce non si accende. Col tester misuri al quadro, in scatola e alla lampada, trovi il morsetto lento e lo stringi.
+- **Otto pezzi di Elettricista con la loro scheda** e un modello da rigirare: presa, stufetta, dispersore di terra, differenziale, zone del bagno, linea dedicata, tester, morsetto lento.
+- Il display della corrente segna milliampere per le luci e ampere per le prese.
 - **Circuiti ha tutte e dodici le lezioni.** Dopo le prime cinque il banco si riordina a ogni lezione col suo circuito: serie e parallelo, il condensatore, il diodo e il ponte, il transistor, la breadboard, il magnete e la bobina, l'alimentatore.
 - **Serie e parallelo**: due lampadine e tre modi di collegarle. I display dicono quando si dividono la tensione e quando sommano le correnti.
 - **Il condensatore tiene acceso il LED**: apri l'interruttore e per un paio di secondi la corrente la dà lui, mentre sul display la tensione cala.
@@ -20,7 +28,7 @@ L'alone arancione dice dove c'è tensione, i trattini che scorrono dicono dove p
 - **La breadboard si guarda dentro**: la plastica diventa trasparente e si vedono le strisce di metallo che uniscono i fori. C'è anche l'errore classico: un piedino nel foro accanto.
 - **Il magnete cade nella bobina**, al rallentatore: la tensione va prima da un verso e poi dall'altro, e si accende prima un LED e poi l'altro. Se risale piano, niente.
 - **L'alimentatore**: trasformatore, ponte e condensatore, con un oscilloscopio che mostra l'onda alternata, le gobbe raddrizzate e la continua spianata.
-- **Dieci pezzi nuovi con la loro scheda** e un modello da rigirare: due lampadine, condensatore, diodo, ponte di diodi, transistor, breadboard, bobina, magnete, trasformatore, oscilloscopio.
+- **Dieci pezzi di Circuiti con la loro scheda** e un modello da rigirare: due lampadine, condensatore, diodo, ponte di diodi, transistor, breadboard, bobina, magnete, trasformatore, oscilloscopio.
 - **Schede e PCB ha tutte e dieci le lezioni.** Dopo le prime cinque arrivano: fori e vie, SMD e THT, il piano di massa, dallo schema al layout, come si produce.
 - **Vista in trasparenza**: la scheda diventa di vetro, con lo spessore ingrandito cinque volte. Si vedono il rame di sopra (arancio), quello di sotto (azzurro) e le vie, colonnine di rame che uniscono le due facce.
 - **A foro passante o in superficie**: un selettore lascia sulla scheda una sola famiglia di componenti, e si vede chi la attraversa coi piedini e chi ci sta solo appoggiato.
@@ -35,7 +43,7 @@ L'alone arancione dice dove c'è tensione, i trattini che scorrono dicono dove p
 - **Una scheda per ogni pezzo**: nei laboratori e sul banco ogni pezzo si isola, si rigira e racconta com'è fatto, come funziona e a che cosa stare attenti. Hanno la loro scheda anche fili, scatole di derivazione, quarzo, connettore e i deviatori della lezione 6. Contatore e quadro elettrico si aprono; all'interruttore a parete si toglie la placca per vedere meccanismo e morsetti.
 - **Scene in 3D vero**: un dito gira, due dita avvicinano e spostano; col mouse trascini, usi la rotella e il doppio clic riporta alla vista iniziale.
 - **Si adatta allo schermo**: telefono, tablet in piedi, tablet sdraiato e computer hanno ciascuno la sua impaginazione.
-- Le 12 lezioni di Circuiti, le 10 di Schede e PCB, le prime 5 di Elettricista più quella del deviatore (28 lezioni su 32 previste), con **Atlante** dei pezzi e **Percorso**.
+- Con le lezioni ci sono l'**Atlante**, che raccoglie i pezzi incontrati, e il **Percorso**, che le mette tutte in fila.
 - I progressi e il circuito del banco restano salvati nel browser del dispositivo. Non c'è nessun server e nessun dato lascia il telefono.
 
 ## Aprirla e installarla sul telefono
@@ -63,7 +71,7 @@ L'alone arancione dice dove c'è tensione, i trattini che scorrono dicono dove p
 python3 src/app.py --senza-immagini     # riscrive index.html, manifest e sw.js
 python3 src/app.py                      # rifà anche icone e anteprima (servono Playwright e Chrome)
 python3 src/appsweep.py 390x844 360x640 # passa tutti gli stati dell'app e segnala testo tagliato o errori
-python3 src/appwalk.py                  # percorre le lezioni di Schede e PCB e di Circuiti, legge i display e controlla progressi, Percorso e Atlante
+python3 src/appwalk.py                  # percorre le lezioni dei tre laboratori, legge i display e controlla progressi, Percorso e Atlante
 ```
 
 - `src/scenes.py`: le tre scene (banco, stanza, scheda), quello che compare a ogni lezione e i modelli da aprire.
