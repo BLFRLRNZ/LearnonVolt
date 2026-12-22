@@ -3,7 +3,7 @@ import asyncio, json, os, subprocess, sys, time
 APP = os.environ.get('LOV_APP', os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 from playwright.async_api import async_playwright
 PORT = int(os.environ.get('LOV_PORT', 8768))
-SOLO = os.environ.get('LOV_SOLO', '')      # un laboratorio soltanto (circuiti, elettricista, pcb): per riprovare in fretta le sue lezioni
+SOLO = os.environ.get('LOV_SOLO', '')      # un laboratorio soltanto (circuiti, elettricista, pcb) oppure solo il banco libero (banco): per riprovare in fretta
 CHECK = """() => { const app = document.getElementById('app'), s = app.querySelector('.screen'), out = [];
   const A = app.getBoundingClientRect();
   s.querySelectorAll('*').forEach(e => { if (e.closest('svg') || e.closest('.scroll')) return; const cs = getComputedStyle(e);
@@ -25,6 +25,15 @@ CHECK = """() => { const app = document.getElementById('app'), s = app.querySele
     s.querySelectorAll('header *, .key').forEach(e => { if (!sh.contains(e) && hit(e.getBoundingClientRect(), b) && !e.children.length) out.push('SOTTO IL FOGLIO ' + (e.textContent || e.getAttribute('aria-label') || e.tagName).trim().slice(0, 18)); });
     if (app.getAttribute('data-mode') === 'wide') { const st = s.querySelector('.stage3d'); if (st) { const q = st.getBoundingClientRect(); if (Math.abs(q.bottom - A.bottom) > 1 || Math.abs(q.right - A.right) > 1) out.push('LA SCENA NON RIEMPIE LO SCHERMO'); if (Math.abs(b.right - (A.right - 16 * A.width / app.offsetWidth)) > 1.5) out.push('COLONNA FUORI POSTO'); } } }
   const mode = app.getAttribute('data-mode'), want = innerWidth >= 560 && innerWidth >= innerHeight * 1.08 ? 'wide' : innerWidth >= 600 ? 'tall' : 'phone';
+  // il pannello dei pezzi del banco: nomi interi, tasti grandi abbastanza per un dito, filo e gomma sempre in vista, il resto che scorre nel verso giusto
+  const pal = s.querySelector('.pal');
+  if (pal) { const bay = pal.querySelector('.bay'), k = A.width / app.offsetWidth, sb = sh.getBoundingClientRect();
+    pal.querySelectorAll('button > span').forEach(e => { if (getComputedStyle(e).display !== 'none' && e.scrollWidth > e.clientWidth + 0.5) out.push('NOME TAGLIATO ' + e.textContent); });
+    pal.querySelectorAll('button').forEach(e => { const q = e.getBoundingClientRect(); if (q.width / k < 44 || q.height / k < 44) out.push('TASTO PICCOLO ' + e.getAttribute('aria-label')); });
+    pal.querySelectorAll('.fix button').forEach(e => { const q = e.getBoundingClientRect(); if (q.left < sb.left - 0.6 || q.right > sb.right + 0.6 || q.bottom > sb.bottom + 0.6 || q.top < sb.top - 0.6) out.push('FERMO FUORI DAL FOGLIO ' + e.getAttribute('aria-label')); });
+    const bb = bay.getBoundingClientRect(); if (bb.bottom > sb.bottom + 0.6 || bb.right > sb.right + 0.6 || bb.height / k < 46) out.push('PANNELLO FUORI POSTO');
+    if (mode === 'wide' ? bay.scrollWidth > bay.clientWidth + 1 : bay.scrollHeight > bay.clientHeight + 1) out.push('IL PANNELLO SCORRE NEL VERSO SBAGLIATO');
+    if (pal.querySelectorAll('button').length !== 26) out.push('PEZZI NEL PANNELLO ' + pal.querySelectorAll('button').length); }
   if (mode !== want) out.push('IMPAGINAZIONE ' + mode + ' invece di ' + want);
   if (Math.abs(A.width - innerWidth) > 1.5 && mode !== 'phone') out.push('NON RIEMPIE LA LARGHEZZA ' + A.width.toFixed(0));
   return out.slice(0, 6); }"""
@@ -49,8 +58,9 @@ async def main(sizes):
                     await pg.goto(f'http://127.0.0.1:{PORT}/{url}'); await pg.reload(); await pg.wait_for_timeout(260)
                     try:
                         for a in acts:
-                            if a.startswith('@'):            # un punto della scena 3D: @x,y,z   oppure una pausa: @attesa millisecondi
+                            if a.startswith('@'):            # un punto della scena 3D: @x,y,z   oppure una pausa: @attesa millisecondi   oppure del codice: @js …
                                 if a.startswith('@attesa'): await pg.wait_for_timeout(int(a.split()[1])); continue
+                                if a.startswith('@js'): await pg.evaluate(a[4:]); await pg.wait_for_timeout(300); continue
                                 pt = await pg.evaluate("(q) => LOV3D.project(q[0], q[1], q[2])", [float(v) for v in a[1:].split(',')])
                                 await pg.mouse.click(pt['x'], pt['y']); await pg.wait_for_timeout(380); continue
                             await pg.locator(a).first.click(timeout=3000); await pg.wait_for_timeout(820 if 'pins' in a else 380)
@@ -108,26 +118,68 @@ async def main(sizes):
                     await case('elettricista L6 manda al deviatore', '#/elettricista?lezione=6')
                     await case('deviatore già fatto: avanti', '#/elettricista/deviatore', ['section.glass button:has-text("Avanti")'])
                     await case('elettricista L7 indietro: deviatore', '#/elettricista?lezione=7', ['button[aria-label="Lezione precedente"]'])
-                if SOLO: await ctx.close(); continue
-                await case('home 0', '#/'); await case('home 1', '#/', ['.key >> nth=1']); await case('home 2', '#/', ['.key >> nth=2'])
-                await case('deviatore', '#/elettricista/deviatore'); await case('deviatore A', '#/elettricista/deviatore', ['section .key >> nth=0'])
-                await case('deviatore scheda', '#/elettricista/deviatore', ['button:has-text("Scheda")'])
-                await case('deviatore fine', '#/elettricista/deviatore', ['section .key >> nth=0', 'section .key >> nth=1', 'section .key >> nth=0'])
-                await case('atlante', '#/atlante'); await case('percorso', '#/percorso'); await case('percorso azzera', '#/percorso', ['.scroll button.key'])
-                await case('banco vuoto', '#/banco'); await case('banco pila', '#/banco', ['[aria-label=Pila]']); await case('banco gomma', '#/banco', ['[aria-label=Gomma]'])
-                DRAWER = 'section.glass [role=group][aria-label="Tutti i pezzi"] button:has-text("%s")'
-                await case('banco cassetto', '#/banco', ['[aria-label="Tutti i pezzi"]'])
-                await case('banco attrezzo bobina', '#/banco', ['[aria-label="Tutti i pezzi"]', DRAWER % 'Bobina'])
-                await case('banco attrezzo fotoresistenza', '#/banco', ['[aria-label="Tutti i pezzi"]', DRAWER % 'Fotoresistenza'])
+                if SOLO and SOLO != 'banco': await ctx.close(); continue
+                if not SOLO:
+                    await case('home 0', '#/'); await case('home 1', '#/', ['.key >> nth=1']); await case('home 2', '#/', ['.key >> nth=2'])
+                    await case('deviatore', '#/elettricista/deviatore'); await case('deviatore A', '#/elettricista/deviatore', ['section .key >> nth=0'])
+                    await case('deviatore scheda', '#/elettricista/deviatore', ['button:has-text("Scheda")'])
+                    await case('deviatore fine', '#/elettricista/deviatore', ['section .key >> nth=0', 'section .key >> nth=1', 'section .key >> nth=0'])
+                    await case('atlante', '#/atlante'); await case('percorso', '#/percorso'); await case('percorso azzera', '#/percorso', ['.scroll button.key'])
+                await case('banco vuoto', '#/banco'); await case('banco gomma', '#/banco', ['[aria-label=Gomma]']); await case('banco filo', '#/banco', ['[aria-label=Filo]'])
+                # ogni pezzo del pannello preso in mano: il suo nome, la sua riga di spiegazione
+                TOOLS = ['Pila', 'Cella solare', 'Alternata', 'Bobina col magnete', 'Lampadina', 'LED', 'Cicalino', 'Motorino', 'Interruttore', 'Pulsante', 'Deviatore', 'Relè', 'Resistenza', 'Potenziometro', 'Fotoresistenza', 'Termistore',
+                         'Condensatore', 'Diodo', 'Transistor', 'Fusibile', 'Filo caldo', 'Elettrocalamita', 'Voltmetro', 'Amperometro']
+                for t in TOOLS: await case(f'banco attrezzo {t}', '#/banco', [f'[aria-label="{t}"]'])
+                await case('banco pannello in fondo', '#/banco', ['@js (() => { const b = document.querySelector(".bay"); b.scrollLeft = b.scrollWidth; b.scrollTop = b.scrollHeight; })()'])
                 await case('banco grande', '#/banco', ['header button', 'header button', 'header button'])
+                async def put(items, size=0): await pg.evaluate("(v) => localStorage.setItem('learnonvolt-banco-v1', v)", json.dumps({'items': {k: dict(v, id='p%d' % n) for n, (k, v) in enumerate(items.items())}, 'n': 60, 'size': size}))
+                def spot(k, z=2):
+                    o, gx, gy = k.split(','); gx = int(gx); gy = int(gy)
+                    return '@%s,%s,%s' % ((13 + (gx + 0.5) * 20, 12 + gy * 20, z) if o == 'h' else (13 + gx * 20, 12 + (gy + 0.5) * 20, z))
                 parts = {'h,0,0': {'t': 'BAT', 'v': 9, 'dir': 1}, 'h,2,0': {'t': 'AC', 'v': 6, 'f': 1, 'dir': 1}, 'h,0,1': {'t': 'LAMP', 'v': 9}, 'h,2,1': {'t': 'LED', 'col': 'verde', 'dir': 1}, 'h,0,2': {'t': 'MOT'}, 'h,2,2': {'t': 'PB', 'on': False},
                          'h,0,3': {'t': 'R', 'v': 10000}, 'h,2,3': {'t': 'POT', 'v': 750}, 'v,4,0': {'t': 'LDR', 'dark': False}, 'v,4,1': {'t': 'C', 'v': 1000}, 'v,4,2': {'t': 'D', 'dir': 1}, 'v,0,0': {'t': 'FUSE'}, 'v,3,0': {'t': 'BUZ', 'dir': 1}, 'v,1,0': {'t': 'DV', 'pos': 1}, 'v,2,0': {'t': 'Q', 'dir': 1}}
-                await pg.evaluate("(v) => localStorage.setItem('learnonvolt-banco-v1', v)", json.dumps({'items': {k: dict(v, id='p%d' % n) for n, (k, v) in enumerate(parts.items())}, 'n': 40}))
+                await put(parts)
                 for k in parts:
-                    o, gx, gy = k.split(','); gx = int(gx); gy = int(gy)
-                    at = '@%s,%s,2' % ((13 + (gx + 0.5) * 20, 12 + gy * 20) if o == 'h' else (13 + gx * 20, 12 + (gy + 0.5) * 20))
-                    await case(f'banco pezzo {parts[k]["t"]}', '#/banco', [at])
-                    if parts[k]['t'] in ('MOT', 'LED', 'C', 'Q'): await case(f'banco scheda {parts[k]["t"]}', '#/banco', [at, 'button:has-text("Scheda")'])
+                    await case(f'banco pezzo {parts[k]["t"]}', '#/banco', [spot(k)])
+                    if parts[k]['t'] in ('MOT', 'LED', 'C', 'Q'): await case(f'banco scheda {parts[k]["t"]}', '#/banco', [spot(k), 'button:has-text("Scheda")'])
+                # i pezzi della versione 0.9, appoggiati senza circuito: nome, testo, tasti, scheda
+                more = {'h,0,0': {'t': 'SOL', 'sun': 0, 'dir': 1}, 'h,2,0': {'t': 'SOL', 'sun': 1, 'dir': 1}, 'h,4,0': {'t': 'SOL', 'sun': 2, 'dir': -1}, 'h,0,1': {'t': 'NTC', 'hot': False}, 'h,2,1': {'t': 'NTC', 'hot': True}, 'h,4,1': {'t': 'HEAT'},
+                        'h,0,2': {'t': 'EM'}, 'h,2,2': {'t': 'V', 'dir': 1}, 'h,4,2': {'t': 'A', 'dir': -1}, 'h,0,3': {'t': 'RL', 'nc': False}, 'h,3,3': {'t': 'RL', 'nc': True}, 'v,6,0': {'t': 'V', 'dir': -1}, 'v,6,2': {'t': 'A', 'dir': 1}}
+                await put(more, 1); seen = set()
+                for k in more:
+                    await case(f'banco pezzo {more[k]["t"]} {k}', '#/banco', [spot(k, 3)])
+                    if more[k]['t'] not in seen: seen.add(more[k]['t']); await case(f'banco scheda {more[k]["t"]}', '#/banco', [spot(k, 3), 'button:has-text("Scheda")'])
+                await case('banco relè, tocco sul contatto', '#/banco', [spot('h,2,3', 3)]); await case('banco cella: nuvole', '#/banco', [spot('h,0,0', 3), 'section.glass .say button:has-text("Al sole")'])
+                await case('banco relè: a riposo chiuso', '#/banco', [spot('h,0,3', 3), 'section.glass .say button:has-text("A riposo")']); await case('banco voltmetro girato', '#/banco', [spot('h,2,2', 3), 'section.glass .say button:has-text("Gira")'])
+                # gli stessi pezzi al lavoro: i testi più lunghi escono quando succede qualcosa
+                W_ = {'t': 'W'}; B9 = {'t': 'BAT', 'v': 9, 'dir': 1}
+                ring = lambda src, load, right=W_: {'h,1,1': src, 'v,1,1': W_, 'v,2,1': right, 'h,1,2': load}
+                live = [('cella e motorino', ring({'t': 'SOL', 'sun': 0, 'dir': 1}, {'t': 'MOT'}), 'h,1,1', []), ('cella con le nuvole e LED', ring({'t': 'SOL', 'sun': 1, 'dir': 1}, {'t': 'LED', 'col': 'rosso', 'dir': -1}, {'t': 'R', 'v': 470}), 'h,1,1', []),
+                        ('cella al buio', ring({'t': 'SOL', 'sun': 2, 'dir': 1}, {'t': 'LAMP', 'v': 9}), None, []), ('termistore freddo e LED', ring(B9, {'t': 'LED', 'col': 'rosso', 'dir': -1}, {'t': 'NTC', 'hot': False}), 'v,2,1', []),
+                        ('termistore caldo e LED', ring(B9, {'t': 'LED', 'col': 'rosso', 'dir': -1}, {'t': 'NTC', 'hot': True}), 'v,2,1', []), ('filo caldo rovente', ring(B9, {'t': 'HEAT'}), 'h,1,2', []),
+                        ('filo caldo tiepido', ring({'t': 'BAT', 'v': 4.5, 'dir': 1}, {'t': 'HEAT'}), 'h,1,2', []), ('filo caldo freddo', ring({'t': 'BAT', 'v': 1.5, 'dir': 1}, {'t': 'HEAT'}), 'h,1,2', []),
+                        ('elettrocalamita che attira', ring(B9, {'t': 'EM'}), 'h,1,2', ['@attesa 500']), ('elettrocalamita debole', ring({'t': 'BAT', 'v': 1.5, 'dir': 1}, {'t': 'EM'}), 'h,1,2', []), ('elettrocalamita debole, senza scelta', ring({'t': 'BAT', 'v': 1.5, 'dir': 1}, {'t': 'EM'}), None, []),
+                        ('voltmetro in fila', ring(B9, {'t': 'LAMP', 'v': 9}, {'t': 'V', 'dir': 1}), 'v,2,1', []), ('voltmetro in fila, senza scelta', ring(B9, {'t': 'LAMP', 'v': 9}, {'t': 'V', 'dir': 1}), None, []),
+                        ('voltmetro sulla pila', {'h,1,1': B9, 'v,1,1': W_, 'v,2,1': W_, 'h,1,2': {'t': 'V', 'dir': -1}}, 'h,1,2', []), ('voltmetro al contrario', {'h,1,1': B9, 'v,1,1': W_, 'v,2,1': W_, 'h,1,2': {'t': 'V', 'dir': 1}}, 'h,1,2', []),
+                        ('voltmetro su un interruttore aperto', {'h,1,1': B9, 'v,1,1': W_, 'v,2,1': {'t': 'SW', 'on': False}, 'h,1,2': {'t': 'LAMP', 'v': 9}, 'h,2,1': W_, 'h,2,2': W_, 'v,3,1': {'t': 'V', 'dir': 1}}, 'v,3,1', []),
+                        ('amperometro in fila', ring(B9, {'t': 'R', 'v': 470}, {'t': 'A', 'dir': 1}), 'v,2,1', []), ('amperometro al contrario', ring(B9, {'t': 'R', 'v': 470}, {'t': 'A', 'dir': -1}), 'v,2,1', []),
+                        ('amperometro in corto', ring(B9, {'t': 'A', 'dir': 1}), None, []), ('amperometro in corto, scelto', ring(B9, {'t': 'A', 'dir': 1}), 'h,1,2', [])]
+                for label, items, pick, extra in live:
+                    await put(items); await case('banco ' + label, '#/banco', ['@attesa 350'] + ([spot(pick, 3)] if pick else []) + extra)
+                # con l'alternata le spiegazioni sono altre, e più lunghe: si aspetta un'onda intera
+                AC_ = {'t': 'AC', 'v': 6, 'f': 1, 'dir': 1}; R4 = {'t': 'R', 'v': 470}; WAVE = '@attesa 2300'
+                for label, items, pick in [('LED', ring(AC_, {'t': 'LED', 'col': 'rosso', 'dir': 1}, R4), 'h,1,2'), ('LED senza resistenza', ring(AC_, {'t': 'LED', 'col': 'rosso', 'dir': 1}), 'h,1,2'), ('diodo', ring(AC_, R4, {'t': 'D', 'dir': 1}), 'v,2,1'), ('lampadina', ring(AC_, {'t': 'LAMP', 'v': 9}), 'h,1,2'),
+                                          ('cicalino', ring(AC_, {'t': 'BUZ', 'dir': 1, 'mute': True}), 'h,1,2'), ('motorino', ring(AC_, {'t': 'MOT'}), 'h,1,2'), ('condensatore', ring(AC_, {'t': 'C', 'v': 1000}, R4), 'h,1,2'), ('resistenza', ring(AC_, R4), 'h,1,2'), ('filo caldo', ring(AC_, {'t': 'HEAT'}), 'h,1,2'),
+                                          ('elettrocalamita', ring(AC_, {'t': 'EM'}), 'h,1,2'), ('relè', {'h,0,1': {'t': 'RL', 'nc': False}, 'v,0,1': W_, 'h,0,2': AC_, 'v,1,1': W_}, 'h,0,1'), ('voltmetro', dict(ring(AC_, R4), **{'v,1,2': W_, 'v,2,2': W_, 'h,1,3': {'t': 'V', 'dir': 1}}), 'h,1,3'),
+                                          ('amperometro', ring(AC_, R4, {'t': 'A', 'dir': 1}), 'v,2,1'), ('nessuna scelta', ring(AC_, R4), None)]:
+                    await put(items); await case('banco alternata: ' + label, '#/banco', ['@attesa 300'] + ([spot(pick, 3)] if pick else []) + [WAVE])
+                await put(ring(B9, R4)); await case('banco svuotato, si può rimettere', '#/banco', ['section.glass .say button:has-text("Svuota il banco")']); await put(ring(B9, R4)); await case('banco rimesso com’era', '#/banco', ['section.glass .say button:has-text("Svuota il banco")', 'section.glass .say button:has-text("Rimetti")'])
+                rl = {'v,0,1': B9, 'h,0,1': {'t': 'SW', 'on': True}, 'h,1,1': {'t': 'RL', 'nc': False}, 'v,2,1': W_, 'h,1,2': W_, 'h,0,2': W_, 'v,3,1': W_, 'h,3,2': B9, 'v,4,1': {'t': 'LAMP', 'v': 9}}
+                await put(rl, 1); await case('banco relè scattato', '#/banco', ['@attesa 400', spot('h,1,1', 3)]); await case('banco relè scattato, senza scelta', '#/banco', ['@attesa 400'])
+                await put(dict(rl, **{'h,1,1': {'t': 'RL', 'nc': True}}), 1); await case('banco relè a riposo chiuso, scattato', '#/banco', ['@attesa 400', spot('h,1,1', 3)]); await case('banco relè a riposo chiuso, rilasciato', '#/banco', ['@attesa 300', spot('h,0,1'), '@attesa 400', spot('h,1,1', 3)])
+                await put(dict(rl, **{'v,0,1': {'t': 'BAT', 'v': 1.5, 'dir': 1}}), 1); await case('banco relè debole', '#/banco', ['@attesa 400', spot('h,1,1', 3)]); await case('banco relè debole, senza scelta', '#/banco', ['@attesa 400'])
+                await put({'v,0,0': B9, 'h,0,1': W_, 'h,1,1': {'t': 'RL', 'nc': True}, 'v,2,1': W_, 'h,2,2': W_, 'v,3,1': W_, 'v,4,0': W_, 'h,3,0': W_, 'h,2,0': W_, 'h,1,0': W_, 'h,0,0': W_}, 1)
+                await case('banco relè che vibra', '#/banco', ['@attesa 900', spot('h,1,1', 3), '@attesa 500'])
                 loop = {'h,1,1': {'id': 'e1', 't': 'GEN', 'v': 1500, 'dir': 1}, 'v,1,1': {'id': 'e2', 't': 'W'}, 'v,2,1': {'id': 'e3', 't': 'W'}, 'h,1,2': {'id': 'e4', 't': 'LED', 'col': 'rosso', 'dir': 1}}
                 COIL = '@43,32,2'
                 for label, last in (('LED', loop['h,1,2']), ('pila', {'id': 'e4', 't': 'BAT', 'v': 9, 'dir': -1}), ('pila girata', {'id': 'e4', 't': 'BAT', 'v': 9, 'dir': 1}), ('filo', {'id': 'e4', 't': 'W'})):

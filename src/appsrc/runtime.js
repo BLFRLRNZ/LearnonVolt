@@ -27,6 +27,7 @@ var LOV = window.LOV = {
   // il colore attorno all'app (bordi, barra di stato): quello del mondo che si sta guardando
   tint: function (c) { if (LOV._tint === c) return; LOV._tint = c; document.documentElement.style.background = document.body.style.background = c;
     var m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', c); },
+  TALL: 750,                                                 // da questa altezza in su il banco libero mostra i pezzi su tre file
   logic: {}, parts: {}, screens: {}
 };
 
@@ -153,6 +154,10 @@ function layout() {
   app.style.transform = 'translateX(' + ((w - dw * k) / 2).toFixed(2) + 'px) scale(' + k.toFixed(5) + ')';
   if (app.getAttribute('data-mode') !== mode) { app.setAttribute('data-mode', mode); document.body.setAttribute('data-mode', mode); }
   LOV.mode = mode;
+  // il pannello dei pezzi del banco. Schermo largo: griglia intera, con filo e gomma a lato se la finestra è bassa. Telefono e tablet in piedi: due file, tre se resta posto alla scena
+  var rows = mode === 'wide' ? (H < 700 ? 'lato' : 'griglia') : H >= LOV.TALL ? '3' : '2';
+  if (app.getAttribute('data-rows') !== rows) app.setAttribute('data-rows', rows);
+  app.style.setProperty('--dw', dw.toFixed(1) + 'px');
   if (window.LOV3D) { LOV3D.pad = mode === 'wide' ? { right: PANEL + 2 * GAP } : null; if (LOV3D.repad) LOV3D.repad(); }
 }
 

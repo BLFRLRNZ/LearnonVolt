@@ -1,5 +1,6 @@
 /* Banco di prova: circuito su griglia risolto con l'analisi nodale.
-   Ogni lato della griglia ospita un filo o un componente a due terminali (a = primo nodo, b = secondo).
+   Ogni lato della griglia ospita un filo o un componente a due terminali (a = primo nodo, b = secondo);
+   deviatore e transistor ne occupano due in fila, il relè tre.
    Condensatori e induttori con Eulero implicito, diodi e LED lineari a tratti. */
 const Bench = (() => {
   'use strict';
@@ -25,8 +26,13 @@ const Bench = (() => {
     DV: { name: 'Deviatore' },          // tre piedini in fila: occupa questo lato e il successivo (segnaposto X2)
     Q: { name: 'Transistor', polar: true },
     X2: { name: '' },
-    A: { name: 'Amperometro' },
-    V: { name: 'Voltmetro' }
+    A: { name: 'Amperometro', polar: true },
+    V: { name: 'Voltmetro', polar: true },
+    SOL: { name: 'Cella solare', polar: true },
+    NTC: { name: 'Termistore' },
+    HEAT: { name: 'Filo caldo' },
+    EM: { name: 'Elettrocalamita' },
+    RL: { name: 'Relè' }                // quattro piedini in fila: la bobina sui primi due, il contatto sugli ultimi due; occupa tre lati (due segnaposto X2)
   };
   const LEDV = { rosso: 1.8, verde: 2.1, blu: 2.9 };
   const P_LAMP = 0.5;               // potenza nominale delle lampadine [W]
@@ -35,6 +41,9 @@ const Bench = (() => {
   const ronOf = (it) => (it.t === 'LED' ? 15 : 0.3);
   const rint = (it) => (it.t === 'AC' ? 1 : 0.1 + 0.1 * it.v);
   const R_MOT = 60, R_BUZ = 450, R_LDR = [300, 20000], I_FUSE = 0.5, I_LED = 0.03;   // motorino, cicalino, fotoresistenza (luce, buio), portata del fusibile, corrente massima del LED
+  const R_HEAT = 22, R_EM = 30, I_EM = 0.08, R_NTC = [10000, 800];   // filo caldo, elettrocalamita (e la corrente che le serve per sollevare), termistore (freddo, caldo)
+  const SUN = [[5, 20], [4.4, 400], [0, 2500]];   // cella solare: tensione a vuoto e resistenza interna, al sole, con le nuvole, al buio
+  const R_RL = 150, I_PULL = 0.02, I_DROP = 0.01, T_RL = 0.05;   // relè: resistenza della bobina, corrente che lo fa scattare e che lo fa rilasciare, tempo che l'ancora ci mette a muoversi
   const BETA = 100, R_BE = 50, V_BE = 0.65, G_SAT = 0.5;   // transistor NPN: guadagno, resistenza e soglia della base, conduttanza massima tra collettore ed emettitore
   const rgen = (it) => 0.055 * (it.v || 1500);   // filo da 0,15 mm su un raggio medio di 9 mm: 0,055 Ω per spira
   const ends = (k) => { const [o, x, y] = k.split(','); const X = +x, Y = +y; return o === 'h' ? [[X, Y], [X + 1, Y]] : [[X, Y], [X, Y + 1]]; };
@@ -56,6 +65,12 @@ const Bench = (() => {
         else { const c = it.dir > 0 ? n0 : n2, em = it.dir > 0 ? n2 : n0; els.push({ k, it, a: n1, b: em, s: null, kind: 'QBE' }); els.push({ k, it, a: c, b: em, s: null, kind: 'QCE', sub: ':c' }); }
         continue;
       }
+      if (it.t === 'RL') {                                // quattro nodi in fila: la bobina tra i primi due, il contatto tra gli ultimi due, niente in mezzo
+        const dx = x2 - x1, dy = y2 - y1;
+        els.push({ k, it, a: idx(x1, y1), b: idx(x2, y2), s: null, kind: 'RLC' });
+        els.push({ k, it, a: idx(x2 + dx, y2 + dy), b: idx(x2 + 2 * dx, y2 + 2 * dy), s: null, kind: 'RLK', sub: ':k' });
+        continue;
+      }
       els.push({ k, it, a: idx(x1, y1), b: idx(x2, y2), s: null });
     }
     // periodo della finestra per le statistiche: quello del generatore più lento
@@ -67,10 +82,13 @@ const Bench = (() => {
       const sid = e.it.id + (e.sub || '');
       if (!B.st[sid]) B.st[sid] = { v: 0, i: 0, p: 0, on: false, vc: 0, il: 0, burnT: 0, burnt: false, g: 0 };
       e.s = B.st[sid];
+      if (e.kind === 'RLK') e.co = B.st[e.it.id];         // il contatto guarda lo stato della sua bobina
     }
     return B.net;
   }
 
+  // il contatto del relè: chiuso quando l'ancora è attratta, oppure (contatto «a riposo chiuso») quando è rilasciata
+  const closed = (e) => !!(e.co && e.co.on) !== !!e.it.nc;
   function stamp(e, G, I, N, dt, t) {
     const it = e.it, a = e.a, b = e.b, s = e.s;
     const addG = (g) => { G[a * N + a] += g; G[b * N + b] += g; G[a * N + b] -= g; G[b * N + a] -= g; };
@@ -80,6 +98,12 @@ const Bench = (() => {
       case 'DVB': addG(it.pos === 2 ? G_ON : G_OFF); break;
       case 'QBE': if (!s.on) { addG(G_OFF); break; } { const g = 1 / R_BE; addG(g); addI(-g * V_BE); } break;
       case 'QCE': addG(Math.max(G_OFF, s.g || 0)); break;
+      case 'RLC': addG(1 / R_RL); break;
+      case 'RLK': addG(closed(e) ? G_ON : G_OFF); break;
+      case 'NTC': addG(1 / R_NTC[it.hot ? 1 : 0]); break;
+      case 'HEAT': addG(1 / R_HEAT); break;
+      case 'EM': addG(1 / R_EM); break;
+      case 'SOL': { const q = SUN[it.sun | 0] || SUN[0], g = 1 / q[1]; addG(g); addI(g * q[0] * it.dir); break; }
       case 'W': addG(G_W); break;
       case 'R': addG(1 / it.v); break;
       case 'LAMP': addG(s.burnt ? G_OFF : P_LAMP / (it.v * it.v)); break;
@@ -110,6 +134,12 @@ const Bench = (() => {
       case 'DVB': return (it.pos === 2 ? G_ON : G_OFF) * v;
       case 'QBE': return s.on ? (v - V_BE) / R_BE : G_OFF * v;
       case 'QCE': return Math.max(G_OFF, s.g || 0) * v;
+      case 'RLC': return v / R_RL;
+      case 'RLK': return (closed(e) ? G_ON : G_OFF) * v;
+      case 'NTC': return v / R_NTC[it.hot ? 1 : 0];
+      case 'HEAT': return v / R_HEAT;
+      case 'EM': return v / R_EM;
+      case 'SOL': { const q = SUN[it.sun | 0] || SUN[0]; return (v + q[0] * it.dir) / q[1]; }
       case 'W': return G_W * v;
       case 'R': return v / it.v;
       case 'LAMP': return s.burnt ? G_OFF * v : v * P_LAMP / (it.v * it.v);
@@ -178,11 +208,17 @@ const Bench = (() => {
     const w = B.warn = { short: false, burnt: false };
     const win = B.win;
     if (B.t - win.start > win.T) { win.last = win.cur; win.cur = {}; win.start = B.t; }
+    const track = (id) => { const c = win.cur[id] || (win.cur[id] = [Infinity, -Infinity]); return (x) => { if (x < c[0]) c[0] = x; if (x > c[1]) c[1] = x; }; };      // gli estremi della corrente nella finestra: con l'alternata, un'onda intera
     for (const e of net.els) {
       const s = e.s, v = V[e.a] - V[e.b], i = current(e, v, B.t, dt);
       s.v = v; s.i = i; s.p = v * i;
       const it = e.it;
       if (e.kind) {                                       // le due metà di un pezzo a tre piedini
+        if (e.kind === 'RLC') {                           // l'ancora si muove solo se la corrente resta sopra (o sotto) la soglia per un attimo: così un relè che si interrompe da solo vibra, non impazzisce
+          const ai = Math.abs(i); track(it.id)(i);
+          if (!s.on) { s.tm = ai >= I_PULL ? (s.tm || 0) + dt : 0; if (s.tm >= T_RL) { s.on = true; s.tm = 0; } }
+          else { s.tm = ai < I_DROP ? (s.tm || 0) + dt : 0; if (s.tm >= T_RL) { s.on = false; s.tm = 0; } }
+        }
         if (e.kind === 'QCE') { const ib = Math.max(0, (B.st[it.id] || {}).i || 0), want = v > 0 ? Math.min(G_SAT, BETA * ib / Math.max(v, 0.2)) : 0; s.g += (want - s.g) * 0.5; }   // la corrente di base decide quanto si apre la strada tra collettore ed emettitore
         continue;
       }
@@ -193,11 +229,10 @@ const Bench = (() => {
       if (it.t === 'LAMP' && !s.burnt) { if (s.p > 2 * P_LAMP) s.burnT += dt; else s.burnT = Math.max(0, s.burnT - dt); if (s.burnT > 1) s.burnt = true; }
       if ((it.t === 'BAT' || it.t === 'AC') && Math.abs(i) > 2) w.short = true;
       if (s.burnt) w.burnt = true;
-      const c = win.cur[it.id] || (win.cur[it.id] = [Infinity, -Infinity]);
-      if (i < c[0]) c[0] = i; if (i > c[1]) c[1] = i;
+      track(it.id)(i);
     }
   }
 
-  return { NX, NY, TYPES, LEDV, P_LAMP, BETA, R_MOT, R_BUZ, R_LDR, I_FUSE, I_LED, vonOf, rint, rgen, ends, keyOK, create, prepare, step };
+  return { NX, NY, TYPES, LEDV, P_LAMP, BETA, R_MOT, R_BUZ, R_LDR, R_NTC, R_HEAT, R_EM, I_EM, SUN, R_RL, I_PULL, I_DROP, I_FUSE, I_LED, G_VM, vonOf, rint, rgen, ends, keyOK, create, prepare, step };
 })();
 if (typeof module !== 'undefined') module.exports = Bench;

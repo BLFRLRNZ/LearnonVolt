@@ -29,7 +29,7 @@ ACT_DESC = {('circuiti', 'interruttore'): 'Apre o chiude l’anello del circuito
             ('elettricista', 'interruttore'): 'Interrompe la fase prima della lampada: a luce spenta al portalampada non arriva tensione.',
             ('elettricista', 'guasto'): 'Il filo che sale alla lampada non è stretto nel suo morsetto: la tensione arriva in scatola e lì si ferma.',
             ('pcb', 'morsetto'): 'Porta sulla scheda i 5 volt dell’alimentazione: da qui partono le piste.'}
-VERSION = '0.8'
+VERSION = '0.9'
 # pezzi in più che hanno una scheda: fili, scatole e parti minori delle scene
 EXTRA = {
  'circuiti': [dict(id='fili', frm=2, quiet=5, max=5, side='b', name='Fili', full='Fili di collegamento', desc='Portano la corrente da un pezzo all’altro: rosso per il lato del +, nero per il ritorno al −.', chips=['rame', 'guaina isolante'])],
@@ -483,26 +483,50 @@ LOV.logic['home'] = Component;
 # ---------------------------------------------------------------------------
 # IL BANCO LIBERO
 # ---------------------------------------------------------------------------
-# (sigla, nome, simbolo, che cos'è in una riga)
+# (sigla, nome, simbolo, che cos'è in una riga). L'ordine è quello del pannello su schermo largo: una famiglia per riga di quattro.
 TOOLS = [('W', 'Filo', '<path d="M3 13h20"></path>', 'Un filo unisce due punti.'),
+         # sorgenti
          ('BAT', 'Pila', '<path d="M3 13h7M16 13h7M10 6v14M16 9.5v7"></path>', 'La pila spinge la corrente dal + al −.'),
+         ('SOL', 'Cella solare', '<path d="M3 16h7M16 16h7M10 10v12M16 13v6M5.5 2.5l4 4M9.5 6.5V3.3M9.5 6.5H6.3M12.5 2.5l4 4M16.5 6.5V3.3M16.5 6.5h-3.2"></path>', 'Trasforma la luce in corrente: più luce, più corrente.'),
          ('AC', 'Alternata', '<circle cx="13" cy="13" r="7"></circle><path d="M3 13h3M20 13h3M9 13c1.3-4 2.7-4 4 0s2.7 4 4 0"></path>', 'Una sorgente che scambia + e − una volta al secondo.'),
          ('GEN', 'Bobina col magnete', '<path d="M2.5 18H6a2.35 2.35 0 0 1 4.7 0a2.35 2.35 0 0 1 4.7 0a2.35 2.35 0 0 1 4.7 0h3.4"></path><circle cx="13" cy="6" r="3" fill="currentColor" stroke="none"></circle><path d="M13 11.5v1.6"></path>', 'Un magnete che cade in un tubo avvolto di rame: da sola non basta, chiudi un anello con un LED.'),
+         # luce, suono, movimento
          ('LAMP', 'Lampadina', '<circle cx="13" cy="13" r="6.5"></circle><path d="M3 13h3.5M19.5 13H23M8.4 8.4l9.2 9.2M17.6 8.4l-9.2 9.2"></path>', 'Fa luce quando la corrente la attraversa.'),
          ('LED', 'LED', '<path d="M3 13h6M17 13h6M9 8v10l8-5zM17 8v10M15 5.5l3-3M19 7.5l3-3"></path>', 'Fa luce con poca corrente, in un verso solo, e vuole una resistenza accanto.'),
          ('BUZ', 'Cicalino', '<path d="M6 15a7 7 0 0 1 14 0zM9.5 15v6M16.5 15v6"></path>', 'Suona quando riceve corrente nel verso giusto.'),
          ('MOT', 'Motorino', '<circle cx="13" cy="13" r="7"></circle><path d="M3 13h3M20 13h3M9.8 16v-6l3.2 4 3.2-4v6"></path>', 'Gira quando riceve corrente.'),
+         # comandi
          ('SW', 'Interruttore', '<path d="M3 13h5M18 13h5M8 13l9-5.5"></path><circle cx="8" cy="13" r="1.3"></circle><circle cx="18" cy="13" r="1.3"></circle>', 'Apre e chiude il percorso.'),
-         ('DV', 'Deviatore', '<path d="M3 13h5M18 7.5h5M18 18.5h5M8 13l9.5-5"></path><circle cx="8" cy="13" r="1.3"></circle><circle cx="18" cy="7.5" r="1.3"></circle><circle cx="18" cy="18.5" r="1.3"></circle>', 'Sceglie tra due strade. Ha tre piedini: occupa tre punti in fila.'),
          ('PB', 'Pulsante', '<path d="M3 16h5M18 16h5M7 11.5h12M13 11.5V5.5M10 5.5h6"></path><circle cx="8" cy="16" r="1.3"></circle><circle cx="18" cy="16" r="1.3"></circle>', 'Chiude il percorso solo finché resta premuto.'),
+         ('DV', 'Deviatore', '<path d="M3 13h5M18 7.5h5M18 18.5h5M8 13l9.5-5"></path><circle cx="8" cy="13" r="1.3"></circle><circle cx="18" cy="7.5" r="1.3"></circle><circle cx="18" cy="18.5" r="1.3"></circle>', 'Sceglie tra due strade. Ha tre piedini: occupa tre punti in fila.'),
+         ('RL', 'Relè', '<rect x="3" y="7.5" width="8.5" height="11" rx="1"></rect><path d="M3 18.5l8.5-11M15 18.5h2.5M21 18.5h2.5M17.5 18.5l4.5-4.5"></path><path d="M11.5 11h7.5" stroke-dasharray="1.6 2.6"></path>', 'Un interruttore mosso da una calamita. Ha quattro piedini: occupa quattro punti in fila.'),
+         # resistenze e sensori
          ('R', 'Resistenza', '<path d="M3 13h4M19 13h4"></path><rect x="7" y="9.5" width="12" height="7" rx="1"></rect>', 'Frena la corrente.'),
          ('POT', 'Potenziometro', '<path d="M3 15h4M19 15h4M8 21 18 6M18 6h-4M18 6v4"></path><rect x="7" y="11.5" width="12" height="7" rx="1"></rect>', 'Una resistenza che regoli tu.'),
          ('LDR', 'Fotoresistenza', '<path d="M3 16h4M19 16h4M6 3l4 4M10 7V4M10 7H7M13 3l4 4M17 7V4M17 7h-3"></path><rect x="7" y="12.5" width="12" height="7" rx="1"></rect>', 'Frena poco alla luce e molto al buio.'),
+         ('NTC', 'Termistore', '<path d="M3 13h4M19 13h4M5 21h3.5L18.5 5"></path><rect x="7" y="9.5" width="12" height="7" rx="1"></rect>', 'Frena molto da freddo e poco da caldo.'),
+         # serbatoi, valvole, protezioni
          ('C', 'Condensatore', '<path d="M3 13h8M15 13h8M11 6v14M15 6v14"></path>', 'Un piccolo serbatoio di carica.'),
          ('D', 'Diodo', '<path d="M3 13h6M17 13h6M9 8v10l8-5zM17 8v10"></path>', 'Lascia passare la corrente in un verso solo.'),
          ('Q', 'Transistor', '<circle cx="14" cy="13" r="8"></circle><path d="M3 13h7M10 8.5v9M10 11l7-4.5V3M10 15l7 4.5V23"></path>', 'Un interruttore comandato da una piccola corrente. Tre piedini in fila: C, B, E.'),
          ('FUSE', 'Fusibile', '<path d="M3 13h20"></path><rect x="7" y="9.5" width="12" height="7" rx="3.5"></rect>', 'Si brucia apposta se la corrente è troppa.'),
+         # calore, magneti, strumenti
+         ('HEAT', 'Filo caldo', '<path d="M3 18h3l1.5-3.5 3 7 3-7 3 7 1.5-3.5h5M8.5 10c-1.3-1.4 1.3-2.9 0-4.3M13 10c-1.3-1.4 1.3-2.9 0-4.3M17.5 10c-1.3-1.4 1.3-2.9 0-4.3"></path>', 'Un filo che si scalda quando la corrente lo attraversa.'),
+         ('EM', 'Elettrocalamita', '<path d="M2.5 19H6a2.35 2.35 0 0 1 4.7 0a2.35 2.35 0 0 1 4.7 0a2.35 2.35 0 0 1 4.7 0h3.4M6 12h14M6 8.5h14"></path>', 'Diventa una calamita finché la corrente la attraversa.'),
+         ('V', 'Voltmetro', '<circle cx="13" cy="13" r="7"></circle><path d="M3 13h3M20 13h3M10.2 10.2l2.8 6 2.8-6"></path>', 'Misura la tensione tra due punti: va messo a cavallo di un pezzo.'),
+         ('A', 'Amperometro', '<circle cx="13" cy="13" r="7"></circle><path d="M3 13h3M20 13h3M10.2 16.3l2.8-6.4 2.8 6.4M11.3 14.2h3.4"></path>', 'Misura la corrente che passa: va messo in fila, sul percorso.'),
          ('X', 'Gomma', '<path d="m7 21 12-12-5-5L4 14l4 7zM11 21h10"></path>', '')]
+# i nomi troppo lunghi per un tasto del pannello
+SHORT = {'GEN': 'Bobina', 'POT': 'Potenziom.', 'LDR': 'Fotoresist.', 'C': 'Condensat.', 'EM': 'Elettrocal.', 'A': 'Amperom.'}
+WIDE = {'GEN': 'Bobina'}                                 # sullo schermo largo i tasti sono più larghi e il nome ci sta quasi sempre intero
+# su telefono e tablet in piedi il pannello scorre di lato, su due file o, dove lo schermo è alto abbastanza, su tre (data-rows, lo decide
+# layout() in runtime.js). Sul tablet con tre file i tasti si stringono quel tanto che basta perché le otto colonne ci stiano tutte. Nella prima fila chi dà o usa l'energia, sotto chi la comanda; nella terza strumenti e componenti.
+# Le prime quattro colonne, quelle che si vedono senza scorrere, sono i pezzi con cui si comincia.
+ROWS = (['BAT', 'LAMP', 'LED', 'MOT', 'BUZ', 'HEAT', 'EM', 'SOL', 'AC', 'GEN', 'V', 'A'],
+        ['SW', 'R', 'PB', 'POT', 'C', 'DV', 'RL', 'D', 'Q', 'FUSE', 'LDR', 'NTC'])
+ROWS3 = (['BAT', 'LAMP', 'LED', 'MOT', 'BUZ', 'HEAT', 'EM', 'SOL'],
+         ['SW', 'R', 'PB', 'POT', 'DV', 'RL', 'LDR', 'NTC'],
+         ['V', 'A', 'C', 'D', 'Q', 'FUSE', 'AC', 'GEN'])
 
 # le schede dei pezzi del banco: che cos'è, com'è fatto, come funziona, una cosa da ricordare
 INFO = {
@@ -574,6 +598,34 @@ INFO = {
        ('Com’è fatto.', 'Un cristallo di silicio a tre strati dentro una capsula nera, con tre piedini: collettore (C), base (B) ed emettitore (E).'),
        ('Come funziona.', 'Una piccola corrente che entra in base apre il passaggio tra collettore ed emettitore a una corrente fino a cento volte più grande. Senza corrente in base resta chiuso.'),
        ('Attenzione.', 'La base va sempre protetta con una resistenza, per esempio da 10 kΩ, e il carico (LED, motorino) si mette sul collettore.')],
+ 'SOL': [('Che cos’è.', 'Una cella solare, o fotovoltaica: trasforma la luce direttamente in corrente elettrica, senza niente che si muova.'),
+         ('Com’è fatta.', 'Una fetta sottile di silicio a due strati, con sopra una griglia di fili sottili che raccolgono la corrente. Tante celle in fila formano un pannello.'),
+         ('Come funziona.', 'La luce che colpisce il silicio libera degli elettroni, e il confine tra i due strati li spinge tutti dalla stessa parte. Più luce arriva, più corrente può dare; la tensione cambia poco.'),
+         ('Da sapere.', 'Una cella sola dà circa mezzo volt: questa da 5 V ne ha dieci in fila. I pannelli sui tetti lavorano allo stesso modo, in grande.')],
+ 'NTC': [('Che cos’è.', 'Un termistore: una resistenza che cala quando la temperatura sale.'),
+         ('Com’è fatto.', 'Una pastiglia di ossidi metallici cotti come una ceramica, tra due piedini. Questo vale 10 kΩ a temperatura ambiente.'),
+         ('Come funziona.', 'Il calore libera cariche nel materiale: più è caldo, meglio conduce. Qui lo scaldi con un tocco e scende a 800 Ω, come quando sfiora i cento gradi.'),
+         ('Dove lo trovi.', 'Nei termometri digitali, nei termostati, nelle batterie dei telefoni: ovunque un circuito debba sentire la temperatura.')],
+ 'HEAT': [('Che cos’è.', 'Un filo che scalda: una resistenza fatta apposta per trasformare la corrente in calore.'),
+          ('Com’è fatto.', 'Un filo di nichel-cromo avvolto a spirale tra due colonnine, su una base di ceramica che non teme il calore. Vale 22 Ω.'),
+          ('Come funziona.', 'Gli elettroni urtano gli atomi del filo e cedono loro energia: è l’effetto Joule. La potenza è tensione per corrente: con una pila da 9 V passano circa 0,4 A, più di 3 watt.'),
+          ('Dove lo trovi.', 'In stufette, phon, tostapane e forni. Anche il filamento di una lampadina è un filo caldo, così caldo da fare luce.')],
+ 'EM': [('Che cos’è.', 'Un’elettrocalamita: una calamita che si accende e si spegne con la corrente.'),
+        ('Com’è fatta.', 'Filo di rame smaltato avvolto in tante spire attorno a un bullone di ferro. Il ferro raccoglie il campo magnetico e lo rende molto più forte.'),
+        ('Come funziona.', 'Ogni filo percorso da corrente crea attorno a sé un campo magnetico; avvolto in spire, i campi si sommano. Più corrente e più spire, più forza. Tolta la corrente, il ferro smette di attirare.'),
+        ('Dove la trovi.', 'Nei relè, nei campanelli, nelle serrature elettriche, nelle gru che sollevano i rottami. È la bobina col magnete usata alla rovescia.')],
+ 'RL': [('Che cos’è.', 'Un relè: un interruttore mosso da un’elettrocalamita invece che dal dito.'),
+        ('Com’è fatto.', 'Da una parte una bobina; sopra, un’ancora di ferro tenuta su da una molla; dall’altra un contatto. Bobina e contatto sono isolati tra loro: quattro piedini, due circuiti separati.'),
+        ('Come funziona.', 'Quando nella bobina passano almeno 20 mA l’ancora viene attratta e sposta il contatto; tolta la corrente, la molla la riporta su. Così una corrente piccola ne comanda una grande.'),
+        ('Prova.', 'Scegli il contatto «a riposo: chiuso» (sui relè veri è scritto NC) e alimenta la bobina passando dal suo stesso contatto: vibra da solo, come un vecchio campanello.')],
+ 'V': [('Che cos’è.', 'Un voltmetro: misura la tensione, cioè la differenza di spinta elettrica tra due punti.'),
+       ('Com’è fatto.', 'Dentro ha una resistenza enorme, milioni di ohm, e un circuito che misura la pochissima corrente che la attraversa. Il puntale rosso va verso il +, il nero verso il −.'),
+       ('Come si usa.', 'Si mette a cavallo del pezzo da misurare, in parallelo: così non cambia quasi niente nel circuito. Messo in fila, invece, blocca la corrente.'),
+       ('Prova.', 'Misura una pila da sola e poi mentre accende una lampadina: sotto sforzo la sua tensione cala un po’.')],
+ 'A': [('Che cos’è.', 'Un amperometro: misura la corrente, cioè quanta carica passa in un punto ogni secondo.'),
+       ('Com’è fatto.', 'Dentro ha una resistenza piccolissima, per non frenare la corrente che deve contare. Il puntale rosso va dalla parte da cui la corrente arriva.'),
+       ('Come si usa.', 'Si mette in fila, sul percorso: la corrente lo deve attraversare. In un anello senza diramazioni segna lo stesso valore in qualunque punto.'),
+       ('Attenzione.', 'Mai a cavallo di una pila: per la corrente è quasi un filo, e fa un cortocircuito.')],
  'FUSE': [('Che cos’è.', 'Un fusibile: l’anello debole messo apposta nel circuito.'),
           ('Com’è fatto.', 'Un filo sottilissimo dentro un tubetto di vetro, tra due cappucci di metallo. Sul cappuccio è scritta la corrente che regge: qui 500 mA.'),
           ('Come funziona.', 'Se la corrente supera il limite il filo si scalda, fonde e apre il circuito in una frazione di secondo.'),
@@ -582,27 +634,29 @@ INFO = {
 
 
 def banco_libero():
-    w = B.WORLD['mat']
-    sh = 348
-    svg = lambda icon, px=26: f'<svg width="{px}" height="{px}" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{icon}</svg>'
-    led = lambda i: f'<span aria-hidden="true" style="position:absolute;right:5px;top:5px;width:6px;height:6px;border-radius:50%;background:{{{{ tools.{i}.led }}}};box-shadow:{{{{ tools.{i}.glow }}}}"></span>'
-    key = lambda i, name, icon: (f'<button type="button" aria-label="{name}" aria-pressed="{{{{ tools.{i}.pressed }}}}" onClick="{{{{ tools.{i}.pick }}}}" class="key" '
-                                 f'style="{KEY};position:relative;height:48px;background:{{{{ tools.{i}.bg }}}};box-shadow:{{{{ tools.{i}.sh }}}};color:{{{{ tools.{i}.fg }}}}">{led(i)}{svg(icon)}</button>')
+    w = B.WORLD['mat']                                    # l'altezza del foglio sta nella variabile --sh (vedi .bench nel CSS): 394 con due file di pezzi, 447 con tre
+    svg = lambda icon, px=26: f'<svg width="{px}" height="{px}" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none">{icon}</svg>'
+    led = lambda i: f'<span aria-hidden="true" style="position:absolute;right:4px;top:4px;width:5px;height:5px;border-radius:50%;background:{{{{ tools.{i}.led }}}};box-shadow:{{{{ tools.{i}.glow }}}}"></span>'
+
+    def tile(i, extra=''):                               # un tasto del pannello: il simbolo, il nome sotto e la spia che si accende quando l'attrezzo è in mano
+        t, name, icon, _ = TOOLS[i]
+        return (f'<button type="button" aria-label="{name}" aria-pressed="{{{{ tools.{i}.pressed }}}}" onClick="{{{{ tools.{i}.pick }}}}" class="key" '
+                f'style="{KEY};position:relative;flex-direction:column;gap:1px;min-width:0;padding:1px 0 0;font:600 var(--fs,11.5px)/13px {FH};{extra}'
+                f'background:{{{{ tools.{i}.bg }}}};box-shadow:{{{{ tools.{i}.sh }}}};color:{{{{ tools.{i}.fg }}}}">{led(i)}{svg(icon, 22)}'
+                + (f'<span class="s">{SHORT[t]}</span><span class="f">{WIDE.get(t, name)}</span>' if t in SHORT else f'<span>{name}</span>') + '</button>')
     last = len(TOOLS) - 1
-    keys = ''.join(f'<sc-if value="{{{{ tools.{i}.shown }}}}" hint-placeholder-val="{{{{ true }}}}">{key(i, name, icon)}</sc-if>' for i, (t, name, icon, _) in enumerate(TOOLS[:-1]))
-    keys += (f'<button type="button" aria-label="Tutti i pezzi" onClick="{{{{ openDrawer }}}}" class="key" style="{KEY};height:48px">'
-             + svg('<rect x="4" y="4" width="7" height="7" rx="1.5"></rect><rect x="15" y="4" width="7" height="7" rx="1.5"></rect><rect x="4" y="15" width="7" height="7" rx="1.5"></rect><path d="M18.5 15v7M15 18.5h7"></path>') + '</button>')
-    keys += key(last, TOOLS[last][1], TOOLS[last][2])
-    tiles = ''.join(f'<button type="button" aria-pressed="{{{{ tools.{i}.pressed }}}}" onClick="{{{{ tools.{i}.pick }}}}" class="key" '
-                    f'style="{KEY};flex-direction:column;gap:2px;height:48px;min-width:0;padding:0 2px;font:600 11px/13px {FB};background:{{{{ tools.{i}.bg }}}};box-shadow:{{{{ tools.{i}.sh }}}};color:{{{{ tools.{i}.fg }}}}">'
-                    f'{svg(icon, 22)}<span style="max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{name.split(" col ")[0]}</span></button>' for i, (t, name, icon, _) in enumerate(TOOLS[:-1]))
+    seat = lambda rows: {t: f'{r + 1}/{c + 1}' for r, row in enumerate(rows) for c, t in enumerate(row)}
+    two, three = seat(ROWS), seat(ROWS3)
+    assert sorted(two) == sorted(three) == sorted(t for t, *_ in TOOLS[1:last]), 'ogni pezzo ha un posto sia nelle due file sia nelle tre'
+    fixed = tile(0) + tile(last)                         # filo e gomma restano fermi: servono di continuo
+    bay = ''.join(tile(i, f'--p:{two[TOOLS[i][0]]};--q:{three[TOOLS[i][0]]};') for i in range(1, last))
     act = (f'<sc-for list="{{{{ acts }}}}" as="a" hint-placeholder-count="2"><button type="button" onClick="{{{{ a.pick }}}}" aria-label="{{{{ a.aria }}}}" class="key" '
            f'style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;height:48px;padding:{{{{ a.pad }}}};flex:{{{{ a.flex }}}};min-width:0;margin-left:{{{{ a.ml }}}};'
            f'border:1px solid {{{{ a.bd }}}};border-radius:13px;background:{{{{ a.bg }}}};box-shadow:{{{{ a.sh }}}};color:{{{{ a.fg }}}};cursor:pointer;white-space:nowrap;font:{{{{ a.font }}}} {FH}">{{{{ a.label }}}}</button></sc-for>')
     html = f"""
-<div style="position:relative;width:390px;height:100%;overflow:hidden;background:{w['bg']};color:{HI};font-family:{FB}">
-{STAGE.replace('@@VB@@', str(sh - 24))}
-<div aria-hidden="true" style="position:absolute;left:0;right:0;top:0;bottom:{sh - 24}px;pointer-events:none;background:radial-gradient(80% 64% at 50% 50%,rgba(0,0,0,0) 56%,{w['edge']} 100%)"></div>
+<div class="bench" style="position:relative;width:390px;height:100%;overflow:hidden;background:{w['bg']};color:{HI};font-family:{FB}">
+{STAGE.replace('@@VB@@px', 'calc(var(--sh) - 24px)')}
+<div aria-hidden="true" style="position:absolute;left:0;right:0;top:0;bottom:calc(var(--sh) - 24px);pointer-events:none;background:radial-gradient(80% 64% at 50% 50%,rgba(0,0,0,0) 56%,{w['edge']} 100%)"></div>
 <div aria-hidden="true" style="position:absolute;left:0;right:0;top:0;height:132px;pointer-events:none;background:linear-gradient(180deg,{w['edge']} 0%,{w['edge']} 60%,{B.rgba0(w['edge'])} 100%)"></div>
 <header style="position:absolute;left:0;right:0;top:0;display:flex;align-items:center;gap:12px;padding:14px 16px 0">
 <a href="#/" aria-label="Torna ai laboratori" class="key" style="{KEY};width:44px;height:44px;flex:none">{B.ICON_BACK}</a>
@@ -610,10 +664,9 @@ def banco_libero():
 <button type="button" onClick="{{{{ grow }}}}" aria-label="{{{{ sizeAria }}}}" class="key" style="{KEY};height:44px;padding:0 12px;flex:none;gap:7px;font:600 15px/20px {FB};color:{w['ink']}">
 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 15v5h-5M4 4l6 6M20 20l-6-6"></path></svg>{{{{ sizeLabel }}}}</button>
 </header>
-<section class="glass" style="{B.SHEET};height:{sh}px">
+<section class="glass" style="{B.SHEET};height:var(--sh)">
 <sc-if value="{{{{ plain }}}}" hint-placeholder-val="{{{{ true }}}}">{B.METERS}</sc-if>
-<sc-if value="{{{{ notDrawer }}}}" hint-placeholder-val="{{{{ true }}}}">
-<div aria-live="polite" style="flex:1;min-height:0;display:flex;flex-direction:column;padding-top:14px">
+<div aria-live="polite" class="say" style="flex:1;min-height:0;display:flex;flex-direction:column;padding-top:14px">
 <div style="display:flex;align-items:center;gap:10px">
 <h2 style="{B.H2};flex:1;min-width:0;color:{{{{ titleColor }}}}">{{{{ title }}}}</h2>
 <sc-if value="{{{{ hasLook }}}}" hint-placeholder-val="{{{{ false }}}}"><button type="button" onClick="{{{{ look }}}}" aria-label="Guarda il pezzo da vicino e leggi la sua scheda" class="key" style="{KEY};height:38px;padding:0 12px;flex:none;font:600 15px/20px {FB}">Scheda</button></sc-if>
@@ -624,19 +677,11 @@ def banco_libero():
 </div></sc-if>
 <div style="margin-top:auto;padding-top:10px;display:flex;gap:8px;min-height:48px">{act}</div>
 </div>
-<sc-if value="{{{{ plain }}}}" hint-placeholder-val="{{{{ true }}}}"><div role="group" aria-label="Pezzi da appoggiare" style="flex:none;display:grid;grid-template-columns:repeat(8, minmax(0, 1fr));gap:5px;margin-top:12px">{keys}</div></sc-if>
-</sc-if>
-<sc-if value="{{{{ drawer }}}}" hint-placeholder-val="{{{{ false }}}}">
-<div style="flex:none;display:flex;align-items:center;gap:10px;margin-bottom:7px">
-<h2 style="margin:0;flex:1;font:700 22px/26px {FH}">Scegli un pezzo</h2>
-<button type="button" onClick="{{{{ closeDrawer }}}}" aria-label="Chiudi" class="key" style="{KEY};width:44px;height:40px;flex:none">{B.ICON_X}</button>
-</div>
-<div role="group" aria-label="Tutti i pezzi" style="flex:none;display:grid;grid-template-columns:repeat(4, minmax(0, 1fr));gap:5px">{tiles}</div>
-</sc-if>
+<sc-if value="{{{{ plain }}}}" hint-placeholder-val="{{{{ true }}}}"><div role="group" aria-label="Pezzi da appoggiare" class="pal"><div class="fix">{fixed}</div><div class="bay scroll">{bay}</div></div></sc-if>
 </section>
 </div>
 """
-    js = open(os.path.join(HERE, 'appsrc', 'banco_libero.js')).read().replace('@@TOOLS@@', JS([dict(t=t, name=n, hint=h) for t, n, _, h in TOOLS])).replace('@@INFO@@', JS(INFO))
+    js = open(os.path.join(HERE, 'appsrc', 'banco_libero.js')).read().replace('@@TOOLS@@', JS([dict(t=t, name=n, hint=h) for t, n, _, h in TOOLS])).replace('@@INFO@@', JS({k: [(a, re.sub(r'(\d) (kΩ|Ω|µF|mA|A|V)(?!\w)', '\\1\u00a0\\2', t)) for a, t in v] for k, v in INFO.items()}))      # il numero e la sua unità restano sulla stessa riga
     bench = open(os.path.join(HERE, 'banco', 'bench.js')).read()
     magnet = open(os.path.join(HERE, 'appsrc', 'magnete.js')).read()
     return block('screen', 'banco', html, title='Banco libero', edge=w['edge']), bench + '\n' + magnet + '\n' + js
@@ -723,7 +768,7 @@ def percorso():
 <h2 style="margin:0 0 10px;font:700 21px/26px {FH}">Esperimenti liberi</h2>
 <a href="#/banco" class="key" style="{ROW};padding:11px 12px 12px 14px">
 <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:3px"><span style="font:600 17px/21px {FB}">Banco libero</span>
-<span style="font:400 15px/20px {FB};color:{MID}">Un ripiano vuoto e i pezzi da appoggiare come vuoi: pila, bobina col magnete che cade, fili, lampadine, interruttori, resistenze, LED.</span></span>{ICON_GO}</a>
+<span style="font:400 15px/20px {FB};color:{MID}">Un ripiano vuoto e {len(TOOLS) - 1} pezzi da montare come vuoi: pile, lampadine, motorini, relè, strumenti di misura, una bobina col magnete.</span></span>{ICON_GO}</a>
 </section>
 <section style="margin-top:28px">
 <button type="button" onClick="{{{{ reset }}}}" class="key" style="{KEY};width:100%;min-height:48px;padding:0 14px;font:600 16px/20px {FB};color:{{{{ resetFg }}}}">{{{{ resetLabel }}}}</button>
@@ -790,6 +835,30 @@ a:focus-visible,button:focus-visible{outline:3px solid #FFC918;outline-offset:2p
 .stage3d{touch-action:none;cursor:grab}
 .stage3d:active{cursor:grabbing}
 body[data-mode=wide] #strip{display:none}
+.bench{--sh:394px}
+#app[data-rows="3"] .bench{--sh:447px}
+.pal{flex:none;display:flex;gap:6px;margin-top:10px}
+.pal .fix{flex:none;display:grid;grid-template-rows:48px 48px;gap:5px;width:56px}
+.pal button>span{max-width:100%;overflow:hidden;white-space:nowrap}
+.pal .f,#app[data-mode=wide] .pal .s{display:none}
+#app[data-mode=wide] .pal .f{display:inline}
+.pal .bay{flex:1;min-width:0;display:grid;grid-template-rows:48px 48px;grid-auto-columns:60px;gap:5px;overflow-x:auto;overflow-y:hidden;margin:0 -16px -2px 0;padding:0 16px 2px 6px;border-left:1px solid rgba(255,255,255,.14);touch-action:pan-x}
+.pal .bay>button{grid-area:var(--p)}
+#app[data-rows="3"] .pal .fix{grid-template-rows:1fr 1fr}
+#app[data-rows="3"] .pal .bay{grid-template-rows:48px 48px 48px}
+#app[data-rows="3"] .pal .bay>button{grid-area:var(--q)}
+#app[data-mode=tall][data-rows="3"] .pal{--fs:clamp(10px,calc((var(--dw) - 136px) * .024),12px)}
+#app[data-mode=tall][data-rows="3"] .pal .bay{grid-auto-columns:minmax(0,1fr)}
+#app[data-mode=wide] .pal{flex:0 1 auto;min-height:0;flex-direction:column}
+#app[data-mode=wide] .pal .fix{grid-template-rows:48px;grid-template-columns:1fr 1fr;width:auto}
+#app[data-mode=wide] .pal .bay{flex:0 1 auto;min-height:48px;grid-template-rows:none;grid-auto-rows:48px;grid-template-columns:repeat(4,minmax(0,1fr));overflow-x:hidden;overflow-y:auto;margin:0;padding:0;border:0;touch-action:pan-y}
+#app[data-mode=wide] .pal .bay>button{grid-area:auto}
+#app[data-rows=lato] .pal{flex-direction:row}
+#app[data-rows=lato] .pal .fix{grid-template-columns:none;grid-template-rows:repeat(2,minmax(48px,74px));width:56px}
+#app[data-rows=lato] .pal .bay{flex:1 1 0;padding:0 0 0 6px;border-left:1px solid rgba(255,255,255,.14)}
+#app[data-rows=lato] .pal .f{display:none}
+#app[data-rows=lato] .pal .s{display:inline}
+#app[data-mode=wide] .staged section.glass>.say{flex:1 0 188px!important}
 .pins [data-at]{will-change:transform}
 .scroll{-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:none}
 .scroll::-webkit-scrollbar{display:none}

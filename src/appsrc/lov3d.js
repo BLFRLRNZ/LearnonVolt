@@ -90,9 +90,15 @@ function textMesh(op, lift) {
   var px = 64, font = (op.weight || 600) + ' ' + px + "px 'Barlow Semi Condensed', Arial, sans-serif";
   var c = document.createElement('canvas'), g = c.getContext('2d');
   g.font = font;
-  var w = Math.ceil(g.measureText(op.txt).width) + 8, asc = Math.ceil(px * 0.86), desc = Math.ceil(px * 0.26);
+  var w = Math.ceil(g.measureText(op.fix || op.txt).width) + 8, asc = Math.ceil(px * 0.86), desc = Math.ceil(px * 0.26);      // op.fix: la scritta più larga che ci dovrà stare, se cambierà (LOV3D.write)
   c.width = w; c.height = asc + desc;
-  g = c.getContext('2d'); g.font = font; g.fillStyle = op.col; g.textBaseline = 'alphabetic'; g.fillText(op.txt, 4, asc);
+  g = c.getContext('2d');
+  function ink(txt) {
+    g.clearRect(0, 0, w, asc + desc); g.font = font; g.fillStyle = op.col; g.textBaseline = 'alphabetic';
+    if (op.fix) { g.textAlign = op.anchor === 'middle' ? 'center' : op.anchor === 'end' ? 'right' : 'left'; g.fillText(txt, op.anchor === 'middle' ? w / 2 : op.anchor === 'end' ? w - 4 : 4, asc); }
+    else g.fillText(txt, 4, asc);
+  }
+  ink(op.txt);
   var tex = new T.CanvasTexture(c); tex.anisotropy = 4;
   var k = op.size / px, W = w * k, o = V(op.o), u = V(op.u).normalize(), v = V(op.v).normalize();
   var x0 = op.anchor === 'middle' ? -W / 2 : op.anchor === 'end' ? -W : 0;
@@ -103,7 +109,9 @@ function textMesh(op, lift) {
   var geo = new T.BufferGeometry();
   geo.setAttribute('position', new T.Float32BufferAttribute([].concat(a, b, d, a, d, e), 3));
   geo.setAttribute('uv', new T.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1], 2));
-  return new T.Mesh(geo, new T.MeshBasicMaterial({ map: tex, transparent: true, opacity: op.op == null ? 1 : op.op, depthWrite: false, side: T.DoubleSide }));
+  var mesh = new T.Mesh(geo, new T.MeshBasicMaterial({ map: tex, transparent: true, opacity: op.op == null ? 1 : op.op, depthWrite: false, side: T.DoubleSide }));
+  if (op.fix) { mesh.userData.said = op.txt; mesh.userData.write = function (txt) { ink(txt); tex.needsUpdate = true; }; }
+  return mesh;
 }
 
 // ------------------------------------------------------------------ dal JSON al modello
@@ -111,7 +119,7 @@ function Model(def) {
   var self = this;
   this.def = def;
   this.scene = new T.Scene();
-  this.holes = {}; this.dyn = {}; this.classes = {}; this.flows = []; this.pops = []; this.blinks = []; this.tagged = []; this.anchors = {};
+  this.holes = {}; this.dyn = {}; this.texts = {}; this.classes = {}; this.flows = []; this.pops = []; this.blinks = []; this.tagged = []; this.anchors = {};
   this.vals = {}; this.focusTag = null; this.world = null; this.boxes = {}; this.boxesDet = {};
   this.drives = []; this.snap = true;                    // gruppi che salgono o si allungano seguendo un valore: il primo colpo è secco, poi con dolcezza
   this.asleep = [];                                      // gruppi che si costruiscono solo quando servono: i pezzi da isolare, le lezioni più avanti
@@ -214,9 +222,9 @@ function Model(def) {
             for (i = 0; i < 6; i++) B.nor.push(0, 0, 1);
           }
           break;
-        case 'text': var tm = textMesh(op, lift()); tm.userData.tag = op.tag || null; tm.userData.det = op.det | 0; parent.add(tm); self.tagged.push(tm); break;
+        case 'text': var tm = textMesh(op, lift()); tm.userData.tag = op.tag || null; tm.userData.det = op.det | 0; parent.add(tm); self.tagged.push(tm); if (op.id) self.texts[op.id] = tm; break;
         case 'glow':
-          var sp = new T.Sprite(new T.SpriteMaterial({ map: radialTex(op.col, 0.6), transparent: true, depthWrite: false }));
+          var sp = new T.Sprite(new T.SpriteMaterial({ map: radialTex(op.col, 0.6), transparent: true, depthWrite: false, depthTest: !op.over }));      // op.over: l'alone passa davanti a tutto, come nell'occhio; se no il ripiano lo taglia di netto
           sp.position.set(op.c[0], op.c[1], op.c[2]); sp.scale.set(op.r * 2.3, op.r * 2.3, 1); sp.userData.tag = op.tag || null; sp.userData.det = op.det | 0; parent.add(sp); self.tagged.push(sp); break;
         case 'pool':
           var pm = new T.Mesh(new T.PlaneGeometry(op.r * 2, op.r * 2), new T.MeshBasicMaterial({ map: radialTex(op.col, 0.75), transparent: true, depthWrite: false }));
@@ -601,6 +609,7 @@ L3.fit = function (name) {                               // cambia l'inquadratur
 L3.move = function (name, x, y, z) { var g = cur && cur.model.dyn[name]; if (g && (g.position.x !== x || g.position.y !== y || g.position.z !== z)) { g.position.set(x, y, z); cur.dirty = true; } };   // sposta un gruppo che si muove da solo (il magnete che cade)
 // su uno schermo largo gli strumenti stanno in una colonna a lato: L3.pad = { left, right } dice quanti pixel coprono
 L3.repad = function () { if (cur) { var p = L3.pad || {}, l = p.left || 0, r = p.right || 0; if (cur.left !== l || cur.right !== r) { cur.left = l; cur.right = r; refit(true); cur.dirty = true; } } };
+L3.write = function (name, txt) { var m = cur && cur.model.texts[name]; if (m && m.userData.write && m.userData.said !== txt) { m.userData.said = txt; m.userData.write(txt); cur.dirty = true; } };   // cambia una scritta senza ridisegnare il resto (il numero su uno strumento)
 L3.turn = function (name, a) { var g = cur && cur.model.dyn[name]; if (g && g.rotation.z !== a) { g.rotation.z = a; cur.dirty = true; } };   // fa girare un gruppo attorno al suo perno
 L3.bands = function (top, bottom) { if (cur && (cur.top !== top || cur.bottom !== bottom)) { cur.top = top; cur.bottom = bottom; refit(false); cur.dirty = true; } };   // cambia le fasce coperte sopra e sotto
 L3.sync = function () { if (cur) { place(); pins(); cur.dirty = true; } };
@@ -614,7 +623,13 @@ L3.project = function (x, y, z) {                        // dove cade sullo sche
   var r = canvas.getBoundingClientRect();
   return { x: r.left + (PV.x * 0.5 + 0.5) * r.width, y: r.top + (-PV.y * 0.5 + 0.5) * r.height };
 };
-L3.debug = function () { return cur ? { q: QUAL, tx: cur.tgt.x, ty: cur.tgt.y, az: cur.az, pol: cur.pol, dist: cur.dist, w: cur.w, h: cur.h, fit: cur.fit, calls: renderer.info.render.calls, tris: renderer.info.render.triangles } : null; };
+L3.debug = function () {
+  if (!cur) return null;
+  var said = {}, k; for (k in cur.model.texts) said[k] = cur.model.texts[k].userData.said;      // le scritte che cambiano (i numeri sugli strumenti), per le prove
+  var at = {}; for (k in cur.model.dyn) at[k] = [cur.model.dyn[k].position.x, cur.model.dyn[k].position.y, cur.model.dyn[k].position.z];
+  var lit = {}; for (k in cur.model.holes) lit[k] = cur.model.holes[k][0].visible ? 1 : 0;
+  return { q: QUAL, tx: cur.tgt.x, ty: cur.tgt.y, az: cur.az, pol: cur.pol, dist: cur.dist, w: cur.w, h: cur.h, fit: cur.fit, calls: renderer.info.render.calls, tris: renderer.info.render.triangles, said: said, at: at, lit: lit };
+};
 L3.view = function (az, pol, zoom) { if (cur) { if (az != null) cur.gaz = cur.az = az * DEG; if (pol != null) cur.gpol = cur.pol = pol * DEG; if (zoom) { cur.zoom = zoom; cur.gdist = cur.dist = cur.fit * zoom; } cur.dirty = true; } };
 function wire() {
   canvas.addEventListener('pointerdown', onDown); canvas.addEventListener('pointermove', onMove);

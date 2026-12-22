@@ -10,8 +10,15 @@ Un'app per imparare l'elettricità facendo. Ci sono tre laboratori, ognuno parte
 
 L'alone arancione dice dove c'è tensione, i trattini che scorrono dicono dove passa corrente, e i due display in basso le misurano.
 
-## Cosa c'è nella versione 0.8
+## Cosa c'è nella versione 0.9
 
+- **Banco libero, tutti i pezzi sempre a portata**: al posto della striscia e del cassetto da aprire e chiudere c'è un pannello fisso. Su tablet e computer i pezzi si vedono tutti insieme; sul telefono il pannello scorre con un dito, e filo e gomma restano fermi al loro posto.
+- **Sette pezzi nuovi, venticinque in tutto**: voltmetro, amperometro, relè, cella solare, elettrocalamita, termistore, filo caldo. Ognuno ha il suo simbolo, il modello da rigirare e la scheda.
+- **Voltmetro e amperometro** mostrano il numero sul loro schermo, col segno. Se li monti nel posto sbagliato il banco lo dice: il voltmetro messo in fila fa da tappo, l'amperometro a cavallo della pila è un cortocircuito.
+- **Il relè** ha quattro piedini e due circuiti separati: una corrente piccola nella bobina ne comanda una più grande. Col contatto a riposo chiuso, alimentato da sé stesso, vibra come un vecchio campanello.
+- **La cella solare** lavora al sole, con le nuvole o al buio; **l'elettrocalamita** solleva una sferetta d'acciaio; **il termistore** si scalda con un tocco; **il filo caldo** diventa rovente e poi si raffredda piano.
+- **Con la corrente alternata il banco si spiega meglio**: dice che cosa succede in un'onda intera, invece di cambiare frase di continuo.
+- **Svuotare il banco si può annullare**, con un tocco.
 - **Tutte e 32 le lezioni sono pronte**: 12 di Circuiti, 10 di Elettricista, 10 di Schede e PCB.
 - **Elettricista ha tutte e dieci le lezioni.** Dopo il deviatore arrivano: le prese, la messa a terra, bagno e cucina, cerca il guasto.
 - **Le prese**: una linea coi fili più grossi, che passa da una presa all'altra. Accendi una stufetta e poi due: le correnti si sommano e, arrivati a 4,4 kW, il contatore stacca tutta la casa.
@@ -36,7 +43,7 @@ L'alone arancione dice dove c'è tensione, i trattini che scorrono dicono dove p
 - **Lo schema elettrico** sta in piedi dietro la scheda: scegli un collegamento (+5 V, 3,3 V, massa) e si accende sia sullo schema sia sul rame.
 - **La produzione**: il pannello con quattro schede nella cornice, la pasta saldante sulle piazzole, i pezzi saldati dal forno.
 - **Otto pezzi di Schede e PCB con la loro scheda** e un modello da rigirare: via, strato di sotto, montaggio a foro passante, montaggio superficiale, piano di massa, schema, pannello, pasta saldante.
-- **Banco libero che vive nel tempo**: diciotto pezzi da appoggiare tra due punti, e ognuno fa qualcosa. Ci sono anche i pezzi a tre piedini: il deviatore, che sceglie tra due strade, e il transistor, che una piccola corrente in base apre o chiude. Il motorino fa girare l'elica, il cicalino suona, il condensatore si carica piano, la corrente alternata va e viene, il fusibile salta, la fotoresistenza reagisce a luce e buio, il potenziometro regola, il pulsante torna su da solo. Un LED senza resistenza brilla troppo e dopo un attimo si brucia.
+- **Banco libero che vive nel tempo**: venticinque pezzi da appoggiare tra due punti, e ognuno fa qualcosa. Ci sono anche i pezzi a tre piedini: il deviatore, che sceglie tra due strade, e il transistor, che una piccola corrente in base apre o chiude. Il motorino fa girare l'elica, il cicalino suona, il condensatore si carica piano, la corrente alternata va e viene, il fusibile salta, la fotoresistenza reagisce a luce e buio, il potenziometro regola, il pulsante torna su da solo. Un LED senza resistenza brilla troppo e dopo un attimo si brucia.
 - **Il banco capisce che cosa monti** e lo dice: pile in fila (in serie) o affiancate (in parallelo), lampadine che si dividono la tensione, il LED al contrario o con pochi volt, il cortocircuito.
 - **Banco che si allarga**: quattro grandezze, da 5 × 4 a 12 × 9 punti. Con due dita (o il tasto destro del mouse) sposti la vista.
 - **Bobina col magnete**: l'esperimento da cui è nata l'app. Lasci cadere il magnete nel tubo e, al rallentatore, vedi il lampo del LED e la corrente che frena la caduta.
@@ -83,4 +90,4 @@ python3 src/appwalk.py                  # percorre le lezioni dei tre laboratori
 - `src/build.py`: i modelli delle schermate, i testi delle lezioni e le schede dei pezzi.
 - `src/iso3d.py`: il disegno in assonometria usato per le tavole di progetto.
 - `src/logo.py`, `src/brand.py`: icona e scritta.
-- `src/appsrc/test_magnete.js`, `src/banco/test_bench.js`, `src/banco/test_tre.js`: le prove dei modelli (`node src/banco/test_tre.js` per deviatore e transistor).
+- `src/appsrc/test_magnete.js`, `src/banco/test_bench.js`, `src/banco/test_tre.js`, `src/banco/test_nuovi.js`: le prove dei modelli (`node src/banco/test_tre.js` per deviatore e transistor, `node src/banco/test_nuovi.js` per relè, strumenti, cella solare e gli altri pezzi della 0.9).
