@@ -22,6 +22,9 @@ const Bench = (() => {
     MOT: { name: 'Motorino' },
     BUZ: { name: 'Cicalino', polar: true },
     FUSE: { name: 'Fusibile' },
+    DV: { name: 'Deviatore' },          // tre piedini in fila: occupa questo lato e il successivo (segnaposto X2)
+    Q: { name: 'Transistor', polar: true },
+    X2: { name: '' },
     A: { name: 'Amperometro' },
     V: { name: 'Voltmetro' }
   };
@@ -32,6 +35,7 @@ const Bench = (() => {
   const ronOf = (it) => (it.t === 'LED' ? 15 : 0.3);
   const rint = (it) => (it.t === 'AC' ? 1 : 0.1 + 0.1 * it.v);
   const R_MOT = 60, R_BUZ = 450, R_LDR = [300, 20000], I_FUSE = 0.5, I_LED = 0.03;   // motorino, cicalino, fotoresistenza (luce, buio), portata del fusibile, corrente massima del LED
+  const BETA = 100, R_BE = 50, V_BE = 0.65, G_SAT = 0.5;   // transistor NPN: guadagno, resistenza e soglia della base, conduttanza massima tra collettore ed emettitore
   const rgen = (it) => 0.055 * (it.v || 1500);   // filo da 0,15 mm su un raggio medio di 9 mm: 0,055 Ω per spira
   const ends = (k) => { const [o, x, y] = k.split(','); const X = +x, Y = +y; return o === 'h' ? [[X, Y], [X + 1, Y]] : [[X, Y], [X, Y + 1]]; };
   const keyOK = (k) => { const m = /^([hv]),(\d+),(\d+)$/.exec(k); if (!m) return false; const x = +m[2], y = +m[3]; return m[1] === 'h' ? x < NX - 1 && y < NY : x < NX && y < NY - 1; };
@@ -44,7 +48,14 @@ const Bench = (() => {
     const idx = (x, y) => { const k = x + ',' + y; if (!nodes.has(k)) nodes.set(k, n++); return nodes.get(k); };
     const els = [];
     for (const [k, it] of Object.entries(B.items)) {
+      if (it.t === 'X2') continue;                        // la seconda metà di un pezzo a tre piedini
       const [[x1, y1], [x2, y2]] = ends(k);
+      if (it.t === 'DV' || it.t === 'Q') {                // tre nodi in fila: n0, n1 (quello di mezzo), n2
+        const n0 = idx(x1, y1), n1 = idx(x2, y2), n2 = idx(2 * x2 - x1, 2 * y2 - y1);
+        if (it.t === 'DV') { els.push({ k, it, a: n0, b: n1, s: null, kind: 'DVA' }); els.push({ k, it, a: n1, b: n2, s: null, kind: 'DVB', sub: ':b' }); }
+        else { const c = it.dir > 0 ? n0 : n2, em = it.dir > 0 ? n2 : n0; els.push({ k, it, a: n1, b: em, s: null, kind: 'QBE' }); els.push({ k, it, a: c, b: em, s: null, kind: 'QCE', sub: ':c' }); }
+        continue;
+      }
       els.push({ k, it, a: idx(x1, y1), b: idx(x2, y2), s: null });
     }
     // periodo della finestra per le statistiche: quello del generatore più lento
@@ -53,8 +64,9 @@ const Bench = (() => {
     B.win.T = T;
     B.net = { n, els, nodes, V: new Float64Array(n) };
     for (const e of els) {
-      if (!B.st[e.it.id]) B.st[e.it.id] = { v: 0, i: 0, p: 0, on: false, vc: 0, il: 0, burnT: 0, burnt: false };
-      e.s = B.st[e.it.id];
+      const sid = e.it.id + (e.sub || '');
+      if (!B.st[sid]) B.st[sid] = { v: 0, i: 0, p: 0, on: false, vc: 0, il: 0, burnT: 0, burnt: false, g: 0 };
+      e.s = B.st[sid];
     }
     return B.net;
   }
@@ -63,7 +75,11 @@ const Bench = (() => {
     const it = e.it, a = e.a, b = e.b, s = e.s;
     const addG = (g) => { G[a * N + a] += g; G[b * N + b] += g; G[a * N + b] -= g; G[b * N + a] -= g; };
     const addI = (j) => { I[a] -= j; I[b] += j; };       // corrente costante da a verso b dentro l'elemento
-    switch (it.t) {
+    switch (e.kind || it.t) {
+      case 'DVA': addG(it.pos === 2 ? G_OFF : G_ON); break;
+      case 'DVB': addG(it.pos === 2 ? G_ON : G_OFF); break;
+      case 'QBE': if (!s.on) { addG(G_OFF); break; } { const g = 1 / R_BE; addG(g); addI(-g * V_BE); } break;
+      case 'QCE': addG(Math.max(G_OFF, s.g || 0)); break;
       case 'W': addG(G_W); break;
       case 'R': addG(1 / it.v); break;
       case 'LAMP': addG(s.burnt ? G_OFF : P_LAMP / (it.v * it.v)); break;
@@ -89,7 +105,11 @@ const Bench = (() => {
   // corrente da a verso b, dato v = Va - Vb
   function current(e, v, t, dt) {
     const it = e.it, s = e.s;
-    switch (it.t) {
+    switch (e.kind || it.t) {
+      case 'DVA': return (it.pos === 2 ? G_OFF : G_ON) * v;
+      case 'DVB': return (it.pos === 2 ? G_ON : G_OFF) * v;
+      case 'QBE': return s.on ? (v - V_BE) / R_BE : G_OFF * v;
+      case 'QCE': return Math.max(G_OFF, s.g || 0) * v;
       case 'W': return G_W * v;
       case 'R': return v / it.v;
       case 'LAMP': return s.burnt ? G_OFF * v : v * P_LAMP / (it.v * it.v);
@@ -146,10 +166,10 @@ const Bench = (() => {
       V = gauss(G, I, N);
       let changed = false;
       for (const e of net.els) {
-        const t = e.it.t;
-        if ((t !== 'LED' && t !== 'D') || e.s.burnt) continue;
-        const v = V[e.a] - V[e.b], von = vonOf(e.it);
-        const on = e.it.dir > 0 ? v > von : v < -von;
+        const t = e.kind || e.it.t;
+        if ((t !== 'LED' && t !== 'D' && t !== 'QBE') || e.s.burnt) continue;
+        const v = V[e.a] - V[e.b], von = t === 'QBE' ? V_BE : vonOf(e.it);
+        const on = t === 'QBE' ? v > von : e.it.dir > 0 ? v > von : v < -von;
         if (on !== e.s.on) { e.s.on = on; changed = true; }
       }
       if (!changed) break;
@@ -162,6 +182,10 @@ const Bench = (() => {
       const s = e.s, v = V[e.a] - V[e.b], i = current(e, v, B.t, dt);
       s.v = v; s.i = i; s.p = v * i;
       const it = e.it;
+      if (e.kind) {                                       // le due metà di un pezzo a tre piedini
+        if (e.kind === 'QCE') { const ib = Math.max(0, (B.st[it.id] || {}).i || 0), want = v > 0 ? Math.min(G_SAT, BETA * ib / Math.max(v, 0.2)) : 0; s.g += (want - s.g) * 0.5; }   // la corrente di base decide quanto si apre la strada tra collettore ed emettitore
+        continue;
+      }
       if (it.t === 'C') s.vc = v;
       if (it.t === 'L') s.il = i;
       if (it.t === 'LED' && !s.burnt) { if (Math.abs(i) > I_LED) s.burnT += dt; else s.burnT = Math.max(0, s.burnT - dt); if (s.burnT > 1.2) { s.burnt = true; s.on = false; } }   // regge un sovraccarico per poco più di un secondo: il tempo di vederlo
@@ -174,6 +198,6 @@ const Bench = (() => {
     }
   }
 
-  return { NX, NY, TYPES, LEDV, P_LAMP, R_MOT, R_BUZ, R_LDR, I_FUSE, I_LED, vonOf, rint, rgen, ends, keyOK, create, prepare, step };
+  return { NX, NY, TYPES, LEDV, P_LAMP, BETA, R_MOT, R_BUZ, R_LDR, I_FUSE, I_LED, vonOf, rint, rgen, ends, keyOK, create, prepare, step };
 })();
 if (typeof module !== 'undefined') module.exports = Bench;

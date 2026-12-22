@@ -73,6 +73,7 @@ async def main(sizes):
                         if sg: await case(f'{lab} L{s} selettore', u, ['[role=group] .key >> nth=0'])
                 await case('home 0', '#/'); await case('home 1', '#/', ['.key >> nth=1']); await case('home 2', '#/', ['.key >> nth=2'])
                 await case('deviatore', '#/elettricista/deviatore'); await case('deviatore A', '#/elettricista/deviatore', ['section .key >> nth=0'])
+                await case('deviatore scheda', '#/elettricista/deviatore', ['button:has-text("Scheda")'])
                 await case('deviatore fine', '#/elettricista/deviatore', ['section .key >> nth=0', 'section .key >> nth=1', 'section .key >> nth=0'])
                 await case('atlante', '#/atlante'); await case('percorso', '#/percorso'); await case('percorso azzera', '#/percorso', ['.scroll button.key'])
                 await case('banco vuoto', '#/banco'); await case('banco pila', '#/banco', ['[aria-label=Pila]']); await case('banco gomma', '#/banco', ['[aria-label=Gomma]'])
@@ -82,13 +83,13 @@ async def main(sizes):
                 await case('banco attrezzo fotoresistenza', '#/banco', ['[aria-label="Tutti i pezzi"]', DRAWER % 'Fotoresistenza'])
                 await case('banco grande', '#/banco', ['header button', 'header button', 'header button'])
                 parts = {'h,0,0': {'t': 'BAT', 'v': 9, 'dir': 1}, 'h,2,0': {'t': 'AC', 'v': 6, 'f': 1, 'dir': 1}, 'h,0,1': {'t': 'LAMP', 'v': 9}, 'h,2,1': {'t': 'LED', 'col': 'verde', 'dir': 1}, 'h,0,2': {'t': 'MOT'}, 'h,2,2': {'t': 'PB', 'on': False},
-                         'h,0,3': {'t': 'R', 'v': 10000}, 'h,2,3': {'t': 'POT', 'v': 750}, 'v,4,0': {'t': 'LDR', 'dark': False}, 'v,4,1': {'t': 'C', 'v': 1000}, 'v,4,2': {'t': 'D', 'dir': 1}, 'v,0,0': {'t': 'FUSE'}, 'v,3,0': {'t': 'BUZ', 'dir': 1}}
+                         'h,0,3': {'t': 'R', 'v': 10000}, 'h,2,3': {'t': 'POT', 'v': 750}, 'v,4,0': {'t': 'LDR', 'dark': False}, 'v,4,1': {'t': 'C', 'v': 1000}, 'v,4,2': {'t': 'D', 'dir': 1}, 'v,0,0': {'t': 'FUSE'}, 'v,3,0': {'t': 'BUZ', 'dir': 1}, 'v,1,0': {'t': 'DV', 'pos': 1}, 'v,2,0': {'t': 'Q', 'dir': 1}}
                 await pg.evaluate("(v) => localStorage.setItem('learnonvolt-banco-v1', v)", json.dumps({'items': {k: dict(v, id='p%d' % n) for n, (k, v) in enumerate(parts.items())}, 'n': 40}))
                 for k in parts:
                     o, gx, gy = k.split(','); gx = int(gx); gy = int(gy)
                     at = '@%s,%s,2' % ((13 + (gx + 0.5) * 20, 12 + gy * 20) if o == 'h' else (13 + gx * 20, 12 + (gy + 0.5) * 20))
                     await case(f'banco pezzo {parts[k]["t"]}', '#/banco', [at])
-                    if parts[k]['t'] in ('MOT', 'LED', 'C'): await case(f'banco scheda {parts[k]["t"]}', '#/banco', [at, 'button:has-text("Scheda")'])
+                    if parts[k]['t'] in ('MOT', 'LED', 'C', 'Q'): await case(f'banco scheda {parts[k]["t"]}', '#/banco', [at, 'button:has-text("Scheda")'])
                 loop = {'h,1,1': {'id': 'e1', 't': 'GEN', 'v': 1500, 'dir': 1}, 'v,1,1': {'id': 'e2', 't': 'W'}, 'v,2,1': {'id': 'e3', 't': 'W'}, 'h,1,2': {'id': 'e4', 't': 'LED', 'col': 'rosso', 'dir': 1}}
                 COIL = '@43,32,2'
                 for label, last in (('LED', loop['h,1,2']), ('pila', {'id': 'e4', 't': 'BAT', 'v': 9, 'dir': -1}), ('pila girata', {'id': 'e4', 't': 'BAT', 'v': 9, 'dir': 1}), ('filo', {'id': 'e4', 't': 'W'})):

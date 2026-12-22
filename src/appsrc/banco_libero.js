@@ -11,7 +11,7 @@ setSize(0);
 var SAVE = 'learnonvolt-banco-v1';
 var DARK = '#39424F', RED = '#D93A2B', BRASS = '#C9A227', STEEL = '#C9CED6';
 var TOOLS = @@TOOLS@@, INFO = @@INFO@@;
-var NAME = {}; TOOLS.forEach(function (t) { NAME[t.t] = t.name; });
+var NAME = { X2: '' }; TOOLS.forEach(function (t) { NAME[t.t] = t.name; });
 var VALS = { R: [100, 220, 470, 1000, 10000], BAT: [1.5, 4.5, 9], GEN: [500, 1500, 3000], C: [100, 1000, 4700], POT: [0, 250, 500, 750, 1000], AC: [3, 6, 9], LAMP: [4.5, 9] };
 var LCOL = ['rosso', 'verde', 'blu'], FIRST = ['W', 'BAT', 'LAMP', 'SW', 'R', 'LED'];
 var LHEX = { rosso: ['#D93A2B', '#E0453A', '#FFD9D2', '#FF5A4D', '#B0281C'], verde: ['#2FA84F', '#3CC463', '#E2FFE9', '#5CF08F', '#1F7A38'], blu: ['#2F6FE0', '#4D8BFF', '#E0EAFF', '#7FB0FF', '#1F4FA8'] };   // corpo, cupola, accesa, alone, base
@@ -23,12 +23,22 @@ function make(t, id) {
     case 'R': return { id: id, t: t, v: 470 }; case 'BAT': return { id: id, t: t, v: 9, dir: 1 }; case 'GEN': return { id: id, t: t, v: 1500, dir: 1 };
     case 'LAMP': return { id: id, t: t, v: 9 }; case 'LED': return { id: id, t: t, col: 'rosso', dir: 1 }; case 'SW': return { id: id, t: t, on: true };
     case 'PB': return { id: id, t: t, on: false }; case 'POT': return { id: id, t: t, v: 500 }; case 'C': return { id: id, t: t, v: 1000 };
-    case 'D': case 'BUZ': return { id: id, t: t, dir: 1 }; case 'LDR': return { id: id, t: t, dark: false }; case 'AC': return { id: id, t: t, v: 6, f: 1, dir: 1 };
+    case 'D': case 'BUZ': case 'Q': return { id: id, t: t, dir: 1 }; case 'DV': return { id: id, t: t, pos: 1 }; case 'LDR': return { id: id, t: t, dark: false }; case 'AC': return { id: id, t: t, v: 6, f: 1, dir: 1 };
     default: return { id: id, t: t };
   }
 }
 
 function ends(k) { var q = k.split(','), x = +q[1], y = +q[2]; return q[0] === 'h' ? [[x, y], [x + 1, y]] : [[x, y], [x, y + 1]]; }
+// i pezzi a tre piedini (deviatore, transistor) occupano un lato e quello dopo, dove sta un segnaposto X2
+function next(k) { var q = k.split(','); return q[0] === 'h' ? 'h,' + (+q[1] + 1) + ',' + q[2] : 'v,' + q[1] + ',' + (+q[2] + 1); }
+function prev(k) { var q = k.split(','); return q[0] === 'h' ? (+q[1] > 0 ? 'h,' + (+q[1] - 1) + ',' + q[2] : null) : (+q[2] > 0 ? 'v,' + q[1] + ',' + (+q[2] - 1) : null); }
+function wide(it) { return !!it && (it.t === 'DV' || it.t === 'Q'); }
+function wipe(m, k) { var it = m[k]; if (!it) return; if (it.t === 'X2') { k = it.of; it = m[k]; } if (wide(it)) delete m[next(k)]; delete m[k]; }
+function repair(m) {                                     // dopo un caricamento: ogni pezzo a tre piedini ha il suo segnaposto, e nessun segnaposto resta orfano
+  var k;
+  for (k in m) if (m[k].t === 'X2' && !(m[m[k].of] && wide(m[m[k].of]) && next(m[k].of) === k)) delete m[k];
+  for (k in m) if (wide(m[k])) { if (Bench.keyOK(next(k)) && (!m[next(k)] || m[next(k)].t === 'X2')) m[next(k)] = { id: m[k].id + 'x', t: 'X2', of: k }; else delete m[k]; }
+}
 function fits(k, i) { var e = ends(k)[1]; return e[0] < SIZES[i][0] && e[1] < SIZES[i][1]; }
 function pos(n, z) { return [X0 + n[0] * S, Y0 + n[1] * S, z]; }
 var UNIT = 225, ZC = 16, TUBE = 47;                      // unità di disegno per metro, quota del centro della bobina, cima del tubo
@@ -72,7 +82,8 @@ function drawing(B, sel) {
   function volt(n) { if (!V) return 0; var key = n[0] + ',' + n[1], ix = B.net.nodes.get(key); if (ix == null) return 0; var r0 = root(key); return fed[r0] ? V[ix] - low[r0] : 0; }
   for (k in B.items) {
     it = B.items[k];
-    var e = ends(k), a = e[0], b = e[1], hor = k.charAt(0) === 'h', st = B.st[it.id] || { i: 0, p: 0 };
+    if (it.t === 'X2') continue;
+    var e = ends(k), a = e[0], b = e[1], hor = k.charAt(0) === 'h', st = B.st[it.id] || { i: 0, p: 0 }, far = wide(it) ? ends(next(k))[1] : b, ux = hor ? 1 : 0, uy = hor ? 0 : 1;
     var A = pos(a, 1.2), Bp = pos(b, 1.2), ax = hor ? 0 : 1, axn = hor ? 'x' : 'y';
     var at = function (t, z) { var p = [A[0] + (Bp[0] - A[0]) * t, A[1] + (Bp[1] - A[1]) * t, z]; return p; };
     var box = function (t0, t1, half, z0, h, c, extra) {   // un blocco lungo il lato, da t0 a t1
@@ -80,7 +91,8 @@ function drawing(B, sel) {
       for (var q in (extra || {})) o[q] = extra[q];
       add(o, k);
     };
-    if (sel === k) add({ t: 'poly', pts: hor ? [[A[0] - 2, A[1] - 5, 0], [Bp[0] + 2, A[1] - 5, 0], [Bp[0] + 2, A[1] + 5, 0], [A[0] - 2, A[1] + 5, 0]] : [[A[0] - 5, A[1] - 2, 0], [A[0] + 5, A[1] - 2, 0], [A[0] + 5, Bp[1] + 2, 0], [A[0] - 5, Bp[1] + 2, 0]], fill: '#FFC918', fo: 0.5 });
+    var Z = pos(far, 1.2);
+    if (sel === k) add({ t: 'poly', pts: hor ? [[A[0] - 2, A[1] - 5, 0], [Z[0] + 2, A[1] - 5, 0], [Z[0] + 2, A[1] + 5, 0], [A[0] - 2, A[1] + 5, 0]] : [[A[0] - 5, A[1] - 2, 0], [A[0] + 5, A[1] - 2, 0], [A[0] + 5, Z[1] + 2, 0], [A[0] - 5, Z[1] + 2, 0]], fill: '#FFC918', fo: 0.5 });
     var live = Math.max(volt(a), volt(b)) > 0.3;
     var lead = function (t0, t1) { if (live && Math.min(volt(a), volt(b)) > 0.3) add({ t: 'halo', pts: [at(t0, 1.2), at(t1, 1.2)], col: '#FF7A1A', w: 1.5 }); add({ t: 'cable', pts: [at(t0, 1.2), at(t1, 1.2)], col: DARK, w: 1.5 }, k); };
     var half = function (t0, t1, n) { if (volt(n) > 0.3) add({ t: 'halo', pts: [at(t0, 1.2), at(t1, 1.2)], col: '#FF7A1A', w: 1.5 }); add({ t: 'cable', pts: [at(t0, 1.2), at(t1, 1.2)], col: DARK, w: 1.5 }, k); };
@@ -115,6 +127,26 @@ function drawing(B, sel) {
         add({ t: 'cable', pts: [w0, [cg[0] - ux * rr, cg[1] - uy * rr, ZC - 3.3]], col: '#C8752F', w: 1.1 }, k);
         add({ t: 'cable', pts: [w1, [cg[0] + ux * rr, cg[1] + uy * rr, ZC + 3.3]], col: '#C8752F', w: 1.1 }, k);
         add({ t: 'g', dyn: 'M' + k, kids: [{ t: 'sph', c: [cg[0], cg[1], zOf(Magnete.TOP)], r: 2.6, col: '#DADFE5', tag: k }, { t: 'cyl', c: [cg[0], cg[1], zOf(Magnete.TOP) - 0.35], r: 2.66, len: 0.7, axis: 'z', col: '#D93A2B', tag: k }] });
+        break;
+      case 'DV':                                           // tre morsetti: i due laterali e, in mezzo, il comune con la leva
+        half(0, 0.26, a); half(1.74, 2, far);
+        box(0.22, 1.78, 3, 0, 1.2, '#39424F');
+        [0.3, 1, 1.7].forEach(function (q) { add({ t: 'cyl', c: at(q, 1.2), r: 1.15, len: 2.2, axis: 'z', col: BRASS }, k); });
+        add({ t: 'line', pts: [at(1, 3.6), at(it.pos === 2 ? 1.7 : 0.3, 3.6)], col: '#E2C068', w: 1.5 }, k);
+        add({ t: 'sph', c: at(it.pos === 2 ? 1.45 : 0.55, 4.1), r: 1.5, col: RED }, k);
+        add({ t: 'g', hole: 'H' + k, kids: [{ t: 'flow', pts: [at(1, 1.3), at(2, 1.3)] }] });
+        add({ t: 'g', hole: 'I' + k, kids: [{ t: 'flow', pts: [at(2, 1.3), at(1, 1.3)] }] });
+        break;
+      case 'Q':                                            // capsula nera con tre piedini in fila: C, B, E
+        var qc = at(1, 0), px = hor ? 0 : 1, py = hor ? 1 : 0, names = it.dir > 0 ? ['C', 'B', 'E'] : ['E', 'B', 'C'];
+        half(0, 0.5, a); half(1.5, 2, far);
+        add({ t: 'line', pts: [at(0.5, 1.2), [qc[0] - ux * 1.7, qc[1] - uy * 1.7, 4.2]], col: STEEL, w: 0.7 }, k);
+        add({ t: 'line', pts: [at(1, 0.3), [qc[0], qc[1], 4.2]], col: STEEL, w: 0.7 }, k);
+        add({ t: 'line', pts: [at(1.5, 1.2), [qc[0] + ux * 1.7, qc[1] + uy * 1.7, 4.2]], col: STEEL, w: 0.7 }, k);
+        add({ t: 'cyl', c: [qc[0], qc[1], 4], r: 3.3, len: 5.4, axis: 'z', col: '#20262E' }, k);
+        add({ t: 'box', p: [qc[0] - (hor ? 2.9 : 0.3) + px * 2.9, qc[1] - (hor ? 0.3 : 2.9) + py * 2.9, 4], s: [hor ? 5.8 : 0.6, hor ? 0.6 : 5.8, 5.4], c: '#39424F' }, k);
+        [0.5, 1, 1.5].forEach(function (q, n3) { var o = at(q, 0.12); add({ t: 'text', o: [o[0] - px * 6.5, o[1] - py * 6.5, 0.12], u: hor ? [-1, 0, 0] : [0, 1, 0], v: hor ? [0, 1, 0] : [1, 0, 0], txt: names[n3], size: 3, col: '#5B6675', weight: 700, anchor: 'middle' }, k); });
+        add({ t: 'g', hole: 'T' + k, kids: [{ t: 'glow', c: [qc[0], qc[1], 8.6], r: 10, col: '#7CF29A' }] });      // più conduce, più l'alone è forte
         break;
       case 'AC':
         half(0, 0.2, a); half(0.8, 1, b);
@@ -216,6 +248,7 @@ function drawing(B, sel) {
         add({ t: 'g', hole: 'O' + k, kids: [{ t: 'sph', c: [cl[0], cl[1], 4.5], r: 2.5, col: '#FFFFFF', unlit: 1, tag: k }, { t: 'glow', c: [cl[0], cl[1], 4.5], r: 19, col: '#FFF3C4' }] });      // troppa corrente: bianco abbagliante
         break;
     }
+    if (it.t === 'Q') { add({ t: 'g', hole: 'F' + k, kids: [{ t: 'flow', pts: it.dir > 0 ? [at(0, 1.3), at(2, 1.3)] : [at(2, 1.3), at(0, 1.3)] }] }); continue; }      // dal collettore all'emettitore
     add({ t: 'g', hole: 'F' + k, kids: [{ t: 'flow', pts: [at(0, 1.3), at(1, 1.3)] }] });              // i trattini della corrente, nei due versi
     add({ t: 'g', hole: 'G' + k, kids: [{ t: 'flow', pts: [at(1, 1.3), at(0, 1.3)] }] });
   }
@@ -226,6 +259,9 @@ function lights(B, now) {
   var v = {}, k, it, st, i, flows, on;
   for (k in B.items) {
     it = B.items[k]; st = B.st[it.id] || {}; i = st.i || 0;
+    if (it.t === 'X2') continue;
+    if (it.t === 'Q') { i = (B.st[it.id + ':c'] || {}).i || 0; v['F' + k] = i > 0.0006 ? 1 : 0; v['T' + k] = Math.min(1, Math.max(0, i) / 0.02); continue; }
+    if (it.t === 'DV') { var i2 = (B.st[it.id + ':b'] || {}).i || 0; v['H' + k] = i2 > 0.0006 ? 1 : 0; v['I' + k] = i2 < -0.0006 ? 1 : 0; }
     flows = Math.abs(i) > 0.0006 && ((it.t !== 'SW' && it.t !== 'PB') || it.on);
     v['F' + k] = flows && i > 0 ? 1 : 0; v['G' + k] = flows && i < 0 ? 1 : 0;
     if (it.t === 'LAMP') { var lit = st.burnt ? 0 : Math.max(0, Math.min(1, (st.p || 0) / 0.5)); v['L' + k] = lit > 0.04 ? Math.min(1, 0.25 + lit) : 0; }
@@ -248,9 +284,13 @@ function story(B) {
   function find(q) { while (par[q] !== q) { par[q] = par[par[q]]; q = par[q]; } return q; }
   function node(p) { var q = p[0] + ',' + p[1]; if (par[q] == null) par[q] = q; return q; }
   for (k in B.items) { e = ends(k); node(e[0]); node(e[1]); }
-  for (k in B.items) { it = B.items[k]; if (it.t === 'W' || ((it.t === 'SW' || it.t === 'PB') && it.on) || (it.t === 'FUSE' && !(B.st[it.id] || {}).burnt)) { e = ends(k); par[find(node(e[0]))] = find(node(e[1])); } }
   for (k in B.items) {
-    it = B.items[k]; if (it.t === 'W' || it.t === 'SW' || it.t === 'PB' || it.t === 'FUSE') continue;
+    it = B.items[k];
+    if (it.t === 'W' || ((it.t === 'SW' || it.t === 'PB') && it.on) || (it.t === 'FUSE' && !(B.st[it.id] || {}).burnt)) { e = ends(k); par[find(node(e[0]))] = find(node(e[1])); }
+    if (it.t === 'DV') { e = it.pos === 2 ? ends(next(k)) : ends(k); node(e[0]); node(e[1]); par[find(node(e[0]))] = find(node(e[1])); }
+  }
+  for (k in B.items) {
+    it = B.items[k]; if (it.t === 'W' || it.t === 'SW' || it.t === 'PB' || it.t === 'FUSE' || it.t === 'DV' || it.t === 'Q' || it.t === 'X2') continue;
     e = ends(k); a = find(node(e[0])); b = find(node(e[1])); if (a === b) continue;
     comp.push({ k: k, it: it, a: a, b: b }); deg[a] = (deg[a] || 0) + 1; deg[b] = (deg[b] || 0) + 1;
   }
@@ -299,7 +339,8 @@ class Component extends DCLogic {
     super(props);
     var d = load(), k, sz = d.size | 0;
     this.B = Bench.create();
-    for (k in d.items) if (Bench.keyOK(k) && NAME[d.items[k].t]) { this.B.items[k] = d.items[k]; if (d.items[k].t === 'PB') d.items[k].on = false; }
+    for (k in d.items) if (Bench.keyOK(k) && NAME[d.items[k].t] != null) { this.B.items[k] = d.items[k]; if (d.items[k].t === 'PB') d.items[k].on = false; }
+    repair(this.B.items);
     sz = Math.max(0, Math.min(SIZES.length - 1, sz));
     for (k in this.B.items) while (!fits(k, sz)) sz++;
     this.size = sz; setSize(sz);
@@ -346,7 +387,7 @@ class Component extends DCLogic {
     }
     return false;
   }
-  sign() { var B = this.B, q = '', k, st; for (k in B.items) { st = B.st[B.items[k].id] || {}; q += Math.round((st.i || 0) * 2e4) + ',' + Math.round((st.v || 0) * 50) + (st.burnt ? 'x' : '') + ';'; } return q + (B.warn && B.warn.short ? 'S' : ''); }
+  sign() { var B = this.B, q = '', k, st; for (k in B.items) { st = B.st[B.items[k].id] || {}; q += Math.round((st.i || 0) * 2e4) + ',' + Math.round((st.v || 0) * 50) + (st.burnt ? 'x' : '') + (wide(B.items[k]) ? Math.round(((B.st[B.items[k].id + (B.items[k].t === 'Q' ? ':c' : ':b')] || {}).i || 0) * 2e4) : '') + ';'; } return q + (B.warn && B.warn.short ? 'S' : ''); }
   kick() {
     var self = this, B = this.B;
     if (this.live || this.fall) return;
@@ -393,17 +434,29 @@ class Component extends DCLogic {
     if (st.look) return;
     var k = (tag && B.items[tag] ? tag : null) || (st.tool ? null : this.tubeAt(ray)) || nearest(pt);      // con un attrezzo in mano il tubo trasparente non copre i lati che gli stanno dietro
     if (!k) { if (st.sel) this.setState({ sel: null }); return; }
+    if (B.items[k] && B.items[k].t === 'X2') k = B.items[k].of;      // la seconda metà di un pezzo a tre piedini
     var it = B.items[k];
-    if (st.tool === 'X') { if (it) { this.change(function (m) { delete m[k]; }); this.setState({ sel: null, rev: st.rev + 1 }); } return; }
+    if (st.tool === 'X') { if (it) { this.change(function (m) { wipe(m, k); }); this.setState({ sel: null, rev: st.rev + 1 }); } return; }
     if (st.tool && (!it || it.t !== st.tool)) {
-      var t = st.tool, id = 'e' + (this.n++);
-      this.change(function (m) { m[k] = make(t, id); });
+      var t = st.tool, id = 'e' + (this.n++), k0 = k;
+      if (t === 'DV' || t === 'Q') {                       // servono tre punti in fila: questo lato e quello dopo, oppure quello prima
+        var room = function (q) { return !!q && Bench.keyOK(q) && fits(q, self.size) && Bench.keyOK(next(q)) && fits(next(q), self.size) && (q === k || !B.items[q]) && (next(q) === k || !B.items[next(q)]); };
+        if (wide(it) || (it && it.t === 'X2')) k0 = null; else k0 = room(k) ? k : room(prev(k)) ? prev(k) : null;
+        if (wide(it)) k0 = k;                              // al posto di un altro pezzo a tre piedini
+        if (!k0) { this.note = 'A questo pezzo servono tre punti in fila liberi: prova più in là, o allarga il banco.'; this.setState({ sel: null, tick: st.tick + 1 }); return; }
+        this.note = null;
+        this.change(function (m) { wipe(m, k); m[k0] = make(t, id); m[next(k0)] = { id: id + 'x', t: 'X2', of: k0 }; });
+        this.setState({ sel: k0, rev: st.rev + 1 });
+        return;
+      }
+      this.change(function (m) { wipe(m, k); m[k] = make(t, id); });
       this.setState({ sel: t === 'W' ? null : k, rev: st.rev + 1 });
       return;
     }
     if (!it) { if (st.sel) this.setState({ sel: null }); return; }
     if (it.t === 'SW') { this.change(function (m) { m[k].on = !m[k].on; }); this.setState({ sel: k, rev: st.rev + 1 }); return; }
     if (it.t === 'PB') { this.push(k); return; }
+    if (it.t === 'DV') { this.change(function (m) { m[k].pos = m[k].pos === 2 ? 1 : 2; }); this.setState({ sel: k, rev: st.rev + 1 }); return; }
     if (it.t === 'GEN' && st.sel === k) { this.drop(k); return; }
     this.setState({ sel: st.sel === k ? null : k });
   }
@@ -494,6 +547,7 @@ class Component extends DCLogic {
       if (it.t === 'BUZ' && (st.v || 0) * it.dir < -2 && !r) r = { title: 'Il tuo circuito', text: 'Il cicalino è al contrario: ha un + e un −. Toccalo e premi Gira.' };
     }
     if (r) return r;
+    for (k in B.items) { it = B.items[k]; if (it.t === 'Q') { var qi = ((B.st[it.id + ':c'] || {}).i || 0), qb = ((B.st[it.id] || {}).i || 0); if (qi > 0.001) return { title: 'Il tuo circuito', text: 'Il transistor conduce: ' + num(qb * 1000, 1) + ' mA in base comandano ' + Math.round(qi * 1000) + ' mA tra collettore ed emettitore. Togli la corrente di base e si spegne tutto.' }; } }
     var tale = this.tale || story(B), tx = tale.lines[0] || '';
     if (tx) { if (tale.lines[1] && (tx + tale.lines[1]).length < 150) tx += ' ' + tale.lines[1]; else if (ma > 0.5 && tx.length < 118) tx += ' Scorrono ' + Math.round(ma) + ' mA.'; return { title: 'Il tuo circuito', text: tx, warn: !!tale.clash }; }
     if (!src) return { title: 'Il tuo circuito', text: 'Manca chi spinge la corrente: aggiungi una pila e chiudi l’anello.' };
@@ -513,6 +567,7 @@ class Component extends DCLogic {
     };
     var volts, ma, rd;
     if (it && it.t === 'GEN') { rd = coil(sel); volts = rd[0]; ma = rd[1]; }
+    else if (it && it.t === 'Q') { rd = B.st[it.id + ':c'] || {}; volts = Math.abs(rd.v || 0); ma = Math.abs(rd.i || 0) * 1000; }
     else if (it) { volts = Math.abs(it.t === 'BAT' ? it.v - Math.abs(s.i || 0) * Bench.rint(it) : (s.v || 0)); ma = Math.abs(s.i || 0) * 1000; }
     else if (bat) { volts = Math.abs(bat.t === 'AC' ? (B.st[bat.id] || {}).v || 0 : bat.v); ma = Math.abs((B.st[bat.id] || {}).i || 0) * 1000; }
     else if (gen) { rd = coil(gen); volts = rd[0]; ma = rd[1]; }
@@ -538,7 +593,7 @@ class Component extends DCLogic {
       v.title = NAME[it.t]; v.text = ''; v.info = (INFO[it.t] || []).map(function (q) { return { k: q[0], t: q[1] }; });
       act('Torna al banco', function () { self.setState({ look: null }); }, { main: true });
     }
-    else if (B.warn && B.warn.short) { v.title = 'Cortocircuito'; v.text = tale.clash || 'La corrente va dal + al − senza incontrare niente che la freni: la pila si scalda e si scarica in fretta. Metti un carico sul percorso, oppure un fusibile che salti al posto suo.'; v.warn = true; if (it) act('Togli', function () { self.change(function (m) { delete m[sel]; }); self.setState({ sel: null, rev: st.rev + 1 }); }); }
+    else if (B.warn && B.warn.short) { v.title = 'Cortocircuito'; v.text = tale.clash || 'La corrente va dal + al − senza incontrare niente che la freni: la pila si scalda e si scarica in fretta. Metti un carico sul percorso, oppure un fusibile che salti al posto suo.'; v.warn = true; if (it) act('Togli', function () { self.change(function (m) { wipe(m, sel); }); self.setState({ sel: null, rev: st.rev + 1 }); }); }
     else if (it) {
       var mA = Math.round(Math.abs(s.i || 0) * 1000), vv = num(Math.abs(s.v || 0), 1), fl = Math.round((this.flash[it.id] || 0) * 1000), vf = (s.v || 0) * (it.dir || 1);
       v.title = NAME[it.t]; v.hasLook = true;
@@ -576,6 +631,11 @@ class Component extends DCLogic {
         case 'D':
           v.text = mA ? 'Lascia passare ' + mA + ' mA e si tiene per sé 0,7 V.' : vf < -0.5 ? 'Blocca: la corrente prova a entrare dal lato della fascia chiara, e da lì non passa.' : 'Una valvola: la corrente passa solo verso il lato con la fascia chiara.';
           act('Gira', flip); break;
+        case 'DV': v.text = 'Il contatto di mezzo ora tocca il lato ' + (it.pos === 2 ? '2' : '1') + ': la corrente può passare solo da lì. Toccalo sul banco per scambiarlo.'; break;
+        case 'Q':
+          var qb = Math.max(0, s.i || 0), qcs = B.st[it.id + ':c'] || {}, qi = Math.max(0, qcs.i || 0);
+          v.text = qi > 0.0005 ? 'Acceso: ' + (qb * 1000 < 0.95 ? num(qb * 1000, 1) : Math.round(qb * 1000)) + ' mA in base aprono la strada a ' + Math.round(qi * 1000) + ' mA tra collettore ed emettitore' + (Math.abs(qcs.v || 0) < 0.3 ? ': è tutto aperto.' : '.') : qb > 2e-5 ? 'In base entra corrente, ma dal collettore non ne arriva: manca il carico, o il percorso è aperto.' : 'Spento: in base (B) non entra corrente, e tra collettore (C) ed emettitore (E) non passa niente.';
+          act('Gira', flip); break;
         case 'SW': v.text = it.on ? 'Chiuso: la corrente passa. Toccalo sul banco per aprirlo.' : 'Aperto: il percorso è interrotto. Toccalo sul banco per chiuderlo.'; break;
         case 'PB': v.text = it.on ? 'Premuto: la corrente passa finché resta giù.' : 'Rilasciato: il percorso è aperto. Toccalo sul banco per premerlo: torna su da solo, come un campanello.'; act('Premi', function () { self.push(sel); }, { main: true }); break;
         case 'C':
@@ -593,7 +653,7 @@ class Component extends DCLogic {
       }
       if (mine && !s.burnt && (it.t === 'BAT' || it.t === 'LAMP' || it.t === 'R' || it.t === 'POT' || it.t === 'C' || (it.t === 'LED' && mA > 0 && mA <= 30))) v.text = mine + (mA && mine.length < 110 ? ' Qui passano ' + mA + ' mA.' : '');      // che cosa sta facendo insieme agli altri
       if (s.burnt && it.t !== 'FUSE') v.warn = true;
-      act('Togli', function () { self.change(function (m) { delete m[sel]; }); self.setState({ sel: null, rev: st.rev + 1 }); });
+      act('Togli', function () { self.change(function (m) { wipe(m, sel); }); self.setState({ sel: null, rev: st.rev + 1 }); });
     }
     else {
       var tool = st.tool ? TOOLS.filter(function (t) { return t.t === st.tool; })[0] : null, dg;

@@ -10,13 +10,13 @@ Un'app per imparare l'elettricità facendo. Ci sono tre laboratori, ognuno parte
 
 L'alone arancione dice dove c'è tensione, i trattini che scorrono dicono dove passa corrente, e i due display in basso le misurano.
 
-## Cosa c'è nella versione 0.4
+## Cosa c'è nella versione 0.5
 
-- **Banco libero che vive nel tempo**: sedici pezzi da appoggiare tra due punti, e ognuno fa qualcosa. Il motorino fa girare l'elica, il cicalino suona, il condensatore si carica piano, la corrente alternata va e viene, il fusibile salta, la fotoresistenza reagisce a luce e buio, il potenziometro regola, il pulsante torna su da solo. Un LED senza resistenza brilla troppo e dopo un attimo si brucia.
+- **Banco libero che vive nel tempo**: diciotto pezzi da appoggiare tra due punti, e ognuno fa qualcosa. Ci sono anche i pezzi a tre piedini: il deviatore, che sceglie tra due strade, e il transistor, che una piccola corrente in base apre o chiude. Il motorino fa girare l'elica, il cicalino suona, il condensatore si carica piano, la corrente alternata va e viene, il fusibile salta, la fotoresistenza reagisce a luce e buio, il potenziometro regola, il pulsante torna su da solo. Un LED senza resistenza brilla troppo e dopo un attimo si brucia.
 - **Il banco capisce che cosa monti** e lo dice: pile in fila (in serie) o affiancate (in parallelo), lampadine che si dividono la tensione, il LED al contrario o con pochi volt, il cortocircuito.
 - **Banco che si allarga**: quattro grandezze, da 5 × 4 a 12 × 9 punti. Con due dita (o il tasto destro del mouse) sposti la vista.
 - **Bobina col magnete**: l'esperimento da cui è nata l'app. Lasci cadere il magnete nel tubo e, al rallentatore, vedi il lampo del LED e la corrente che frena la caduta.
-- **Una scheda per ogni pezzo**: nei laboratori e sul banco ogni pezzo si isola, si rigira e racconta com'è fatto, come funziona e a che cosa stare attenti. Contatore e quadro elettrico si aprono.
+- **Una scheda per ogni pezzo**: nei laboratori e sul banco ogni pezzo si isola, si rigira e racconta com'è fatto, come funziona e a che cosa stare attenti. Hanno la loro scheda anche fili, scatole di derivazione, quarzo, connettore e i deviatori della lezione 6. Contatore e quadro elettrico si aprono; all'interruttore a parete si toglie la placca per vedere meccanismo e morsetti.
 - **Scene in 3D vero**: un dito gira, due dita avvicinano e spostano; col mouse trascini, usi la rotella e il doppio clic riporta alla vista iniziale.
 - **Si adatta allo schermo**: telefono, tablet in piedi, tablet sdraiato e computer hanno ciascuno la sua impaginazione.
 - Le prime 5 lezioni di ogni laboratorio, più la lezione del deviatore (16 lezioni su 32 previste), con **Atlante** dei pezzi e **Percorso**.
@@ -58,4 +58,4 @@ python3 src/appsweep.py 390x844 360x640 # passa tutti gli stati dell'app e segna
 - `src/build.py`: i modelli delle schermate, i testi delle lezioni e le schede dei pezzi.
 - `src/iso3d.py`: il disegno in assonometria usato per le tavole di progetto.
 - `src/logo.py`, `src/brand.py`: icona e scritta.
-- `src/appsrc/test_magnete.js`, `src/banco/test_bench.js`: le prove dei due modelli (`node src/appsrc/test_magnete.js`).
+- `src/appsrc/test_magnete.js`, `src/banco/test_bench.js`, `src/banco/test_tre.js`: le prove dei modelli (`node src/banco/test_tre.js` per deviatore e transistor).

@@ -27,9 +27,32 @@ AFTER = {'circuiti': ('#/percorso', 'Vedi il percorso'), 'elettricista': ('#/ele
 ACT_DESC = {('circuiti', 'interruttore'): 'Apre o chiude l’anello del circuito: aperto, la corrente si ferma dappertutto.',
             ('elettricista', 'interruttore'): 'Interrompe la fase prima della lampada: a luce spenta al portalampada non arriva tensione.',
             ('pcb', 'morsetto'): 'Porta sulla scheda i 5 volt dell’alimentazione: da qui partono le piste.'}
-VERSION = '0.4'
+VERSION = '0.5'
+# pezzi in più che hanno una scheda: fili, scatole e parti minori delle scene
+EXTRA = {
+ 'circuiti': [dict(id='fili', frm=2, side='b', name='Fili', full='Fili di collegamento', desc='Portano la corrente da un pezzo all’altro: rosso per il lato del +, nero per il ritorno al −.', chips=['rame', 'guaina isolante'])],
+ 'elettricista': [dict(id='scatola', frm=3, side='b', name='Scatola', full='Scatola di derivazione', desc='Il punto dove i fili si incontrano e si uniscono: da qui la linea si dirama verso lampade, interruttori e prese.', chips=['giunzioni', 'coperchio a vista'])],
+ 'pcb': [dict(id='quarzo', frm=5, side='t', name='Quarzo', full='Quarzo', desc='Dà il ritmo al microcontrollore: un cristallo che vibra a una frequenza precisissima.', chips=['16 MHz', 'orologio del chip']),
+         dict(id='connettore', frm=5, side='b', name='Connettore', full='Connettore a pettine', desc='Una fila di piedini che porta fuori dalla scheda i segnali del chip, per collegare sensori, fili o altre schede.', chips=['passo 2,54 mm', '6 piedini']),
+         dict(id='smd', frm=5, side='b', name='LED del chip', full='LED comandato dal chip', desc='Un LED minuscolo a montaggio superficiale, con la sua resistenza accanto: lo accende e lo spegne il programma.', chips=['montaggio superficiale', 'resistenza in serie'])],
+}
 # le schede ricche dei pezzi dei laboratori: com'è fatto, come funziona, una cosa da ricordare
 MORE = {
+ ('circuiti', 'fili'): [('Come sono fatti.', 'Tanti fili sottilissimi di rame intrecciati, dentro una guaina di plastica. Alle estremità hanno puntali o coccodrilli per fare contatto.'),
+                        ('Come funzionano.', 'Il rame oppone pochissima resistenza: ai due capi di un filo la tensione è quasi la stessa. Per il circuito, due punti uniti da un filo sono lo stesso punto.'),
+                        ('I colori.', 'Sono una convenzione per non sbagliare: rosso dal +, nero verso il −. Il rame dentro è identico.')],
+ ('elettricista', 'scatola'): [('Com’è fatta.', 'Una scatola di plastica murata, chiusa da un coperchio che resta a vista. I tubi corrugati vi entrano dai lati.'),
+                               ('A che cosa serve.', 'I fili non si giuntano mai dentro i tubi: si uniscono qui, con morsetti a cappuccio o a leva, dove restano ispezionabili.'),
+                               ('Da sapere.', 'Ogni giunzione unisce fili dello stesso colore: fase con fase, neutro con neutro, terra con terra.')],
+ ('pcb', 'quarzo'): [('Com’è fatto.', 'Una lamina di cristallo di quarzo tra due elettrodi, chiusa in una capsula di metallo.'),
+                     ('Come funziona.', 'Il quarzo si deforma se gli applichi una tensione e, deformandosi, ne produce una: in un circuito oscilla a una frequenza fissa, milioni di volte al secondo.'),
+                     ('A che cosa serve.', 'È il metronomo del chip: ogni istruzione del programma avanza a tempo con lui. Gli orologi al quarzo funzionano allo stesso modo.')],
+ ('pcb', 'connettore'): [('Com’è fatto.', 'Piedini dorati quadrati, distanti 2,54 mm (un decimo di pollice), tenuti in fila da una barretta di plastica nera e saldati alla scheda.'),
+                         ('A che cosa serve.', 'Ogni piedino è collegato da una pista a un piedino del microcontrollore o all’alimentazione. Ci infili cavetti a innesto, senza saldare.'),
+                         ('Da sapere.', 'È lo stesso passo delle breadboard e di molte schede per imparare: per questo i moduli si impilano.')],
+ ('pcb', 'smd'): [('Com’è fatto.', 'Un LED grande come un chicco di riso, senza piedini: ha due piazzole metalliche sotto, saldate direttamente sulla scheda. Accanto c’è la sua resistenza, altrettanto piccola.'),
+                  ('Come funziona.', 'Un piedino del microcontrollore va a 3,3 V e la corrente passa nella resistenza e nel LED; torna a 0 V e il LED si spegne. Il lampeggio è il programma che ripete questo scambio.'),
+                  ('Da sapere.', 'I componenti a montaggio superficiale li posa una macchina e li salda un forno: per questo le schede moderne sono così piccole.')],
  ('circuiti', 'pila'): [('Com’è fatta.', 'Sei pilette da 1,5 V impilate in fila dentro l’involucro: per questo fa 9 V. I due bottoni in alto sono i poli: quello più piccolo e liscio è il +.'),
                         ('Come funziona.', 'Una reazione chimica tiene i due poli a tensioni diverse. Chiudendo il circuito la corrente esce dal +, attraversa i pezzi e rientra dal −.'),
                         ('Attenzione.', 'Non unire mai i due poli con un filo solo: è un cortocircuito, la pila scalda e si scarica in pochi minuti.')],
@@ -185,7 +208,7 @@ if (!q.anteprima) LOV.reach(ID, s0);
 this.state = { s: s0, sw: true, r: 1, pw: true, bk: false, names: false, f: f0, k: 0, op: false };""")
     t = once(t, "tap: p.act ? acts[p.act] : () => this.setState({ f: on ? null : p.id, k: st.k + 1 }) };", "tap: p.act ? acts[p.act] : () => this.setState({ f: on ? null : p.id, k: st.k + 1, op: false }) };")
     t = once(t, "v.close = () => this.setState({ f: null, k: st.k + 1 }); }", """v.close = () => this.setState({ f: null, k: st.k + 1, op: false });
-v.pOpenable = !!fp.apri; v.pChipsOn = !fp.apri; v.pOpen = String(!!st.op); v.pOpenLabel = fp.apri ? fp.apri + (st.op ? ': aperto' : ': chiuso') : '';
+v.pOpenable = !!fp.apri; v.pChipsOn = !fp.apri; v.pOpen = String(!!st.op); v.pOpenLabel = fp.apri ? fp.apri + (/a$/.test(fp.apri) ? (st.op ? ': tolta' : ': al suo posto') : (st.op ? ': aperto' : ': chiuso')) : '';
 v.pToggle = () => this.setState({ op: !st.op });
 if (fp.apri && st.op) v.pText = fp.aperto;
 v.poA = 'O'; v.poB = 'I'; v.pooBg = st.op ? '#1B1D22' : '#3B4048'; v.pooFg = st.op ? '#6F747C' : '#F4F2EC'; v.poiBg = st.op ? '#FFC918' : '#1B1D22'; v.poiFg = st.op ? '#1A1300' : '#6F747C'; }
@@ -204,7 +227,8 @@ def labs():
         w = B.WORLD[c['world']]
         sc, defs, body = scene(c['scene'], 390, B.STH, box=B.BOX, prefix=c['prefix'])
         pieces = []
-        for p in c['pieces']:
+        every = c['pieces'] + EXTRA.get(lid, [])
+        for p in every:
             X, Y = sc.P(*S.SPOTS[c['spots']][p.get('at', p['id'])], track=False)
             q = dict(id=p['id'], x=round(X, 1), y=round(Y, 1), side=p['side'], name=p['name'])
             q['from'] = p['frm']
@@ -218,6 +242,9 @@ def labs():
                     q[k] = p[k]
             if p.get('act'):                               # anche i pezzi che si comandano hanno la loro scheda
                 q['full'] = p['name']; q['desc'] = ACT_DESC[(lid, p['id'])]; q['chips'] = []
+            if (lid, p['id']) == ('elettricista', 'interruttore'):
+                q['apri'] = 'Placca'
+                q['aperto'] = 'Tolta la placca resta il supporto col tasto. Dietro, nella scatola murata, ci sono i due morsetti a vite: su L arriva la fase, da 1 riparte il filo per la lampada. Giralo per guardarlo da dietro.'
             q['more'] = MORE[(lid, p['id'])]
             pieces.append(q)
         html = B.fill(lab_body(), BG=w['bg'], EDGE=w['edge'], EDGE0=B.rgba0(w['edge']), INK=w['ink'], NAME=c['name'], STH=B.STH, SH=B.SH, NB=B.SH + 12, VB=B.SH - 24,
@@ -229,7 +256,7 @@ def labs():
         logic += f"(function () {{\nconst ID = '{lid}', SCENE = '{SCENES[lid]}';\nconst PIECES = {JS(pieces)};\n{js}\nLOV.logic['lab-{lid}'] = Component;\n}})();\n"
         full = B.LISTS[name]
         assert [t for t, _ in full[:5]] == [l['t'] for l in c['lessons'][1:]], name
-        atl = [dict(id=p['id'], name=p.get('full', p['name']), desc=p.get('desc') or ACT_DESC[(lid, p['id'])], frm=p['frm'], act=bool(p.get('act'))) for p in c['pieces']]
+        atl = [dict(id=p['id'], name=p.get('full', p['name']), desc=p.get('desc') or ACT_DESC[(lid, p['id'])], frm=p['frm'], act=bool(p.get('act'))) for p in every]
         data.append(dict(id=lid, scene=SCENES[lid], tab=tab, name=name, env=ENV[lid], total=c['total'], titles=[t for t, _ in full], pieces=atl, **w))
     return blocks, logic, data
 
@@ -252,24 +279,41 @@ def deviatore():
     t = t[:a] + STAGE + '\n<div class="pins" style="position:absolute;left:0;top:0;right:0;bottom:@@VB@@px;pointer-events:none">\n@@PINA@@\n@@PINB@@\n</div>' + t[b:]
     t = once(t, 'left:0;top:0;width:390px;height:@@STH@@px;pointer-events:none;background:radial-gradient(80% 64%', 'left:0;right:0;top:0;bottom:@@VB@@px;pointer-events:none;background:radial-gradient(80% 64%')
     t = once(t, 'href="Lab-Elettricista.dc.html"', 'href="#/elettricista"')
+    t = once(t, '@@PINA@@\n@@PINB@@', '<sc-if value="{{ lesson }}" hint-placeholder-val="{{ true }}">@@PINA@@\n@@PINB@@</sc-if>')
+    a = t.index('<section class="glass"'); a = t.index('>', a) + 1; b = t.index('</section>')
+    card = ('<div aria-live="polite" style="flex:1;min-height:0;display:flex;flex-direction:column"><h2 style="@@H2@@">Deviatore</h2>'
+            '<div class="scroll" style="flex:1;min-height:0;overflow-y:auto;margin-top:6px"><p style="@@TXT@@;margin-top:0">Sembra un interruttore, ma dietro ha tre morsetti invece di due: il comune (L) e due uscite (1 e 2).</p>'
+            '<sc-for list="{{ info }}" as="q" hint-placeholder-count="3"><p style="margin:9px 0 0;font:400 16px/22px @@FB@@;color:#C6C8CC"><span style="font-weight:600;color:#F4F2EC">{{ q.k }}</span> {{ q.t }}</p></sc-for></div></div>'
+            '<div style="flex:none;display:flex;gap:10px;margin-top:12px"><button type="button" onClick="{{ closeCard }}" class="key" style="@@KEYY@@;flex:1;height:54px;@@CTAF@@">Torna alla lezione</button></div>')
+    t = (t[:a] + '<sc-if value="{{ lesson }}" hint-placeholder-val="{{ true }}">' + t[a:b] + '</sc-if><sc-if value="{{ card }}" hint-placeholder-val="{{ false }}">' + card + '</sc-if>'
+         + '</section>\n<sc-if value="{{ lesson }}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{ openCard }}" aria-label="Apri la scheda del deviatore" class="key" '
+         'style="@@KEY@@;position:absolute;right:14px;bottom:@@NB@@px;height:44px;padding:0 14px;font:600 16px/20px @@FB@@">Scheda</button></sc-if>'
+         '<sc-if value="{{ card }}" hint-placeholder-val="{{ false }}"><span style="position:absolute;right:14px;bottom:@@NB@@px;height:44px;box-sizing:border-box;display:flex;align-items:center;padding:0 14px;'
+         'border-radius:13px;background:rgba(17,19,23,.62);font:500 15px/20px @@FB@@;color:#C6C8CC;pointer-events:none">Trascina per girarlo</span></sc-if>' + t[b + len('</section>'):])
     t = once(t, '<button type="button" aria-label="Passo precedente" class="key" style="@@KEY@@;width:54px;height:54px;flex:none">@@BACK@@</button>',
              '<a href="#/elettricista?lezione=5" aria-label="Lezione precedente" class="key" style="@@KEY@@;width:54px;height:54px;flex:none">@@BACK@@</a>')
     t = once(t, '<button type="button" disabled="{{ notDone }}" class="key"', '<button type="button" disabled="{{ notDone }}" onClick="{{ avanti }}" class="key"')
-    html = B.fill(t, BG=w['bg'], EDGE=w['edge'], INK=w['ink'], STH=sth, SH=sh, VB=sh - 24, BARS=bars,
+    html = B.fill(t, BG=w['bg'], EDGE=w['edge'], INK=w['ink'], STH=sth, SH=sh, VB=sh - 24, NB=sh + 12, BARS=bars,
                   PINA=pin3d('A', 'Deviatore A sulla parete: premi per scambiarlo', 'toggleA'),
                   PINB=pin3d('B', 'Deviatore B sulla parete: premi per scambiarlo', 'toggleB'),
                   METERS=B.METERS, ROCKA=B.rocker('a'), ROCKB=B.rocker('b'), C11=B.cell('c11'), C12=B.cell('c12'), C21=B.cell('c21'), C22=B.cell('c22'),
                   KEY=KEY, KEYY=KEYY, SHEET=B.SHEET, H2=B.H2, TXT=B.TXT, CTAF=B.CTA_FONT, BACK=B.ICON_BACK, X=B.ICON_X, FH=FH, FB=FB)
     js = B.fill(B.LEZ_JS, LCDJS=B.LCD_JS, INK=w['ink'])
-    js = once(js, "this.state = { a: 1, b: 1, seen: { '11': true } };", "this.state = { a: 1, b: 1, seen: { '11': true } };\nLOV.reach('elettricista', 6);")
+    js = once(js, "this.state = { a: 1, b: 1, seen: { '11': true } };", "this.state = { a: 1, b: 1, seen: { '11': true }, f: null };\nLOV.reach('elettricista', 6);")
     js = once(js, "return v;\n}\n}", """v.avanti = () => { LOV.finish('elettricista', 6); LOV.go('#/percorso'); };
+const card = !!this.state.f;                                // la scheda del deviatore: il pezzo da solo, con la placca tolta
+v.card = card; v.lesson = !card; v.xo = card ? 1 : 0; v.xc = card ? 0 : 1;
+v.openCard = () => this.setState({ f: 'B' }); v.closeCard = () => this.setState({ f: null });
+v.info = [['Com’è fatto.', 'Nella scatola murata c’è lo stesso meccanismo dell’interruttore, con una lamella che dal comune tocca l’uscita 1 oppure la 2. Qui la placca è tolta: giralo per vedere i tre morsetti.'],
+  ['Come funziona.', 'Non accende e non spegne: sceglie una delle due navette, i fili che lo uniscono all’altro deviatore. La luce si accende solo quando tutti e due scelgono la stessa navetta.'],
+  ['Da sapere.', 'Sul primo deviatore arriva la fase, dal secondo parte il filo per la lampada. Per comandare la luce da tre punti si aggiunge in mezzo un invertitore.']].map((m) => ({ k: m[0], t: m[1] }));
 this.__v = v;
 return v;
 }
 afterDraw(host) {
 const v = this.__v;
 if (!window.LOV3D || !LOV3D.mount(host.querySelector('.stage3d'), 'dev', host.querySelector('.pins'), { top: 84, bottom: 30, onPick: (tag) => { if (tag === 'A') v.toggleA(); else if (tag === 'B') v.toggleB(); } })) { no3d(host); return; }
-LOV3D.set(v); LOV3D.focus(null); LOV3D.sync();
+LOV3D.set(v); LOV3D.focus(this.state.f || null); LOV3D.sync();
 }
 }""")
     return (block('screen', 'deviatore', html, title='Il deviatore', edge=w['edge']),
@@ -366,12 +410,14 @@ TOOLS = [('W', 'Filo', '<path d="M3 13h20"></path>', 'Un filo unisce due punti.'
          ('BUZ', 'Cicalino', '<path d="M6 15a7 7 0 0 1 14 0zM9.5 15v6M16.5 15v6"></path>', 'Suona quando riceve corrente nel verso giusto.'),
          ('MOT', 'Motorino', '<circle cx="13" cy="13" r="7"></circle><path d="M3 13h3M20 13h3M9.8 16v-6l3.2 4 3.2-4v6"></path>', 'Gira quando riceve corrente.'),
          ('SW', 'Interruttore', '<path d="M3 13h5M18 13h5M8 13l9-5.5"></path><circle cx="8" cy="13" r="1.3"></circle><circle cx="18" cy="13" r="1.3"></circle>', 'Apre e chiude il percorso.'),
+         ('DV', 'Deviatore', '<path d="M3 13h5M18 7.5h5M18 18.5h5M8 13l9.5-5"></path><circle cx="8" cy="13" r="1.3"></circle><circle cx="18" cy="7.5" r="1.3"></circle><circle cx="18" cy="18.5" r="1.3"></circle>', 'Sceglie tra due strade. Ha tre piedini: occupa tre punti in fila.'),
          ('PB', 'Pulsante', '<path d="M3 16h5M18 16h5M7 11.5h12M13 11.5V5.5M10 5.5h6"></path><circle cx="8" cy="16" r="1.3"></circle><circle cx="18" cy="16" r="1.3"></circle>', 'Chiude il percorso solo finché resta premuto.'),
          ('R', 'Resistenza', '<path d="M3 13h4M19 13h4"></path><rect x="7" y="9.5" width="12" height="7" rx="1"></rect>', 'Frena la corrente.'),
          ('POT', 'Potenziometro', '<path d="M3 15h4M19 15h4M8 21 18 6M18 6h-4M18 6v4"></path><rect x="7" y="11.5" width="12" height="7" rx="1"></rect>', 'Una resistenza che regoli tu.'),
          ('LDR', 'Fotoresistenza', '<path d="M3 16h4M19 16h4M6 3l4 4M10 7V4M10 7H7M13 3l4 4M17 7V4M17 7h-3"></path><rect x="7" y="12.5" width="12" height="7" rx="1"></rect>', 'Frena poco alla luce e molto al buio.'),
          ('C', 'Condensatore', '<path d="M3 13h8M15 13h8M11 6v14M15 6v14"></path>', 'Un piccolo serbatoio di carica.'),
          ('D', 'Diodo', '<path d="M3 13h6M17 13h6M9 8v10l8-5zM17 8v10"></path>', 'Lascia passare la corrente in un verso solo.'),
+         ('Q', 'Transistor', '<circle cx="14" cy="13" r="8"></circle><path d="M3 13h7M10 8.5v9M10 11l7-4.5V3M10 15l7 4.5V23"></path>', 'Un interruttore comandato da una piccola corrente. Tre piedini in fila: C, B, E.'),
          ('FUSE', 'Fusibile', '<path d="M3 13h20"></path><rect x="7" y="9.5" width="12" height="7" rx="3.5"></rect>', 'Si brucia apposta se la corrente è troppa.'),
          ('X', 'Gomma', '<path d="m7 21 12-12-5-5L4 14l4 7zM11 21h10"></path>', '')]
 
@@ -437,6 +483,14 @@ INFO = {
        ('Com’è fatto.', 'Un cristallo di silicio con due zone trattate in modo diverso, chiuso in un cilindretto nero. La fascia chiara segna il catodo, il lato da cui la corrente esce.'),
        ('Come funziona.', 'Nel verso giusto conduce, tenendosi circa 0,7 V; nel verso opposto blocca.'),
        ('A cosa serve.', 'Protegge dai collegamenti al contrario e trasforma l’alternata in continua: quattro diodi insieme fanno un ponte raddrizzatore.')],
+ 'DV': [('Che cos’è.', 'Un deviatore: un interruttore con tre morsetti. Il contatto di mezzo, il comune, tocca uno dei due laterali, mai tutti e due.'),
+        ('Com’è fatto.', 'Una lamella imperniata al centro che si appoggia da una parte o dall’altra. Non ha una posizione «spento»: sceglie una strada.'),
+        ('Come funziona.', 'La corrente entra dal comune ed esce dal lato scelto. Due deviatori uniti da due fili comandano la stessa luce da due punti, come sulle scale di casa.'),
+        ('Prova.', 'Monta due deviatori e unisci i loro laterali a due a due: ogni scambio accende o spegne la lampadina.')],
+ 'Q': [('Che cos’è.', 'Un transistor: un interruttore comandato dalla corrente invece che dal dito. È il mattone di tutti i chip.'),
+       ('Com’è fatto.', 'Un cristallo di silicio a tre strati dentro una capsula nera, con tre piedini: collettore (C), base (B) ed emettitore (E).'),
+       ('Come funziona.', 'Una piccola corrente che entra in base apre il passaggio tra collettore ed emettitore a una corrente fino a cento volte più grande. Senza corrente in base resta chiuso.'),
+       ('Attenzione.', 'La base va sempre protetta con una resistenza, per esempio da 10 kΩ, e il carico (LED, motorino) si mette sul collettore.')],
  'FUSE': [('Che cos’è.', 'Un fusibile: l’anello debole messo apposta nel circuito.'),
           ('Com’è fatto.', 'Un filo sottilissimo dentro un tubetto di vetro, tra due cappucci di metallo. Sul cappuccio è scritta la corrente che regge: qui 500 mA.'),
           ('Come funziona.', 'Se la corrente supera il limite il filo si scalda, fonde e apre il circuito in una frazione di secondo.'),
@@ -457,8 +511,8 @@ def banco_libero():
              + svg('<rect x="4" y="4" width="7" height="7" rx="1.5"></rect><rect x="15" y="4" width="7" height="7" rx="1.5"></rect><rect x="4" y="15" width="7" height="7" rx="1.5"></rect><path d="M18.5 15v7M15 18.5h7"></path>') + '</button>')
     keys += key(last, TOOLS[last][1], TOOLS[last][2])
     tiles = ''.join(f'<button type="button" aria-pressed="{{{{ tools.{i}.pressed }}}}" onClick="{{{{ tools.{i}.pick }}}}" class="key" '
-                    f'style="{KEY};flex-direction:column;gap:3px;height:56px;min-width:0;padding:0 2px;font:600 11px/13px {FB};background:{{{{ tools.{i}.bg }}}};box-shadow:{{{{ tools.{i}.sh }}}};color:{{{{ tools.{i}.fg }}}}">'
-                    f'{svg(icon, 24)}<span style="max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{name.split(" col ")[0]}</span></button>' for i, (t, name, icon, _) in enumerate(TOOLS[:-1]))
+                    f'style="{KEY};flex-direction:column;gap:2px;height:48px;min-width:0;padding:0 2px;font:600 11px/13px {FB};background:{{{{ tools.{i}.bg }}}};box-shadow:{{{{ tools.{i}.sh }}}};color:{{{{ tools.{i}.fg }}}}">'
+                    f'{svg(icon, 22)}<span style="max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{name.split(" col ")[0]}</span></button>' for i, (t, name, icon, _) in enumerate(TOOLS[:-1]))
     act = (f'<sc-for list="{{{{ acts }}}}" as="a" hint-placeholder-count="2"><button type="button" onClick="{{{{ a.pick }}}}" aria-label="{{{{ a.aria }}}}" class="key" '
            f'style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;height:48px;padding:{{{{ a.pad }}}};flex:{{{{ a.flex }}}};min-width:0;margin-left:{{{{ a.ml }}}};'
            f'border:1px solid {{{{ a.bd }}}};border-radius:13px;background:{{{{ a.bg }}}};box-shadow:{{{{ a.sh }}}};color:{{{{ a.fg }}}};cursor:pointer;white-space:nowrap;font:{{{{ a.font }}}} {FH}">{{{{ a.label }}}}</button></sc-for>')
@@ -490,11 +544,11 @@ def banco_libero():
 <sc-if value="{{{{ plain }}}}" hint-placeholder-val="{{{{ true }}}}"><div role="group" aria-label="Pezzi da appoggiare" style="flex:none;display:grid;grid-template-columns:repeat(8, minmax(0, 1fr));gap:5px;margin-top:12px">{keys}</div></sc-if>
 </sc-if>
 <sc-if value="{{{{ drawer }}}}" hint-placeholder-val="{{{{ false }}}}">
-<div style="flex:none;display:flex;align-items:center;gap:10px;margin-bottom:10px">
+<div style="flex:none;display:flex;align-items:center;gap:10px;margin-bottom:7px">
 <h2 style="margin:0;flex:1;font:700 22px/26px {FH}">Scegli un pezzo</h2>
 <button type="button" onClick="{{{{ closeDrawer }}}}" aria-label="Chiudi" class="key" style="{KEY};width:44px;height:40px;flex:none">{B.ICON_X}</button>
 </div>
-<div role="group" aria-label="Tutti i pezzi" style="flex:none;display:grid;grid-template-columns:repeat(4, minmax(0, 1fr));gap:6px">{tiles}</div>
+<div role="group" aria-label="Tutti i pezzi" style="flex:none;display:grid;grid-template-columns:repeat(4, minmax(0, 1fr));gap:5px">{tiles}</div>
 </sc-if>
 </section>
 </div>
@@ -696,6 +750,7 @@ def page():
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="version" content="{VERSION}">
 <title>LearnOnVolt</title>
 <meta name="description" content="{DESC}">
 <meta name="theme-color" content="#081F19">

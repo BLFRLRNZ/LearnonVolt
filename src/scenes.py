@@ -18,10 +18,10 @@ HEAD = "'Barlow Semi Condensed', sans-serif"
 
 # punti toccabili, in coordinate di scena
 SPOTS = {
-    'banco': {'pila': (11, 36, 14), 'lampadina': (88, 47.5, 2.5), 'interruttore': (67, 60, 7), 'resled': (84, 16, 12), 'multimetro': (20, 68, 5)},
-    'casa': {'contatore': (3, 65, 36), 'quadro': (3.5, 48, 36), 'cavi': (2, 28, 48.5), 'lampada': (44.5, 38, 29), 'interruttore': (44, 1.2, 24)},
+    'banco': {'fili': (94, 52, 2.6), 'pila': (11, 36, 14), 'lampadina': (88, 47.5, 2.5), 'interruttore': (67, 60, 7), 'resled': (84, 16, 12), 'multimetro': (20, 68, 5)},
+    'casa': {'contatore': (3, 65, 36), 'quadro': (3.5, 48, 36), 'cavi': (1.5, 10, 50.5), 'scatola': (2.2, 28, 45), 'lampada': (44.5, 38, 29), 'interruttore': (44, 1.2, 24)},
     'dev': {'A': (1.2, 28, 24), 'B': (44, 1.2, 24)},
-    'scheda': {'scheda': (86, 60, 2.4), 'morsetto': (5.5, 38, 9.9), 'resled': (29, 34, 8), 'regcap': (31, 15, 9), 'mcu': (64, 30, 4)},
+    'scheda': {'quarzo': (64, 10, 3.6), 'connettore': (92, 22, 9.5), 'smd': (80, 50, 2.6), 'scheda': (86, 60, 2.4), 'morsetto': (5.5, 38, 9.9), 'resled': (29, 34, 8), 'regcap': (31, 15, 9), 'mcu': (64, 30, 4)},
 }
 
 
@@ -228,7 +228,7 @@ def casa(sc, mode='lab'):
 
     # scatole di derivazione ---------------------------------------------
     grp(sc, 3, dev)
-    sc.tag('cavi')
+    sc.tag('scatola')
     sc.box(0, 22, 41, 2, 12, 15, '#E9ECF0', top='#FFFFFF', front='#C5CBD3', side='#F1F3F6', stroke=FIX, sw=0.5)
     sc.box(38, 0, 41, 12, 2, 15, '#E9ECF0', top='#FFFFFF', front='#FBFCFD', side='#C5CBD3', stroke=FIX, sw=0.5)
     sc.tag()
@@ -286,6 +286,9 @@ def casa(sc, mode='lab'):
     if getattr(sc, 'rec', False) and not dev:
         contatore_dentro(sc, W)
         quadro_dentro(sc, W)
+        interruttore_dentro(sc, W, 'interruttore', 2)
+    if getattr(sc, 'rec', False) and dev:
+        interruttore_dentro(sc, W, 'B', 3)
 
     if mini:
         return
@@ -318,6 +321,36 @@ def casa(sc, mode='lab'):
 def _scritta(sc, x, y, z, txt, size=1.5, col='#39424F', anchor='middle', weight=600):
     """Una scritta sul frontale, leggibile da dentro la stanza."""
     sc.text_plane((x, y, z), (0, -1, 0), (0, 0, -1), txt, size, col, weight, anchor)
+
+
+def interruttore_dentro(sc, W, tag, poli=2):
+    """L'interruttore a parete com'è fatto: scatola murata, supporto, meccanismo coi morsetti a vite; la placca si toglie.
+    Con tre morsetti è un deviatore. Sta sulla parete y = 0: la placca occupa x 37..51 e z 17..31."""
+    sc.tag(tag, detail=True)
+    x0, z0 = 37, 17
+    sc.box(x0 + 1, -5.6, z0 + 1, 12, 0.4, 12, '#8FB3D9')                         # la scatola da incasso: fondo, base e un fianco
+    sc.box(x0 + 1, -5.2, z0 + 1, 12, 5.0, 0.4, '#7FA7C9')
+    sc.box(x0 + 1, -5.2, z0 + 1, 0.4, 5.0, 12, '#9CBCE0')
+    sc.box(x0 + 1.4, -0.3, z0 + 1, 11.2, 0.5, 12, '#5B6675')                     # il supporto
+    sc.box(x0 + 3, -4.4, z0 + 2.8, 8, 4.3, 8.4, '#EEF1F4')                       # il corpo del meccanismo
+    sc.box(x0 + 3.3, 0.2, z0 + 7, 7.4, 1.1, 3.9, '#FFFFFF')                      # il tasto: metà alta e metà bassa
+    sc.box(x0 + 3.3, 0.2, z0 + 3.1, 7.4, 1.7, 3.9, '#F1F3F6')
+    xs = (x0 + 4.6, x0 + 9.4) if poli == 2 else (x0 + 3.9, x0 + 7, x0 + 10.1)
+    for i, x in enumerate(xs):                                                   # i morsetti a vite, coi fili che salgono nel tubo
+        sc.box(x - 0.9, -3.6, z0 + 11.2, 1.8, 2.2, 1.1, BRASS)
+        sc.cyl((x, -2.5, z0 + 12.3), 0.55, 0.35, 'z', STEEL)
+        sc.cable([(x, -2.5, z0 + 12.3), (x, -2.5, z0 + 16)], BROWN if i == 0 else '#5A5F66', W)
+    sc.open('xc')                                                                # chiuso: la placca attorno al tasto
+    sc.box(x0, 0.2, z0, 3.2, 1.0, 14, '#FFFFFF')
+    sc.box(x0 + 10.8, 0.2, z0, 3.2, 1.0, 14, '#FFFFFF')
+    sc.box(x0 + 3.2, 0.2, z0, 7.6, 1.0, 3.0, '#FFFFFF')
+    sc.box(x0 + 3.2, 0.2, z0 + 11.1, 7.6, 1.0, 2.9, '#FFFFFF')
+    sc.close()
+    sc.open('xo')                                                                # aperto: i nomi dei morsetti sul supporto
+    for x, nm in zip(xs, ('L', '1', '2')):
+        sc.text_plane((x, 0.22, z0 + 12.75), (-1, 0, 0), (0, 0, -1), nm, 1.5, '#F4F2EC', 700, 'middle')
+    sc.close()
+    sc.tag()
 
 
 def contatore_dentro(sc, W):
@@ -524,12 +557,16 @@ def banco(sc):
     # 4 · resistenza e LED, dietro la lampadina
     grp(sc, 4)
     sc.halo(red2, w=2.6)
+    sc.tag('fili')
     sc.cable(red2, RED, 2.6)
+    sc.tag()
     sc.tag('resled')
     sc.line(mid2, '#9AA3AF', 1.8)
     resistor(sc, 71, 16, 4, variants=True)
     sc.tag()
+    sc.tag('fili')
     sc.cable(blk2, '#2B3440', 2.6)
+    sc.tag()
     sc.tag('resled')
     led(sc, 91, 16, 4, 'led')
     sc.tag()
@@ -538,8 +575,10 @@ def banco(sc):
     # 2 · il filo e la lampadina
     grp(sc, 2)
     sc.halo(red1)
+    sc.tag('fili')
     sc.cable(red1, RED, 2.8)
     sc.cable(blk1, '#2B3440', 2.8)
+    sc.tag()
     sc.tag('lampadina')
     holder(sc, 'on', 70, 36)
     sc.tag()
@@ -679,7 +718,9 @@ def scheda(sc):
     sc.tag()
     sc.close()
     grp(sc, 5)   # quarzo, condensatore elettrolitico
+    sc.tag('quarzo')
     sc.box(60, 8.2, Z, 8, 3.6, 2.4, STEEL)
+    sc.tag()
     sc.tag('regcap')
     sc.cyl((38, 16, Z), 4.2, 9, 'z', '#2B3A4D', cap='#D5DAE1')
     sc.line([(35.4, 16, Z + 9), (40.6, 16, Z + 9)], '#8A929C', 0.9, track=False)
@@ -706,15 +747,19 @@ def scheda(sc):
     if not mini:
         sc.text_plane((58.5, 33.5, Z + 1.65), (1, 0, 0), (0, 1, 0), 'MCU', 4.2, '#9AA3AF', 700, extra=' aria-hidden="true"')
     sc.tag()
+    sc.tag('connettore')
     sc.box(90.4, 10, Z, 3.2, 24, 2.5, '#20262E')
     for i in range(6):
         sc.box(91.6, 11.6 + i * 4, Z + 2.5, 0.8, 0.8, 5.5, '#E2C068')
+    sc.tag()
+    sc.tag('smd')
     smd(sc, 68, 50, '#20262E')
     sc.box(78.8, 48.9, Z, 2.4, 2.2, 1.2, '#F5F0D8')
     sc.open(None, f' class="{H("bk")}"')
     sc.glow((80, 50, Z + 1), 9 * sc.s, '#FFB020', extra=f' opacity="{H("p5")}"', inner=0.85)
     sc.box(78.8, 48.9, Z, 2.4, 2.2, 1.2, '#FFD27A', extra=f' opacity="{H("p5")}"')
     sc.close()
+    sc.tag()
     sc.close()
 
     if mini:
