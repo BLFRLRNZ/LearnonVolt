@@ -97,7 +97,7 @@ class Rec:
                 self.hi[i] = max(self.hi[i], q[i])
         return op
 
-    def open(self, hole=None, extra='', dyn=None, lift=None, grow=None, lazy=None):
+    def open(self, hole=None, extra='', dyn=None, lift=None, grow=None, lazy=None, ease=None):
         g = dict(t='g', kids=[])
         if lazy:                # si costruisce solo quando serve: 1 = quando il suo valore lo accende, 'det' = la prima volta che si isola un pezzo
             g['lazy'] = lazy
@@ -109,6 +109,8 @@ class Rec:
                 g['lift'] = lift
             if grow:
                 g['grow'] = grow
+            if ease:            # il suo passo, in millisecondi, quando non va bene quello di tutti
+                g['ease'] = ease
         m = re.search(r'class="\{\{(\w+)\}\}"', extra or '')
         if m:
             g['cls'] = m.group(1)
@@ -146,6 +148,11 @@ class Rec:
         ends = [(c3[0] - r, c3[1] - r, c3[2] - r), (c3[0] + e[0] + r, c3[1] + e[1] + r, c3[2] + e[2] + r)]
         self._op('cyl', ends, c=_r(c3), r=r, len=length, axis={'x': 'y', 'y': 'x', 'z': 'z'}[axis], col=col, **_extra(extra))
 
+    def rod(self, a3, b3, r, col, extra=''):
+        """Un cilindro pieno da a3 a b3, coi fondi chiusi: per i corpi messi di traverso, dove cyl (che segue solo gli assi) non arriva."""
+        lo = tuple(min(a3[i], b3[i]) - r for i in range(3)); hi = tuple(max(a3[i], b3[i]) + r for i in range(3))
+        self._op('rod', [lo, hi], a=_r(a3), b=_r(b3), r=r, col=col, **_extra(extra))
+
     def sphere(self, c3, r, light, dark, extra=''):
         kw = _extra(extra)
         self._op('sph', [(c3[0] - r, c3[1] - r, c3[2] - r), (c3[0] + r, c3[1] + r, c3[2] + r)], c=_r(c3), r=r,
@@ -175,8 +182,13 @@ class Rec:
     def halo(self, pts3, col='#FF7A1A', w=2.8):
         self._op('halo', pts=[_r(q) for q in pts3], col=col, w=round((w + 1.6) / SREF, 3))
 
-    def flow(self, pts3, sw=3.0, col='#FFF0B0'):
-        self._op('flow', pts=[_r(q) for q in pts3])
+    def flow(self, pts3, sw=3.0, col='#FFF0B0', gap=None):
+        """gap: palline più rade (2 = una ogni due), per le correnti piccole."""
+        self._op('flow', pts=[_r(q) for q in pts3], **({'gap': gap} if gap else {}))
+
+    def grid(self, o3, nx, ny, dx, dy, w, d, fill, up=None):
+        """Una griglia di quadretti piatti, tutti uguali: nx per ny, il primo centrato in o3, larghi w (in x) e profondi d (in y)."""
+        self._op('grid', o=_r(o3), n=[ny, nx], d=[dy, dx], s=[d, w], fill=fill, **({'up': up} if up is not None else {}))
 
     def shadow(self, pts3, dz=3.0, grow=5.0, op=0.16, col='#000000'):
         self._op('shadow', pts=[_r(q) for q in pts3], op=op, grow=grow, col=col)

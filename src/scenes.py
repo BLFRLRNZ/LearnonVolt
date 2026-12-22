@@ -8,6 +8,7 @@ I pezzi che dipendono dallo stato stanno in gruppi con opacità ({{g3}}) e
 classe ({{cl3}}) legate a un nome: l'artboard li accende da renderVals().
 """
 import re
+import math
 from iso3d import Scene, build, shade, fmt
 
 BROWN, BLUE, DARK, RED = '#8B5A2B', '#2F6FD6', '#39424F', '#D93A2B'
@@ -447,24 +448,31 @@ def quadro_dentro(sc, W):
 # ---------------------------------------------------------------------------
 # CIRCUITI: il banco
 # ---------------------------------------------------------------------------
-def battery9v(sc, x=10, y=32):
-    sc.shadow([(x, y, 0), (x + 38, y, 0), (x + 38, y + 20, 0), (x, y + 20, 0)], dz=0, grow=1.6, op=0.1, col='#1B2A3A')
-    sc.box(x, y, 0, 10, 20, 14, '#FF8A3D')
-    sc.box(x + 10, y, 0, 28, 20, 14, '#1F2A38')
-    sc.cyl((x + 38, y + 5, 8), 2.6, 2.6, 'x', STEEL)
-    sc.cyl((x + 38, y + 15, 8), 3.3, 2.6, 'x', STEEL)
-    if not sc.mini:
-        sc.text_plane((x + 14, y + 13.5, 14.05), (1, 0, 0), (0, 1, 0), '9 V', 7.5, '#FFFFFF', 700)
-        sc.text_plane((x + 39.5, y + 2.2, 13.6), (0, 1, 0), (0, 0, -1), '+', 5.5, '#FFFFFF', 700, 'middle')
+def battery9v(sc, x=10, y=32, body=True, terms=True, flip=False):
+    """Pila da 9 V. Il polo piccolo è il più. Con flip i due poli sono scambiati: la pila è girata."""
+    if body:
+        sc.shadow([(x, y, 0), (x + 38, y, 0), (x + 38, y + 20, 0), (x, y + 20, 0)], dz=0, grow=1.6, op=0.1, col='#1B2A3A')
+        sc.box(x, y, 0, 10, 20, 14, '#FF8A3D')
+        sc.box(x + 10, y, 0, 28, 20, 14, '#1F2A38')
+        if not sc.mini:
+            sc.text_plane((x + 14, y + 13.5, 14.05), (1, 0, 0), (0, 1, 0), '9 V', 7.5, '#FFFFFF', 700)
+    if terms:
+        plus, minus = (y + 15, y + 5) if flip else (y + 5, y + 15)
+        sc.cyl((x + 38, plus, 8), 2.6, 2.6, 'x', STEEL)
+        sc.cyl((x + 38, minus, 8), 3.3, 2.6, 'x', STEEL)
+        if not sc.mini:
+            sc.text_plane((x + 39.5, plus - 2.8, 13.6), (0, 1, 0), (0, 0, -1), '+', 5.5, '#FFFFFF', 700, 'middle')
 
 
-def holder(sc, hole, x=88, y=44, glowR=None):
-    sc.shadow([(x, y, 0), (x + 22, y, 0), (x + 22, y + 14, 0), (x, y + 14, 0)], dz=0, grow=1.4, op=0.1, col='#1B2A3A')
-    sc.box(x, y, 0, 22, 14, 2.5, '#3A4656')
-    sc.cyl((x + 3, y + 7, 2.5), 1.7, 1, 'z', BRASS)
-    sc.cyl((x + 19, y + 7, 2.5), 1.7, 1, 'z', BRASS)
-    sc.cyl((x + 11, y + 7, 2.5), 4.3, 5, 'z', BRASS)
-    bulb(sc, (x + 11, y + 7, 14.5), 7.4, hole, glowR or 22 * sc.s)
+def holder(sc, hole, x=88, y=44, glowR=None, rot=False):
+    """Portalampada con la sua lampadina. Con rot è girato di un quarto: i due morsetti stanno uno dietro l'altro."""
+    w, d = (14, 22) if rot else (22, 14)
+    sc.shadow([(x, y, 0), (x + w, y, 0), (x + w, y + d, 0), (x, y + d, 0)], dz=0, grow=1.4, op=0.1, col='#1B2A3A')
+    sc.box(x, y, 0, w, d, 2.5, '#3A4656')
+    for tx, ty in (((x + 7, y + 3), (x + 7, y + 19)) if rot else ((x + 3, y + 7), (x + 19, y + 7))):
+        sc.cyl((tx, ty, 2.5), 1.7, 1, 'z', BRASS)
+    sc.cyl((x + w / 2, y + d / 2, 2.5), 4.3, 5, 'z', BRASS)
+    bulb(sc, (x + w / 2, y + d / 2, 14.5), 7.4, hole, glowR or 22 * sc.s)
 
 
 def knife(sc, closed_hole, open_hole, x=66, y=63.5):
@@ -499,7 +507,7 @@ def resistor(sc, x0, y, z, length=12, r=2.3, variants=False):
         for dx, col in zip((1.6, 3.9, 6.2), cols):
             sc.cyl((x0 + dx * k, y, z), r + 0.12, 1.2 * k, 'x', col, cap=shade(col, 1.1))
     if variants:
-        for hole, cols in BANDS.items():
+        for hole, cols in (variants if isinstance(variants, dict) else BANDS).items():
             sc.open(hole)
             bands(cols)
             sc.close()
@@ -509,14 +517,19 @@ def resistor(sc, x0, y, z, length=12, r=2.3, variants=False):
     sc.cyl((x0 + length - 0.6, y, z), r, 0.6, 'x', '#D9B77E')
 
 
-def led(sc, x, y, z, hole, col='#E53935', glowR=None):
-    sc.line([(x - 2, y, z - 4), (x - 2, y, z)], '#9AA3AF', 1.4)
-    sc.line([(x + 2, y, z - 4), (x + 2, y, z)], '#9AA3AF', 1.4)
+def led_head(sc, x, y, z, hole, col='#E53935', glowR=None, light=('#FF5A4D', '#FFE1DC')):
+    """La testa di un LED, senza piedini. light: il colore dell'alone e quello della cupola accesa."""
     sc.cyl((x, y, z), 3.4, 1, 'z', shade(col, 0.8))
     sc.cyl((x, y, z + 1), 3, 4, 'z', col)
     sc.sphere((x, y, z + 5), 3, shade(col, 1.6), shade(col, 0.75))
-    sc.glow((x, y, z + 4), glowR or 15 * sc.s, '#FF5A4D', extra=f' opacity="{H(hole)}"', inner=0.8)
-    sc.sphere((x, y, z + 5), 3, '#FFE1DC', '#FF5A4D', extra=f' opacity="{H(hole)}"')
+    sc.glow((x, y, z + 4), glowR or 15 * sc.s, light[0], extra=f' opacity="{H(hole)}"', inner=0.8)
+    sc.sphere((x, y, z + 5), 3, light[1], light[0], extra=f' opacity="{H(hole)}"')
+
+
+def led(sc, x, y, z, hole, col='#E53935', glowR=None, light=('#FF5A4D', '#FFE1DC')):
+    sc.line([(x - 2, y, z - 4), (x - 2, y, z)], '#9AA3AF', 1.4)
+    sc.line([(x + 2, y, z - 4), (x + 2, y, z)], '#9AA3AF', 1.4)
+    led_head(sc, x, y, z, hole, col, glowR, light)
 
 
 def meter(sc, x=12, y=60):
@@ -608,6 +621,416 @@ def banco(sc):
     sc.open('f2')
     sc.flow([(73, 43, 2.8), (73, 38, 1), (73, 24, 1), (70, 19, 1), (68, 16, 4), (87, 16, 4), (89, 16, 3.2), (93, 16, 3.2), (96, 18, 1), (97, 33, 1), (93, 39, 1), (89, 43, 2.8)])
     sc.close()
+    if getattr(sc, 'rec', False):
+        _banco_dopo(sc)
+
+
+def capacitor(sc, x, y, r=5, h=15, z0=2.4, along='x'):
+    """Condensatore elettrolitico in piedi. I due piedini stanno lungo x (o lungo y): il meno è quello dal lato della striscia chiara."""
+    ux, uy = (1, 0) if along == 'x' else (0, 1)
+    for k in (-2.5, 2.5):
+        sc.line([(x + k * ux, y + k * uy, 0.6), (x + k * ux, y + k * uy, z0)], '#9AA3AF', 1.6)
+    sc.cyl((x, y, z0), r, h, 'z', '#234A7D')
+    if along == 'x':
+        sc.box(x + r * 0.62, y - 1.6, z0 + 1, r * 0.42, 3.2, h - 2, '#C9D3DF')
+    else:
+        sc.box(x - 1.6, y + r * 0.62, z0 + 1, 3.2, r * 0.42, h - 2, '#C9D3DF')
+    sc.cyl((x, y, z0 + h), r * 0.9, 0.25, 'z', '#D5DAE1')
+    sc.line([(x - r * 0.55, y, z0 + h + 0.3), (x + r * 0.55, y, z0 + h + 0.3)], '#8A929C', 0.9, track=False)
+    sc.line([(x, y - r * 0.55, z0 + h + 0.3), (x, y + r * 0.55, z0 + h + 0.3)], '#8A929C', 0.9, track=False)
+
+
+def diode(sc, a, b, r=1.7, body=0.36):
+    """Un diodo tra i punti a e b: la corrente passa da a verso b. Il corpo sta a metà strada, la fascia chiara dal lato di b (il catodo)."""
+    def at(t):
+        return tuple(a[i] + (b[i] - a[i]) * t for i in range(3))
+    sc.line([a, at(0.5 - body / 2)], '#9AA3AF', 1.5)
+    sc.line([at(0.5 + body / 2), b], '#9AA3AF', 1.5)
+    sc.rod(at(0.5 - body / 2), at(0.5 + body / 2), r, '#20262E')
+    sc.rod(at(0.5 + body * 0.2), at(0.5 + body * 0.37), r + 0.1, '#D5DAE1')
+
+
+def plate(sc, pts, col='#E3E8EE'):
+    """Un cartellino chiaro steso sul banco sotto una scritta o un simbolo: nella scena quasi non si nota,
+    a pezzo isolato dà alla scritta il suo fondo (e la fa entrare nell'inquadratura). Sta a 0,3: sopra il foglio, sotto le scritte (che stanno a 0,5)."""
+    sc.poly([(x, y, 0) for x, y in pts], col, extra=' data-up="0.3"', track=False)
+
+
+def diode_mark(sc, c, d, size=2.3, col='#3A4656'):
+    """Il simbolo del diodo disegnato sul piano accanto al pezzo: la freccia punta nel verso d (che ha lunghezza 1), dove passa la corrente."""
+    (cx, cy), (dx, dy) = c, d
+    nx, ny = -dy, dx
+    tip = (cx + dx * size, cy + dy * size)
+    m, back = size + 1.0, size * 0.7 + 1.0                                         # il cartellino: un po' di margine attorno al simbolo
+    plate(sc, [(tip[0] + dx * 1.1 + nx * m, tip[1] + dy * 1.1 + ny * m), (tip[0] + dx * 1.1 - nx * m, tip[1] + dy * 1.1 - ny * m),
+               (cx - dx * back - nx * m, cy - dy * back - ny * m), (cx - dx * back + nx * m, cy - dy * back + ny * m)])
+    sc.poly([(tip[0], tip[1], 0), (cx - dx * size * 0.7 + nx * size, cy - dy * size * 0.7 + ny * size, 0), (cx - dx * size * 0.7 - nx * size, cy - dy * size * 0.7 - ny * size, 0)],
+            col, extra=' data-up="0.4"', track=False)
+    sc.line([(tip[0] + nx * size, tip[1] + ny * size, 0.5), (tip[0] - nx * size, tip[1] - ny * size, 0.5)], col, 1.6, track=False)
+
+
+def transistor(sc, x, y):
+    """Transistor NPN nel suo contenitore a mezzaluna (TO-92), ingrandito: la faccia piatta guarda chi guarda, i piedini sono collettore, base ed emettitore da sinistra.
+    Il corpo è un cilindro tagliato da un piano: si costruisce a facce, ognuna col suo chiaroscuro, perché un cilindro intero sbucherebbe dalla faccia piatta."""
+    r, z0, z1, col = 5.2, 5, 12, '#20262E'
+    cy, fy = y - 2.6, y + 0.6                                                    # il centro del cilindro, e dove passa la faccia piatta
+    a0, n = math.acos((fy - cy) / r), 18
+    arc = [(x + r * math.sin(a), cy + r * math.cos(a)) for a in (a0 + (2 * math.pi - 2 * a0) * i / n for i in range(n + 1))]
+    lit = lambda nx, ny, nz: shade(col, 0.74 + 0.62 * max(0.0, 0.284 * nx + 0.521 * ny + 0.805 * nz))      # la stessa luce delle altre forme
+    flat = ' data-up="0"'
+    for dx in (-4.5, 0, 4.5):
+        sc.line([(x + dx, y, 0.6), (x + dx, y, z0)], '#9AA3AF', 1.6)
+    for i in range(n):
+        (px, py), (qx, qy) = arc[i], arc[i + 1]
+        am = a0 + (2 * math.pi - 2 * a0) * (i + 0.5) / n
+        sc.poly([(px, py, z0), (qx, qy, z0), (qx, qy, z1), (px, py, z1)], lit(math.sin(am), math.cos(am), 0), extra=flat)
+    (rx, ry), (lx, ly) = arc[0], arc[-1]
+    sc.poly([(rx, ry, z0), (lx, ly, z0), (lx, ly, z1), (rx, ry, z1)], lit(0, 1, 0), extra=flat)
+    sc.poly([(px, py, z1) for px, py in arc], shade(col, 1.13), extra=flat)                      # il coperchio: appena più chiaro, resta una capsula nera
+    sc.poly([(px, py, z0) for px, py in arc], shade(col, 0.7), extra=flat)
+    sc.text_plane((x, fy + 0.06, 9.8), (1, 0, 0), (0, 0, -1), 'NPN', 3, '#C6CCD6', 700, 'middle')
+    plate(sc, [(x - 7.4, y + 3.0), (x + 7.4, y + 3.0), (x + 7.4, y + 8.2), (x - 7.4, y + 8.2)])
+    for dx, name in ((-4.5, 'C'), (0, 'B'), (4.5, 'E')):
+        sc.text_plane((x + dx, y + 6.6, 0.5), (1, 0, 0), (0, 1, 0), name, 3.6, '#3A4656', 700, 'middle')
+
+
+def _banco_dopo(sc):
+    """Circuiti, lezioni 6-12: da qui ogni lezione riordina il banco col suo circuito.
+    Solo per il 3D vero; ogni gruppo si costruisce la prima volta che arriva la sua lezione."""
+    blk, grey, lead, ink, cu = '#2B3440', '#8FA0B5', '#9AA3AF', '#3A4656', '#C8752F'
+    TP, TM = (46.5, 31, 8), (46.5, 41, 8)                                        # i due poli della pila
+
+    def up(h):
+        return f' data-up="{h}"'
+
+    def lesson(n):
+        sc.open(f'g{n}', f' class="{H("cl" + str(n))}"', lazy=1)
+
+    def wires(col, *paths, sw=2.8):
+        sc.tag('fili')
+        for q in paths:
+            sc.cable(q, col, sw)
+        sc.tag()
+
+    def flow(name, pts, gap=None):
+        sc.open(name)
+        sc.flow(pts, gap=gap)
+        sc.close()
+
+    sc.quiet = True
+
+    # ---- 6 · serie e parallelo: due portalampada e tre modi di collegarli ----------------------------------------
+    lesson(6)
+    red0 = [TP, (49.5, 32.5, 5.5), (52.5, 35.5, 3.8), (55, 37, 3.4)]
+    retA = [(71, 37, 3.4), (72, 41, 3.6), (72, 45.5, 1), (72, 56, 1), (50, 56, 1), (50, 44, 1), (49, 41.5, 5), TM]
+    serJ = [(71, 37, 3.4), (74, 37, 5.2), (78, 37, 5.2), (81, 37, 3.4)]
+    retB = [(97, 37, 3.4), (98, 41, 3.6), (98, 45.5, 1), (98, 56, 1), (50, 56, 1), (50, 44, 1), (49, 41.5, 5), TM]
+    parR = [(55, 37, 3.4), (56, 33, 3.6), (56, 28.5, 1), (58, 26, 1), (79, 26, 1), (81, 28.5, 1), (81, 33, 3.6), (81, 37, 3.4)]
+    parB = [(97, 37, 3.4), (96, 41, 3.6), (96, 46, 1), (94, 49, 1), (77, 49, 1), (75, 46.5, 1.2), (73.5, 41.5, 3.6), (71, 37, 3.4)]
+    sc.halo(red0)
+    wires(RED, red0)
+    sc.tag('lampadina')
+    holder(sc, 'l6a', 52, 30)
+    sc.tag('lampada2')
+    holder(sc, 'l6b', 78, 30)
+    sc.tag()
+    sc.open('w6r')                                                               # una sola, o in parallelo: dalla prima si torna alla pila
+    wires(blk, retA)
+    sc.close()
+    sc.open('w6s')                                                               # in serie: un ponticello dalla prima alla seconda, e si torna dalla seconda
+    wires('#F2C200', serJ, sw=2.4)
+    wires(blk, retB)
+    sc.close()
+    sc.open('w6p')                                                               # in parallelo: morsetto con morsetto
+    sc.halo(parR, w=2.4)
+    wires(RED, parR)
+    wires(blk, parB)
+    sc.close()
+    flow('f61', red0 + [(63, 37, 7)] + retA)
+    flow('f6s', red0 + [(63, 37, 7)] + serJ + [(89, 37, 7)] + retB)
+    flow('f6p', red0 + parR[1:] + [(89, 37, 7)] + parB[1:] + retA[1:])
+    sc.close()
+
+    # ---- 7 · il condensatore: tiene acceso il LED quando la pila non c'è più --------------------------------------
+    lesson(7)
+    w1 = [TP, (50, 29.5, 6), (53, 25, 5.4), (56, 22.5, 5.2)]
+    w2 = [(70, 22.5, 5.2), (73.5, 22.5, 3.6), (76.5, 22.6, 1), (81.5, 23.2, 1), (85.5, 24, 1)]
+    w3 = [(85.5, 24, 1), (84.5, 29, 1), (80, 37, 1), (62, 45, 1), (57.5, 50, 1), (56.5, 55.5, 2), (57, 58, 4)]
+    w4 = [(84, 58, 0.9), (89, 58, 1), (95, 54, 1), (96.5, 33, 1), (94, 26.5, 1), (90.5, 24, 1)]
+    w5 = [(84, 58, 0.9), (84.5, 64, 1), (81, 68, 1), (51, 68, 1), (50, 46, 1), (49, 41.5, 5), TM]
+    through = [(60, 58, 4), (72, 58, 4), (80, 58, 4), (82, 58, 8), (84, 58, 4)]
+    sc.halo(w1)
+    sc.open('k71')
+    sc.halo(w2)
+    sc.close()
+    sc.open('h7')                                                                # finché il condensatore ha tensione, il filo verso il LED resta «vivo»
+    sc.halo(w3)
+    sc.close()
+    wires(RED, w1, w2, w3)
+    wires(blk, w4, w5)
+    sc.tag('interruttore')
+    knife(sc, 'k71', 'k70', 52, 18)
+    sc.tag('condensatore')
+    capacitor(sc, 88, 24)
+    sc.tag('resled')
+    sc.line([(57, 58, 4), (60, 58, 4)], lead, 1.8)
+    sc.line([(72, 58, 4), (80, 58, 4)], lead, 1.8)
+    resistor(sc, 60, 58, 4)
+    led(sc, 82, 58, 4, 'led7')
+    sc.tag()
+    flow('f7', w1 + [(70, 22.5, 5.6)] + w2[1:] + w3[1:] + through + w5)
+    flow('f7d', w3 + through + w4 + [(88, 24, 6), (85.5, 24, 1)])
+    sc.close()
+
+    # ---- 8 · il diodo e il ponte: la pila si gira, e si vede chi lascia passare ----------------------------------
+    lesson(8)
+    railA = [(46.5, 31, 8), (50, 30, 4.5), (52, 26.5, 1), (52, 14, 1), (54, 12, 1), (97, 12, 1)]
+    railB = [(46.5, 41, 8), (50, 42, 4.5), (52, 45.5, 1), (52, 68, 1), (54, 70, 1), (97, 70, 1)]
+    sc.tag('pila')
+    battery9v(sc, 6, 26, terms=False)
+    sc.open('b8n')
+    battery9v(sc, 6, 26, body=False)
+    sc.close()
+    sc.open('b8f')
+    battery9v(sc, 6, 26, body=False, flip=True)
+    sc.close()
+    sc.tag()
+    sc.open('b8n')
+    sc.halo(railA)
+    sc.close()
+    sc.open('b8f')
+    sc.halo(railB)
+    sc.close()
+    wires(grey, railA, railB)
+    sc.tag('diodo')                                                              # un diodo solo, in fila con la lampadina
+    diode(sc, (62, 14.5, 2.4), (62, 28.5, 2.4))
+    diode_mark(sc, (67.6, 21.5), (0, 1))
+    sc.tag()
+    wires(grey, [(62, 12, 1), (62, 14.5, 2.4)], [(62, 28.5, 2.4), (62, 33.5, 3.2), (62, 37, 3.4)], [(62, 53, 3.4), (62, 57, 3.2), (62, 60, 1), (62, 70, 1)], sw=2.2)
+    sc.tag('lampadina')
+    holder(sc, 'l8', 55, 34, rot=True)
+    sc.tag()
+    Nn, Ss, Ww, Ee = (86, 20, 2.4), (86, 62, 2.4), (76, 41, 2.4), (96, 41, 2.4)    # i quattro angoli del rombo
+    sc.tag('ponte')
+    for a, b in ((Nn, Ee), (Ss, Ee), (Ww, Nn), (Ww, Ss)):
+        diode(sc, a, b)
+    for q in (Nn, Ss, Ww, Ee):
+        sc.sphere(q, 1.5, '#E3E7EC', '#8A929C')
+    k = 0.7071                                                                   # i due segni girati di mezzo quarto: visti dal lato solito restano un più e un meno, non una croce storta
+    for (px, py), sign in (((100.5, 42.4), '+'), ((73.7, 42.4), '−')):
+        gx, gy, h = px - 1.34, py - 1.34, 3.1                                      # il centro del segno, e mezzo lato del cartellino
+        plate(sc, [(gx + h, gy), (gx, gy - h), (gx - h, gy), (gx, gy + h)])
+        sc.text_plane((px, py, 0.5), (k, -k, 0), (k, k, 0), sign, 5.4, ink, 700, 'middle')
+    sc.tag()
+    wires(grey, [(86, 12, 1), (86, 16, 1.6), Nn], [(86, 70, 1), (86, 66, 1.6), Ss], sw=2.2)
+    sc.tag('resled')
+    sc.line([Ee, (93.5, 41, 3.6)], lead, 1.6)
+    resistor(sc, 86, 41, 3.6, 7.5, 1.7)
+    sc.line([(86, 41, 3.6), (83.4, 41, 3.6)], lead, 1.6)
+    led(sc, 81.4, 41, 4, 'led8', glowR=11 * sc.s)
+    sc.line([(79.4, 41, 0.8), Ww], lead, 1.6)
+    sc.tag()
+    lamp = [(62, 12, 1), (62, 14.5, 2.4), (62, 28.5, 2.4), (62, 37, 3.4), (62, 45, 7), (62, 53, 3.4), (62, 60, 1), (62, 70, 1)]
+    load = [Ee, (93.5, 41, 3.6), (83.4, 41, 3.6), (81.4, 41, 8), (79.4, 41, 2), Ww]
+    back = lambda rail: list(reversed(rail[:5]))
+    flow('f8a', railA[:5] + lamp + back(railB))
+    flow('f8n', railA[:5] + [(86, 12, 1), Nn] + load + [Ss, (86, 70, 1)] + back(railB))
+    flow('f8r', railB[:5] + [(86, 70, 1), Ss] + load + [Nn, (86, 12, 1)] + back(railA))
+    sc.close()
+
+    # ---- 9 · il transistor: una corrente piccola ne comanda una grande ------------------------------------------
+    lesson(9)
+    redL = [TP, (50, 29.5, 5), (52.5, 25, 1.4), (55.5, 19.5, 1.4), (58.6, 17.4, 3.4), (61, 17, 3.4)]
+    colW = [(77, 17, 3.4), (79.4, 18.6, 3.4), (81.5, 23, 1), (81.5, 37, 1), (81.5, 42, 1)]
+    emiW = [(90.5, 42, 1), (91, 47, 1), (89, 64, 1), (86, 67, 1), (51, 67, 1), (50, 46, 1), (49, 41.5, 5), TM]
+    basW = [TP, (50, 32.5, 5), (53, 37, 1), (55, 48, 1), (56.5, 51.5, 2.4), (58, 52, 4)]
+    basB = [(77, 52, 4), (79.5, 51.6, 1.4), (84, 48.5, 1), (86, 45.5, 1), (86, 42, 1)]
+    sc.halo(redL)
+    wires(RED, redL)
+    wires('#F2C200', colW)
+    wires(blk, emiW)
+    sc.tag('lampadina')
+    holder(sc, 'l9', 58, 10)
+    sc.tag('transistor')
+    transistor(sc, 86, 42)
+    sc.tag()
+    sc.open('bw9')                                                               # il filo che porta corrente alla base: staccato, la base resta a secco
+    sc.halo(basW, w=2.0)
+    wires(RED, basW, sw=2.0)
+    sc.close()
+    sc.line([(58, 52, 4), (62, 52, 4)], lead, 1.8)
+    sc.line([(74, 52, 4), (77, 52, 4)], lead, 1.8)
+    resistor(sc, 62, 52, 4, variants={'r9a': ('#D93A2B', '#D93A2B', '#F08A1D'), 'r9b': ('#F2C200', '#7B4BC2', '#D93A2B')})      # 22 kΩ · 4,7 kΩ
+    wires('#E8E3D5', basB, sw=2.0)
+    flow('f9c', redL + [(69, 17, 7)] + colW + [(86, 40, 6)] + emiW)
+    flow('f9b', basW + [(62, 52, 4), (74, 52, 4)] + basB + [(88.2, 41.4, 3.6)] + emiW, gap=2.6)
+    sc.close()
+
+    # ---- 10 · la breadboard: fori già collegati tra loro, e come sbagliare di un foro ---------------------------
+    lesson(10)
+    X0, PT, RP, RM, zi = 55, 3, 16, 19, 2.6                                       # prima colonna, passo dei fori, i due binari (+ e −), quota delle palline dentro la base
+    col = lambda i: X0 + PT * i
+    sc.tag('breadboard')
+    sc.shadow([(52, 12, 0), (100, 12, 0), (100, 62, 0), (52, 62, 0)], dz=0, grow=1.6, op=0.1, col='#1B2A3A')
+    sc.open('bb10')                                                              # la plastica: nella vista «dentro» si fa trasparente
+    sc.box(52, 12, 0, 48, 50, 4, '#E9E8E1', top='#F3F2EC')
+    sc.close()
+    sc.open('st10')                                                              # le mollette di metallo: due binari lunghi, e una striscia ogni cinque fori
+    sc.poly([(52.4, 12.4, 0), (99.6, 12.4, 0), (99.6, 61.6, 0), (52.4, 61.6, 0)], '#2A323D', extra=up(0.9), track=False)                # sopra il foglio bianco del banco, sotto le strisce
+    sc.grid((X0 + 21, RP, 1.2), 1, 2, 0, 3, 44, 1.7, '#E3E8EE', up=0)
+    sc.grid((X0, 32, 1.2), 15, 2, PT, 20, 1.7, 14.4, '#E3E8EE', up=0)
+    sc.close()
+    sc.grid((X0, RP, 4), 15, 2, PT, 3, 1.2, 1.2, '#2B3440', up=0.04)
+    sc.grid((X0, 26, 4), 15, 5, PT, 3, 1.2, 1.2, '#2B3440', up=0.04)
+    sc.grid((X0, 46, 4), 15, 5, PT, 3, 1.2, 1.2, '#2B3440', up=0.04)
+    sc.line([(53.5, 14.2, 4.15), (98.5, 14.2, 4.15)], '#D93A2B', 1.3, track=False)
+    sc.line([(53.5, 20.8, 4.15), (98.5, 20.8, 4.15)], '#2F6FD0', 1.3, track=False)
+    sc.poly([(52.6, 40.6, 4), (99.4, 40.6, 4), (99.4, 43.4, 4), (52.6, 43.4, 4)], '#CFCEC6', extra=up(0.04), track=False)
+    sc.tag()
+    inR = [TP, (50, 29, 7), (53, 21.5, 8), (col(0), RP, 7.2)]
+    inB = [TM, (50, 38, 7.5), (53.5, 26, 8.6), (col(1), RM, 7.6)]
+    jr = [(col(3), RP, 3.6), (col(3), RP, 7.4), (col(3), 26, 7.4), (col(3), 26, 3.6)]
+    jb = [(col(7), 58, 3.6), (col(7), 58, 8), (82, 50, 10.5), (86.5, 31, 10.5), (col(11), RM, 8), (col(11), RM, 3.6)]
+    sc.halo(inR, w=2.2)
+    wires(RED, inR, sw=2.2)
+    wires(blk, inB, sw=2.2)
+    wires(RED, jr, sw=1.6)
+    wires(blk, jb, sw=1.6)
+    sc.tag('fili')
+    sc.line([(col(0), RP, 7.2), (col(0), RP, 3.6)], lead, 1.5)
+    sc.line([(col(1), RM, 7.6), (col(1), RM, 3.6)], lead, 1.5)
+    sc.tag('resled')
+    sc.open('ro10')                                                              # la resistenza al posto giusto: dalla fila 3 alla fila 7, dove sta il LED
+    sc.line([(col(3), 32, 3.6), (col(3), 32, 7), (col(3) + 2, 32, 7)], lead, 1.5)
+    resistor(sc, col(3) + 2, 32, 7, 8, 1.6)
+    sc.line([(col(7) - 2, 32, 7), (col(7), 32, 7), (col(7), 32, 3.6)], lead, 1.5)
+    sc.close()
+    sc.open('re10')                                                              # un foro più in là: arriva alla fila 6, che non tocca nessuno
+    sc.line([(col(3), 32, 3.6), (col(3), 32, 7), (col(3) + 1.5, 32, 7)], lead, 1.5)
+    resistor(sc, col(3) + 1.5, 32, 7, 6, 1.6)
+    sc.line([(col(6) - 1.5, 32, 7), (col(6), 32, 7), (col(6), 32, 3.6)], lead, 1.5)
+    sc.close()
+    sc.line([(col(7), 38, 3.6), (col(7), 38, 8.4), (col(7), 40.2, 9)], lead, 1.4)       # il LED sta a cavallo della scanalatura
+    sc.line([(col(7), 46, 3.6), (col(7), 46, 8.4), (col(7), 43.8, 9)], lead, 1.4)
+    led_head(sc, col(7), 42, 9, 'led10')
+    sc.tag()
+    flow('f10', inR + [(col(0), RP, zi), (col(3), RP, zi)] + jr[1:3] + [(col(3), 26, zi), (col(3), 32, zi), (col(3), 32, 7), (col(7), 32, 7), (col(7), 32, zi), (col(7), 38, zi), (col(7), 38, 8.4), (col(7), 42, 12),
+                        (col(7), 46, 8.4), (col(7), 46, zi), (col(7), 58, zi)] + jb[1:-1] + [(col(11), RM, zi), (col(1), RM, zi)] + list(reversed(inB)))
+    sc.close()
+
+    # ---- 11 · il magnete e la bobina: qui la pila non c'è ------------------------------------------------------
+    lesson(11)
+    cx, cy = 78, 40
+    sc.tag('bobina')
+    sc.shadow([(66, 30, 0), (90, 30, 0), (90, 50, 0), (66, 50, 0)], dz=0, grow=1.5, op=0.1, col='#1B2A3A')
+    sc.box(66, 30, 0, 24, 20, 3, '#3A4656')
+    sc.cyl((cx, cy, 3), 5.2, 47, 'z', '#DCE6EE', extra=' opacity="0.28"')         # il tubo: ci si vede dentro
+    for z in (15.2, 28):                                                          # le due guance del rocchetto
+        sc.cyl((cx, cy, z), 8.2, 0.8, 'z', '#2B323C')
+    sc.cyl((cx, cy, 16), 6.8, 12, 'z', cu, extra=' opacity="0.6"')                # l'avvolgimento: si intravede il magnete che passa
+    for i in range(7):
+        sc.cyl((cx, cy, 16.9 + i * 1.7), 6.9, 0.35, 'z', '#9F5A1F', extra=' opacity="0.8"')
+    sc.tag()
+    sc.open(None, dyn='mag', lift='mz', ease=45)                                  # il magnete: sale e scende seguendo un valore
+    sc.tag('magnete')
+    sc.cyl((cx, cy, 42), 3.9, 3.6, 'z', '#D93A2B')
+    sc.cyl((cx, cy, 38.4), 3.9, 3.6, 'z', '#2F6FD0')
+    sc.tag()
+    sc.close()
+    capoA = [(71.6, 40, 16.6), (68.5, 43, 6), (66.5, 46, 3.2), (63.5, 50, 1), (53, 54.5, 1), (52, 58, 0.9), (54, 60, 0.9)]
+    giro = [(54, 60, 0.9), (52, 61, 0.9), (52, 66, 1), (74, 66, 1), (74, 61, 0.9), (72, 60, 0.9)]
+    capoB = [(84.4, 40, 27.4), (88, 43, 12), (89, 47, 3.3), (88, 52, 1), (66, 55, 1), (63, 57, 1), (63, 60, 0.9)]
+    wires(cu, capoA, giro, capoB, [(58, 60, 0.9), (68, 60, 0.9)], sw=1.2)
+    sc.tag('resled')
+    led(sc, 56, 60, 4, 'led11a')
+    led(sc, 70, 60, 4, 'led11b', col='#2FBF5F', light=('#5BFF8E', '#E6FFEE'))
+    sc.tag()
+    sc.close()
+
+    # ---- 12 · l'alimentatore: dalla presa alla continua --------------------------------------------------------
+    lesson(12)
+    iron = '#59616E'
+    sc.tag('trasformatore')
+    sc.shadow([(3, 28, 0), (44, 28, 0), (44, 44, 0), (3, 44, 0)], dz=0, grow=1.6, op=0.1, col='#1B2A3A')
+    sc.box(8, 30, 0, 32, 12, 5, iron)                                             # il nucleo di ferro: due gioghi e due colonne
+    sc.box(8, 30, 21, 32, 12, 5, iron)
+    sc.box(8, 30, 5, 7, 12, 16, iron)
+    sc.box(33, 30, 5, 7, 12, 16, iron)
+    sc.cyl((11.5, 36, 6), 8, 14, 'z', '#A85A24')                                  # il primario: tante spire sottili
+    for i in range(9):
+        sc.cyl((11.5, 36, 6.8 + i * 1.5), 8.1, 0.3, 'z', '#7A3F17')
+    sc.cyl((36.5, 36, 6), 7, 14, 'z', '#E09A52')                                  # il secondario: poche spire, più grosse
+    for i in range(4):
+        sc.cyl((36.5, 36, 7.6 + i * 3.4), 7.15, 0.5, 'z', '#B9722F')
+    sc.cable([(6.5, 42.5, 8), (4.5, 48, 3), (1.5, 55, 1), (-2.5, 58.5, -2.5), (-9, 62, -4.2)], '#1B2028', 3.4)       # il cavo di rete esce dal banco
+    plate(sc, [(7.8, 49.0), (20.4, 49.0), (20.4, 55.0), (7.8, 55.0)])
+    plate(sc, [(28.8, 49.0), (40.4, 49.0), (40.4, 55.0), (28.8, 55.0)])
+    sc.text_plane((9, 53, 0.5), (1, 0, 0), (0, 1, 0), '230 V', 4.4, '#C4410F', 700)
+    sc.text_plane((30, 53, 0.5), (1, 0, 0), (0, 1, 0), '7,5 V', 4.4, ink, 700)
+    sc.tag()
+    ac1 = [(42.6, 33, 9), (46, 32.6, 4), (49.5, 32.5, 1), (53.5, 32.5, 1)]
+    ac2 = [(42.6, 39, 9), (46, 39.4, 4), (49.5, 39.5, 1), (53.5, 39.5, 1)]
+    plus = [(60.5, 32.5, 1), (64, 30.5, 1), (66, 26, 1), (68, 24, 1), (89, 24, 1), (89, 25.6, 1.8), (89, 28, 3.4)]
+    minus = [(60.5, 39.5, 1), (64, 41.5, 1), (66, 46, 1), (68, 48, 1), (89, 48, 1), (89, 46.4, 1.8), (89, 44, 3.4)]
+    wires(grey, ac1, ac2, sw=2.2)
+    sc.halo(plus)
+    wires(RED, plus)
+    wires(blk, minus)
+    sc.tag('ponte')                                                               # il ponte in un pezzo solo: quattro diodi in un blocchetto
+    for x, y in ((53.5, 32.5), (53.5, 39.5), (60.5, 32.5), (60.5, 39.5)):
+        sc.line([(x, y, 0.8), (x, y, 2.6)], lead, 1.5)
+    sc.box(52, 31, 2.6, 10, 10, 6, '#20262E', top='#20262E')
+    for x, y, t in ((54.3, 34.6, '~'), (54.3, 40.6, '~'), (59.7, 34.6, '+'), (59.7, 40.6, '−')):
+        sc.text_plane((x, y, 8.66), (1, 0, 0), (0, 1, 0), t, 3.2, '#C6CCD6', 700, 'middle')
+    sc.tag('lampadina')
+    holder(sc, 'l12', 82, 25, glowR=13 * sc.s, rot=True)
+    sc.tag()
+    sc.open('c12', f' class="{H("k12")}"')                                        # il condensatore arriva per ultimo
+    sc.tag('condensatore')
+    capacitor(sc, 74, 36, along='y')
+    sc.tag()
+    wires(RED, [(74, 33.5, 1), (74, 24, 1)], sw=2.0)
+    wires(blk, [(74, 38.5, 1), (74, 48, 1)], sw=2.0)
+    sc.close()
+    # l'oscilloscopio: uno schermo in piedi sul fondo del banco, con la tensione disegnata nel tempo
+    X1, X2, Z1, Z2, YS, zero, amp = 50, 100, 3, 42, 8, 21, 13                     # amp: quante unità valgono 10 volt
+    trace, white = INK['mat'], '#F4F2EC'
+    sc.tag('oscilloscopio')
+    for x in (52, 96):
+        sc.box(x, 6.2, 0, 2, 2, 3.2, '#3A4656')
+    sc.poly([(X1, YS - 0.5, Z1), (X2, YS - 0.5, Z1), (X2, YS - 0.5, Z2), (X1, YS - 0.5, Z2)], '#0E1F18', stroke=trace, sw=1.0, extra=up(0.02), track=False)
+    sc.line([(X1 + 2, YS, zero), (X2 - 2, YS, zero)], trace, 1.0, ' opacity="0.55"', track=False)
+    for dz in (amp, -amp):
+        sc.line([(X1 + 2, YS, zero + dz), (X2 - 2, YS, zero + dz)], trace, 1.0, ' opacity="0.25"', dash='3 3', track=False)
+    for txt, dz in (('+10 V', amp), ('0', 0), ('−10 V', -amp)):
+        sc.text_plane((X2 - 2.2, YS, zero + dz + 1), (1, 0, 0), (0, 0, -1), txt, 2.4, trace, 600, 'end')
+
+    def curve(fn, n=72):
+        return [(X1 + 3 + (X2 - X1 - 6) * i / n, YS, zero + fn(i / n)) for i in range(n + 1)]
+
+    peak, drop = amp * 1.06, amp * 0.14                                           # 7,5 V efficaci hanno un picco di 10,6 V; i due diodi del ponte ne tolgono 1,4
+    sine = lambda t: peak * math.sin(4 * math.pi * t)
+    humps = lambda t: max(0.0, peak * abs(math.sin(4 * math.pi * t)) - drop)
+
+    def saw(t):                                                                   # il condensatore si ricarica a ogni gobba e tra una e l'altra cala appena: da 9,2 a 8,75 V
+        u = ((t - 0.125) / 0.25) % 1
+        return max(peak - drop - amp * 0.048 * u, humps(t))
+    for name, fn, ghost, cap in (('w1', sine, None, '7,5 V alternati'), ('w2', humps, sine, 'raddrizzata'), ('w3', saw, humps, '9 V continui')):
+        sc.open(name)
+        if ghost:
+            sc.line(curve(ghost), trace, 1.0, ' opacity="0.3"', track=False)
+        sc.line(curve(fn), '#FFC918', 2.2, track=False)
+        sc.text_plane((X1 + 2.4, YS, Z2 - 4.6), (1, 0, 0), (0, 0, -1), cap, 3.2, white, 600)
+        sc.close()
+    for name, path in (('pr1', [(55, YS + 0.4, 4), (53, 14, 1.6), (49.5, 24, 1.4), (48.2, 31, 2.4)]), ('pr2', [(70, YS + 0.4, 4), (70, 14, 1.6), (70, 21, 1.4), (70, 23.4, 2)])):
+        sc.open(name)                                                             # la sonda: dove sta guardando lo schermo
+        sc.cable(path, '#F2C200', 1.2)
+        sc.sphere(path[-1], 1.3, '#FFE58A', '#D9A400')
+        sc.close()
+    sc.tag()
+    flow('f12', plus + [(89, 36, 7)] + list(reversed(minus)))
+    sc.close()
+    sc.quiet = False
 
 
 # ---------------------------------------------------------------------------
@@ -657,6 +1080,12 @@ RIDE = {'scheda': {k: 'top' for k in ('quarzo', 'connettore', 'smd', 'scheda', '
 FITS = {'scheda': {'xray': dict(lo=(-12, 0, -1.8), hi=(100, 70, 15.6 + LIFT6)),
                    'schema': dict(lo=(-15, -7, 0), hi=(115, 70, 50), az=24, pol=62),
                    'panel': dict(lo=(-11, -11, 0), hi=(216, 156, 12))}}
+# il banco dei Circuiti: i pezzi nuovi delle lezioni 6-12, il magnete che porta con sé il suo punto, le due lezioni più alte
+SPOTS['banco'].update({'lampada2': (89, 37, 22.3), 'condensatore': (88, 24, 18), 'diodo': (62, 15.6, 3.2), 'ponte': (86, 62, 4), 'transistor': (86, 39.4, 12.4),
+                       'breadboard': (98.5, 60.5, 4.2), 'bobina': (88.5, 48.5, 3.2), 'magnete': (78, 40, 46), 'trasformatore': (24, 36, 26.5), 'oscilloscopio': (82, 8, 43)})
+RIDE['banco'] = {'magnete': 'mag'}
+FITS['banco'] = {'bobina': dict(lo=(0, 4, -5), hi=(104, 80, 52)), 'alim': dict(lo=(-9, 4, -5), hi=(104, 80, 44))}
+
 
 
 def smd(sc, x, y, col, w=3.2, d=2.4, h=1.1):

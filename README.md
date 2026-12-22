@@ -4,21 +4,30 @@
 
 Un'app per imparare l'elettricità facendo. Ci sono tre laboratori, ognuno parte da un ambiente 3D vuoto e ogni lezione fa comparire un pezzo da provare:
 
-- **Circuiti**: un banco di lavoro con pila, fili, lampadina, interruttore, resistenza, LED e multimetro.
+- **Circuiti**: un banco di lavoro che parte da pila, fili e lampadina e arriva a condensatore, diodi, transistor, breadboard, bobina e alimentatore.
 - **Elettricista**: la stanza di una casa, dal contatore al quadro, ai cavi nei tubi, alla lampada con il suo interruttore e al deviatore.
 - **Schede e PCB**: una scheda che nasce strato dopo strato, dal laminato ai componenti saldati, e poi si guarda dentro: vie, piano di massa, schema, produzione.
 
 L'alone arancione dice dove c'è tensione, i trattini che scorrono dicono dove passa corrente, e i due display in basso le misurano.
 
-## Cosa c'è nella versione 0.6
+## Cosa c'è nella versione 0.7
 
+- **Circuiti ha tutte e dodici le lezioni.** Dopo le prime cinque il banco si riordina a ogni lezione col suo circuito: serie e parallelo, il condensatore, il diodo e il ponte, il transistor, la breadboard, il magnete e la bobina, l'alimentatore.
+- **Serie e parallelo**: due lampadine e tre modi di collegarle. I display dicono quando si dividono la tensione e quando sommano le correnti.
+- **Il condensatore tiene acceso il LED**: apri l'interruttore e per un paio di secondi la corrente la dà lui, mentre sul display la tensione cala.
+- **La pila si gira**: il diodo da solo blocca e la lampadina si spegne; il ponte di quattro diodi raddrizza e il LED resta acceso.
+- **Il transistor** con la base staccata, con 22 kΩ e con 4,7 kΩ: una corrente piccola ne comanda una cento volte più grande.
+- **La breadboard si guarda dentro**: la plastica diventa trasparente e si vedono le strisce di metallo che uniscono i fori. C'è anche l'errore classico: un piedino nel foro accanto.
+- **Il magnete cade nella bobina**, al rallentatore: la tensione va prima da un verso e poi dall'altro, e si accende prima un LED e poi l'altro. Se risale piano, niente.
+- **L'alimentatore**: trasformatore, ponte e condensatore, con un oscilloscopio che mostra l'onda alternata, le gobbe raddrizzate e la continua spianata.
+- **Dieci pezzi nuovi con la loro scheda** e un modello da rigirare: due lampadine, condensatore, diodo, ponte di diodi, transistor, breadboard, bobina, magnete, trasformatore, oscilloscopio.
 - **Schede e PCB ha tutte e dieci le lezioni.** Dopo le prime cinque arrivano: fori e vie, SMD e THT, il piano di massa, dallo schema al layout, come si produce.
 - **Vista in trasparenza**: la scheda diventa di vetro, con lo spessore ingrandito cinque volte. Si vedono il rame di sopra (arancio), quello di sotto (azzurro) e le vie, colonnine di rame che uniscono le due facce.
 - **A foro passante o in superficie**: un selettore lascia sulla scheda una sola famiglia di componenti, e si vede chi la attraversa coi piedini e chi ci sta solo appoggiato.
 - **Il piano di massa si accende e si spegne**: con il piano la corrente di ritorno scende in una via e torna dritta al morsetto; senza, fa il giro lungo su una pista.
 - **Lo schema elettrico** sta in piedi dietro la scheda: scegli un collegamento (+5 V, 3,3 V, massa) e si accende sia sullo schema sia sul rame.
 - **La produzione**: il pannello con quattro schede nella cornice, la pasta saldante sulle piazzole, i pezzi saldati dal forno.
-- **Otto pezzi nuovi con la loro scheda** e un modello da rigirare: via, strato di sotto, montaggio a foro passante, montaggio superficiale, piano di massa, schema, pannello, pasta saldante.
+- **Otto pezzi di Schede e PCB con la loro scheda** e un modello da rigirare: via, strato di sotto, montaggio a foro passante, montaggio superficiale, piano di massa, schema, pannello, pasta saldante.
 - **Banco libero che vive nel tempo**: diciotto pezzi da appoggiare tra due punti, e ognuno fa qualcosa. Ci sono anche i pezzi a tre piedini: il deviatore, che sceglie tra due strade, e il transistor, che una piccola corrente in base apre o chiude. Il motorino fa girare l'elica, il cicalino suona, il condensatore si carica piano, la corrente alternata va e viene, il fusibile salta, la fotoresistenza reagisce a luce e buio, il potenziometro regola, il pulsante torna su da solo. Un LED senza resistenza brilla troppo e dopo un attimo si brucia.
 - **Il banco capisce che cosa monti** e lo dice: pile in fila (in serie) o affiancate (in parallelo), lampadine che si dividono la tensione, il LED al contrario o con pochi volt, il cortocircuito.
 - **Banco che si allarga**: quattro grandezze, da 5 × 4 a 12 × 9 punti. Con due dita (o il tasto destro del mouse) sposti la vista.
@@ -26,7 +35,7 @@ L'alone arancione dice dove c'è tensione, i trattini che scorrono dicono dove p
 - **Una scheda per ogni pezzo**: nei laboratori e sul banco ogni pezzo si isola, si rigira e racconta com'è fatto, come funziona e a che cosa stare attenti. Hanno la loro scheda anche fili, scatole di derivazione, quarzo, connettore e i deviatori della lezione 6. Contatore e quadro elettrico si aprono; all'interruttore a parete si toglie la placca per vedere meccanismo e morsetti.
 - **Scene in 3D vero**: un dito gira, due dita avvicinano e spostano; col mouse trascini, usi la rotella e il doppio clic riporta alla vista iniziale.
 - **Si adatta allo schermo**: telefono, tablet in piedi, tablet sdraiato e computer hanno ciascuno la sua impaginazione.
-- Le 10 lezioni di Schede e PCB, le prime 5 di Circuiti, le prime 5 di Elettricista più quella del deviatore (21 lezioni su 32 previste), con **Atlante** dei pezzi e **Percorso**.
+- Le 12 lezioni di Circuiti, le 10 di Schede e PCB, le prime 5 di Elettricista più quella del deviatore (28 lezioni su 32 previste), con **Atlante** dei pezzi e **Percorso**.
 - I progressi e il circuito del banco restano salvati nel browser del dispositivo. Non c'è nessun server e nessun dato lascia il telefono.
 
 ## Aprirla e installarla sul telefono
@@ -54,7 +63,7 @@ L'alone arancione dice dove c'è tensione, i trattini che scorrono dicono dove p
 python3 src/app.py --senza-immagini     # riscrive index.html, manifest e sw.js
 python3 src/app.py                      # rifà anche icone e anteprima (servono Playwright e Chrome)
 python3 src/appsweep.py 390x844 360x640 # passa tutti gli stati dell'app e segnala testo tagliato o errori
-python3 src/appwalk.py                  # percorre le lezioni 5-10 di Schede e PCB e controlla progressi, Percorso e Atlante
+python3 src/appwalk.py                  # percorre le lezioni di Schede e PCB e di Circuiti, legge i display e controlla progressi, Percorso e Atlante
 ```
 
 - `src/scenes.py`: le tre scene (banco, stanza, scheda), quello che compare a ogni lezione e i modelli da aprire.

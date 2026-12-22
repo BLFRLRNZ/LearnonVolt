@@ -6,7 +6,7 @@
 
 // ---------------------------------------------------------------- i progressi
 var STORE = 'learnonvolt-v1';
-var AVAIL = { circuiti: 5, elettricista: 6, pcb: 10 };      // lezioni pronte in ogni laboratorio
+var AVAIL = { circuiti: 12, elettricista: 6, pcb: 10 };      // lezioni pronte in ogni laboratorio
 var mem = { labs: {}, tab: 0 };                             // copia in memoria: l'app funziona anche se salvare non è permesso
 try { var d = JSON.parse(localStorage.getItem(STORE)); if (d && typeof d === 'object' && d.labs && typeof d.labs === 'object') { mem.labs = d.labs; mem.tab = d.tab | 0; } } catch (e) {}
 function save() { try { localStorage.setItem(STORE, JSON.stringify(mem)); } catch (e) {} }

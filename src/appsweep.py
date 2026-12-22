@@ -3,6 +3,7 @@ import asyncio, json, os, subprocess, sys, time
 APP = os.environ.get('LOV_APP', os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 from playwright.async_api import async_playwright
 PORT = int(os.environ.get('LOV_PORT', 8768))
+SOLO = os.environ.get('LOV_SOLO', '')      # un laboratorio soltanto (circuiti, elettricista, pcb): per riprovare in fretta le sue lezioni
 CHECK = """() => { const app = document.getElementById('app'), s = app.querySelector('.screen'), out = [];
   const A = app.getBoundingClientRect();
   s.querySelectorAll('*').forEach(e => { if (e.closest('svg') || e.closest('.scroll')) return; const cs = getComputedStyle(e);
@@ -31,7 +32,7 @@ CHECK = """() => { const app = document.getElementById('app'), s = app.querySele
 async def main(sizes):
     srv = subprocess.Popen([sys.executable, '-m', 'http.server', str(PORT), '--directory', APP, '--bind', '127.0.0.1'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     time.sleep(0.8)
-    store = json.dumps({'labs': {'circuiti': {'at': 5, 'far': 6}, 'elettricista': {'at': 5, 'far': 6}, 'pcb': {'at': 10, 'far': 11}}, 'tab': 0})
+    store = json.dumps({'labs': {'circuiti': {'at': 12, 'far': 13}, 'elettricista': {'at': 5, 'far': 6}, 'pcb': {'at': 10, 'far': 11}}, 'tab': 0})
     bad = 0; n = 0
     try:
         async with async_playwright() as p:
@@ -57,7 +58,8 @@ async def main(sizes):
                         bad += 1; n += 1; print(size, label, 'TOCCO FALLITO', a, type(e).__name__); return
                     r = await pg.evaluate(CHECK); n += 1
                     if r or errs: bad += 1; print(size, label, r, errs[:2]); errs.clear()
-                for lab, last_lesson in (('circuiti', 5), ('elettricista', 5), ('pcb', 10)):
+                for lab, last_lesson in (('circuiti', 12), ('elettricista', 5), ('pcb', 10)):
+                    if SOLO and lab != SOLO: continue
                     for s in range(last_lesson + 1):
                         u = f'#/{lab}?lezione={s}'
                         await case(f'{lab} L{s}', u)
@@ -73,6 +75,21 @@ async def main(sizes):
                         for k in range(3 if sg else 0):
                             await case(f'{lab} L{s} selettore {k}', u, ['[role=group] .key >> nth=%d' % k])
                             if k and await pg.locator('.pins button[aria-label^="Apri"]').count(): await case(f'{lab} L{s} selettore {k} pezzo', u, ['[role=group] .key >> nth=%d' % k, '.pins button[aria-label^="Apri"] >> nth=-1'])
+                if SOLO in ('', 'circuiti'):
+                    SW = '[role=switch]'
+                    await case('circuiti L7 si scarica', '#/circuiti?lezione=7', [SW, '@attesa 1200'])
+                    await case('circuiti L7 scarico', '#/circuiti?lezione=7', [SW, '@attesa 5200'])
+                    await case('circuiti L7 ricarica', '#/circuiti?lezione=7', [SW, '@attesa 700', SW])
+                    await case('circuiti L7 scarica col pezzo', '#/circuiti?lezione=7', [SW, '@attesa 500', '.pins button[aria-label^="Apri"] >> nth=0'])
+                    await case('circuiti L11 in caduta', '#/circuiti?lezione=11', [SW, '@attesa 900'])
+                    await case('circuiti L11 caduto', '#/circuiti?lezione=11', [SW, '@attesa 2700'])
+                    await case('circuiti L11 risale', '#/circuiti?lezione=11', [SW, '@attesa 2700', SW, '@attesa 1500'])
+                    await case('circuiti L11 risalito', '#/circuiti?lezione=11', [SW, '@attesa 2700', SW, '@attesa 5400'])
+                    await case('circuiti L11 caduta col pezzo', '#/circuiti?lezione=11', [SW, '@attesa 600', '.pins button[aria-label^="Apri"] >> nth=-1'])
+                    await case('circuiti L11 caduto, scheda della bobina', '#/circuiti?lezione=11', [SW, '@attesa 2700', '.pins button[aria-label="Apri la scheda: Bobina"]'])      # i due punti stanno vicini: devono restare toccabili tutti e due
+                    await case('circuiti L11 caduto, scheda del magnete', '#/circuiti?lezione=11', [SW, '@attesa 2700', '.pins button[aria-label="Apri la scheda: Magnete"]'])
+                    await case('circuiti L11 cambio lezione in caduta', '#/circuiti?lezione=11', [SW, '@attesa 500', 'button[aria-label="Lezione precedente"]'])
+                if SOLO: await ctx.close(); continue
                 await case('home 0', '#/'); await case('home 1', '#/', ['.key >> nth=1']); await case('home 2', '#/', ['.key >> nth=2'])
                 await case('deviatore', '#/elettricista/deviatore'); await case('deviatore A', '#/elettricista/deviatore', ['section .key >> nth=0'])
                 await case('deviatore scheda', '#/elettricista/deviatore', ['button:has-text("Scheda")'])

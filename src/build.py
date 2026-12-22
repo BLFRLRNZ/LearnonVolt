@@ -82,7 +82,7 @@ renderVals() {
 return {};
 }
 }'''
-LCD_JS = '''const SEG = { '0': 'abcdef', '1': 'bc', '2': 'abdeg', '3': 'abcdg', '4': 'bcfg', '5': 'acdfg', '6': 'acdefg', '7': 'abc', '8': 'abcdefg', '9': 'abcdfg' };
+LCD_JS = '''const SEG = { '-': 'g', '0': 'abcdef', '1': 'bc', '2': 'abdeg', '3': 'abcdg', '4': 'bcfg', '5': 'acdfg', '6': 'acdefg', '7': 'abc', '8': 'abcdefg', '9': 'abcdfg' };
 const lcd = (txt) => { const out = []; for (const ch of txt) { if (ch === '.') { if (out.length) out[out.length - 1].p = 1; continue; } const on = SEG[ch] || ''; const d = { p: 0.08 }; for (const q of 'abcdefg') d[q] = on.includes(q) ? 1 : 0.08; out.push(d); } return out; };'''
 
 
@@ -228,7 +228,7 @@ LAB_BODY = '''
 LAB_JS = '''class Component extends DCLogic {
 constructor(props) {
 super(props);
-this.state = { s: @@INIT@@, sw: true, r: 1, pw: true, bk: false, xr: true, fam: 0, gp: true, net: 0, ph: 0, names: false, f: null, k: 0 };
+this.state = Object.assign({ s: @@INIT@@, r: 1, bk: false, names: false, f: null, k: 0 }, @@RESET@@);      // RESET: i comandi che tornano al loro posto a ogni cambio di lezione
 }
 renderVals() {
 const st = this.state, s = st.s;
@@ -244,7 +244,7 @@ v.vDigits = lcd(volt); v.aDigits = lcd(amp);
 v.vAria = 'Tensione: ' + volt.trim().replace('.', ',') + ' volt'; v.aAria = 'Corrente: ' + amp.trim() + ' milliampere';
 const fp = st.f ? P.find((p) => p.id === st.f) : null;
 v.cam = fp ? 'translate(' + (195 - 1.6 * fp.x).toFixed(1) + 'px,' + (@@CY@@ - 1.6 * fp.y).toFixed(1) + 'px) scale(1.6)' : 'translate(0px,0px) scale(1)';
-const jump = (n) => this.setState({ s: n, f: null, k: st.k + 1, sw: true, pw: true, xr: true, fam: 0, gp: true, net: 0, ph: 0 });
+const jump = (n) => this.setState(Object.assign({ s: n, f: null, k: st.k + 1 }, @@RESET@@));
 const LP = { t: 'bottom:38px;left:50%;transform:translateX(-50%)', b: 'top:38px;left:50%;transform:translateX(-50%)', r: 'left:38px;top:50%;transform:translateY(-50%)', l: 'right:38px;top:50%;transform:translateY(-50%)' };
 v.spots = P.filter((p) => s >= p.from && (!p.until || s <= p.until) && (!p.quiet || s <= p.quiet) && !(hide && hide[p.id])).map((p) => {      // quiet: dopo quella lezione il punto sparisce, ma il pezzo si tocca ancora
 const isNew = p.from === s, on = st.f === p.id;
@@ -284,19 +284,68 @@ return v;
 }
 }'''
 
+def reset_of(c):
+    """I comandi di un laboratorio col valore che riprendono a ogni cambio di lezione."""
+    return dict(dict(sw=True, pw=True), **c.get('reset', {}))
+
+
 LABS = {
     'Lab-Circuiti': dict(
         title='Laboratorio Circuiti', name='Circuiti', world='mat', total=12, init=0, scene=S.banco, spots='banco', prefix='ba',
         label='Vista 3D del banco di lavoro: a ogni lezione compare un pezzo del circuito',
-        logic='''const closed = s < 3 || st.sw, lamp = s >= 2 && closed, ledOn = s >= 4 && closed;
+        reset=dict(m6=0, rv=False, tb=0, bm=0, mg=0, mt=0, t0=0, v0=9, ps=0),
+        logic='''const s6 = s >= 6;      // dalla sesta lezione il banco si riordina: ogni lezione ha il suo circuito
+let swTap = () => this.setState({ sw: !st.sw });
+const closed = s < 3 || st.sw, lamp = s >= 2 && !s6 && closed, ledOn = s >= 4 && !s6 && closed;
 const iLed = 7000 / [220, 470, 1000][st.r];
 v.on = lamp ? 1 : 0; v.led = ledOn ? [1, 0.8, 0.45][st.r] : 0; v.k1 = closed ? 1 : 0; v.k0 = closed ? 0 : 1; v.f1 = v.on; v.f2 = ledOn ? 1 : 0;
 v.rb0 = st.r === 0 ? 1 : 0; v.rb1 = st.r === 1 ? 1 : 0; v.rb2 = st.r === 2 ? 1 : 0;
 volt = s >= 1 ? ' 9.0' : ' 0.0'; amp = String(Math.round((lamp ? 100 : 0) + (ledOn ? iLed : 0))).padStart(3, ' ');
-const acts = { sw: () => this.setState({ sw: !st.sw }) };
+if (s6) { for (let i = 2; i <= LAST; i++) v['g' + i] = s === i ? 1 : 0; v.g1 = s === 8 || s > 10 ? 0 : 1; }
+const acts = { sw: () => swTap() };
 if (s === 3 || s === 5) ctl = { kind: 'sw', label: 'Interruttore', on: st.sw, state: st.sw ? 'Chiuso: la corrente passa' : 'Aperto: tutto fermo', tap: acts.sw };
 if (s === 4) ctl = { kind: 'seg', aria: 'Valore della resistenza', opts: ['220 Ω', '470 Ω', '1 kΩ'], sel: st.r, pick: (i) => this.setState({ r: i }), warn: st.r === 0,
-note: ['Nel LED passano 32 mA: troppi, oltre i 20 si rovina.', 'Nel LED passano 15 mA: il valore giusto.', 'Nel LED passano 7 mA: fa meno luce.'][st.r] };''',
+note: ['Nel LED passano 32 mA: troppi, oltre i 20 si rovina.', 'Nel LED passano 15 mA: il valore giusto.', 'Nel LED passano 7 mA: fa meno luce.'][st.r] };
+if (s === 6) { const m = st.m6;      // una lampadina sola, due in serie, due in parallelo
+v.l6a = [1, 0.3, 1][m]; v.l6b = [0, 0.3, 1][m]; v.w6r = m === 1 ? 0 : 1; v.w6s = m === 1 ? 1 : 0; v.w6p = m === 2 ? 1 : 0; v.f61 = v.w6r; v.f6s = v.w6s; v.f6p = v.w6p;
+amp = ['100', ' 50', '200'][m];
+ctl = { kind: 'seg', aria: 'Come collegare le lampadine', opts: ['Una sola', 'In serie', 'Parallelo'], sel: m, pick: (i) => this.setState({ m6: i }),
+note: ['Una lampadina: 9 V tutti per lei, 100 mA.', 'In serie si dividono i 9 V: 4,5 V a testa, 50 mA.', 'In parallelo 9 V a ciascuna: la pila dà 200 mA.'][m] }; }
+if (s === 7) {      // il condensatore si scarica nel LED: la sua tensione cala nel tempo, e con lei la corrente
+const el = (performance.now() - (st.t0 || 0)) / 1000, vc = st.sw ? 9 : 2 + ((st.v0 || 9) - 2) * Math.exp(-el / 1.03), i7 = Math.max(0, (vc - 2) / 0.47);
+v.k71 = st.sw ? 1 : 0; v.k70 = st.sw ? 0 : 1; v.led7 = 0.8 * Math.min(1, i7 / 14.9); v.h7 = vc > 2.6 ? 1 : 0; v.f7 = v.k71; v.f7d = !st.sw && i7 > 0.8 ? 1 : 0;
+volt = vc.toFixed(1).padStart(4, ' '); amp = String(Math.round(i7)).padStart(3, ' '); v.anim = !st.sw && i7 > 0.05;
+swTap = () => this.setState({ sw: !st.sw, t0: performance.now(), v0: vc });
+ctl = { kind: 'sw', label: 'Interruttore', on: st.sw, state: st.sw ? 'Chiuso: la pila lo carica' : i7 > 0.05 ? 'Aperto: il LED lo tiene lui' : 'A 2 V il LED si spegne', tap: acts.sw }; }
+if (s === 8) { const rv = st.rv;      // la pila girata: il diodo da solo blocca, il ponte raddrizza
+v.b8n = rv ? 0 : 1; v.b8f = rv ? 1 : 0; v.l8 = rv ? 0 : 0.95; v.led8 = 0.75; v.f8a = v.b8n; v.f8n = v.b8n; v.f8r = v.b8f;
+amp = rv ? ' 12' : '104';
+ctl = { kind: 'sw', label: 'Pila girata', on: rv, state: rv ? 'Girata: il diodo blocca, il ponte no' : 'Dritta: lampadina e LED accesi', tap: () => this.setState({ rv: !rv }) }; }
+if (s === 9) { const b = st.tb;      // la corrente di base: niente, poca, abbastanza da aprirlo del tutto
+v.l9 = [0, 0.3, 1][b]; v.bw9 = b ? 1 : 0; v.r9a = b === 2 ? 0 : 1; v.r9b = b === 2 ? 1 : 0; v.f9c = v.bw9; v.f9b = v.bw9;
+amp = ['  0', ' 38', ' 98'][b];
+ctl = { kind: 'seg', aria: 'Resistenza collegata alla base', opts: ['Staccata', '22 kΩ', '4,7 kΩ'], sel: b, pick: (i) => this.setState({ tb: i }),
+note: ['Base a secco: transistor chiuso, lampadina spenta.', 'Alla base 0,4 mA: nel collettore ne passano 38.', 'Base 1,8 mA: tutto aperto, alla lampadina 98 mA.'][b] }; }
+if (s === 10) { const m = st.bm, ok = m !== 2;      // la breadboard com'è, com'è dentro, e l'errore di un foro
+v.bb10 = m === 0 ? 1 : 0.16; v.st10 = m ? 1 : 0; v.ro10 = ok ? 1 : 0; v.re10 = ok ? 0 : 1; v.led10 = ok ? 0.8 : 0; v.f10 = v.ro10;
+amp = ok ? ' 15' : '  0';
+ctl = { kind: 'seg', aria: 'Che cosa guardare', opts: ['Montata', 'Dentro', 'Errore'], sel: m, pick: (i) => this.setState({ bm: i }), warn: m === 2,
+note: ['Niente saldature: i piedini si infilano nei fori.', 'Dentro, ogni fila di cinque fori è una striscia sola.', 'Un foro più in là è un’altra striscia: LED spento.'][m] }; }
+if (s === 11) {      // il magnete cade (o risale piano) dentro la bobina: la tensione dipende da dove sta e da quanto corre
+const ZT = 42, ZB = 7.1, ZC = 22, mt = st.mt || 0, el = (performance.now() - (st.t0 || 0)) / 1000;
+let z = ZT, vz = 0, moving = false;
+if (mt && st.mg) { const u = Math.min(1, el / 2.2); z = ZT - (ZT - ZB) * u * u; vz = u < 1 ? -2 * (ZT - ZB) * u / 2.2 : 0; moving = u < 1; }
+if (mt && !st.mg) { const u = Math.min(1, el / 5); z = ZB + (ZT - ZB) * u * u * (3 - 2 * u); vz = u < 1 ? (ZT - ZB) * 6 * u * (1 - u) / 5 : 0; moving = u < 1; }
+const q = (z - ZC) / 6, e11 = -0.5 * q * Math.pow(1 + q * q, -2.5) * vz, i11 = Math.max(0, Math.abs(e11) - 1.8) / 0.1;
+v.mz = z - ZT; v.led11a = e11 > 1.8 ? Math.min(1, e11 - 1.8) : 0; v.led11b = e11 < -1.8 ? Math.min(1, -e11 - 1.8) : 0;
+volt = (e11 < -0.05 ? '-' : ' ') + Math.abs(e11).toFixed(1); amp = String(Math.round(i11)).padStart(3, ' '); v.anim = moving; v.fit = 'bobina';
+ctl = { kind: 'sw', label: 'Magnete', on: !!st.mg, tap: () => this.setState({ mg: st.mg ? 0 : 1, mt: mt + 1, t0: performance.now() }),
+state: st.mg ? (moving ? 'Cade dentro la bobina, al rallentatore' : 'Caduto: passando ha acceso i LED') : !mt ? 'In alto: lascialo cadere' : moving ? 'Risale piano piano' : 'Risalito piano: poca tensione' }; }
+if (s === 12) { const m = st.ps;      // l'oscilloscopio guarda dopo il trasformatore, dopo il ponte, e col condensatore
+v.w1 = m === 0 ? 1 : 0; v.w2 = m === 1 ? 1 : 0; v.w3 = m === 2 ? 1 : 0; v.pr1 = v.w1; v.pr2 = m ? 1 : 0; v.c12 = v.w3; v.k12 = m === 2 ? 'pop' : ''; v.l12 = m === 2 ? 1 : 0.55; v.f12 = 1;
+volt = [' 7.5', ' 5.4', ' 9.0'][m]; amp = [' 60', ' 60', '100'][m]; v.fit = 'alim';
+ctl = { kind: 'seg', aria: 'Che cosa guardare con l’oscilloscopio', opts: ['Alternata', 'Col ponte', 'Spianata'], sel: m, pick: (i) => this.setState({ ps: i }),
+note: ['Dal trasformatore escono 7,5 V alternati.', 'Dopo il ponte: sempre lo stesso verso, ma a gobbe.', 'Il condensatore riempie i vuoti: 9 V quasi fermi.'][m] }; }''',
         lessons=[
             dict(t='Un banco vuoto', d='Qui non c’è ancora niente. Ogni lezione appoggia un pezzo sul banco e te lo fa provare.'),
             dict(t='La pila', d='Tra i suoi poli ci sono 9 volt: è la spinta. Senza un percorso chiuso, però, non scorre nessuna corrente.'),
@@ -304,13 +353,30 @@ note: ['Nel LED passano 32 mA: troppi, oltre i 20 si rovina.', 'Nel LED passano 
             dict(t='L’interruttore', d='Apre e chiude l’anello. Basta un punto interrotto e la corrente si ferma dappertutto.'),
             dict(t='Resistenza e LED', d='La resistenza decide quanta corrente attraversa il LED. Cambiala e guarda il display.'),
             dict(t='Il multimetro', d='Puntali sui poli della pila: 9,0 V. La tensione si misura in parallelo a ciò che vuoi misurare.'),
+            dict(t='Serie e parallelo', d='Due lampadine si collegano in due modi: una dopo l’altra, oppure fianco a fianco.'),
+            dict(t='Il condensatore', d='Il condensatore è un piccolo serbatoio di carica. Apri l’interruttore: per un paio di secondi è lui a tenere acceso il LED.'),
+            dict(t='Il diodo e il ponte', d='Il diodo fa passare la corrente in un verso solo. Quattro diodi a ponte la raddrizzano: al LED arriva sempre dal lato giusto.'),
+            dict(t='Il transistor', d='Una corrente piccola sulla base ne comanda una cento volte più grande nel collettore.'),
+            dict(t='La breadboard', d='Sulla breadboard i circuiti si montano senza saldare: i fori sono già collegati tra loro.'),
+            dict(t='Il magnete e la bobina', d='Qui la pila non c’è. Un magnete che attraversa la bobina fa nascere una tensione nel filo: più corre, più è alta.'),
+            dict(t='L’alimentatore', d='Tre passi dalla presa alla continua: abbassare, raddrizzare, spianare.'),
         ],
         pieces=[
-            dict(id='pila', frm=1, side='t', name='Pila da 9 V', full='Pila da 9 V', desc='È la sorgente: tiene 9 volt tra i suoi due poli e spinge la corrente dal + verso il −.', chips=['9 V', 'corrente continua', 'sorgente']),
-            dict(id='lampadina', frm=2, side='r', name='Lampadina', full='Lampadina', desc='Dentro c’è un filo sottilissimo: la corrente lo scalda fino a farlo brillare.', chips=['9 V', '100 mA', 'carico']),
-            dict(id='interruttore', frm=3, side='b', name='Interruttore', act='sw', aria='Interruttore: apri o chiudi'),
-            dict(id='resled', frm=4, side='t', name='Resistenza e LED', full='Resistenza e LED', desc='Al LED bastano pochi milliampere. La resistenza in serie li limita: senza, si brucerebbe.', chips=['2 V sul LED', 'in serie', 'bande colorate']),
-            dict(id='multimetro', frm=5, side='b', name='Multimetro', full='Multimetro', desc='Misura tensione, corrente e resistenza. Qui fa da voltmetro, coi puntali sui poli della pila.', chips=['9,0 V', 'in parallelo']),
+            dict(id='pila', frm=1, quiet=5, max=5, side='t', name='Pila da 9 V', full='Pila da 9 V', desc='È la sorgente: tiene 9 volt tra i suoi due poli e spinge la corrente dal + verso il −.', chips=['9 V', 'corrente continua', 'sorgente']),
+            dict(id='lampadina', frm=2, quiet=5, max=5, side='r', name='Lampadina', full='Lampadina', desc='Dentro c’è un filo sottilissimo: la corrente lo scalda fino a farlo brillare.', chips=['9 V', '100 mA', 'carico']),
+            dict(id='interruttore', frm=3, quiet=5, max=5, side='b', name='Interruttore', act='sw', aria='Interruttore: apri o chiudi'),
+            dict(id='resled', frm=4, quiet=5, max=5, side='t', name='Resistenza e LED', full='Resistenza e LED', desc='Al LED bastano pochi milliampere. La resistenza in serie li limita: senza, si brucerebbe.', chips=['2 V sul LED', 'in serie', 'bande colorate']),
+            dict(id='multimetro', frm=5, quiet=5, max=5, side='b', name='Multimetro', full='Multimetro', desc='Misura tensione, corrente e resistenza. Qui fa da voltmetro, coi puntali sui poli della pila.', chips=['9,0 V', 'in parallelo']),
+            dict(id='serie', frm=6, quiet=6, max=6, at='lampada2', side='t', name='Due lampadine', full='Serie e parallelo', desc='Due modi di collegare più pezzi alla stessa pila: uno dopo l’altro, oppure fianco a fianco.', chips=['in serie', 'in parallelo']),
+            dict(id='condensatore', frm=7, quiet=7, max=7, side='t', name='Condensatore', full='Condensatore', desc='Un piccolo serbatoio di carica: si riempie in un attimo e la restituisce quando la pila non c’è.', chips=['2200 µF', '16 V', 'ha un verso']),
+            dict(id='diodo', frm=8, quiet=8, max=8, side='t', name='Diodo', full='Diodo', desc='Una valvola per la corrente: la lascia passare in un verso e la blocca nell’altro.', chips=['0,7 V', 'la fascia è il catodo']),
+            dict(id='ponte', frm=8, quiet=8, max=8, side='b', name='Ponte di diodi', full='Ponte di diodi', desc='Quattro diodi a rombo: da qualunque verso arrivi la tensione, in uscita il più sta sempre dallo stesso lato.', chips=['4 diodi', 'raddrizza', '−1,4 V']),
+            dict(id='transistor', frm=9, quiet=9, max=9, side='r', name='Transistor', full='Transistor', desc='Un rubinetto comandato: una corrente piccola sulla base ne regola una grande tra collettore ed emettitore.', chips=['NPN', 'guadagno 100', 'tre piedini']),
+            dict(id='breadboard', frm=10, quiet=10, max=10, side='b', name='Breadboard', full='Breadboard', desc='Una base piena di fori già collegati tra loro: ci si montano i circuiti senza saldare.', chips=['senza saldature', 'file da 5 fori', 'due binari']),
+            dict(id='bobina', frm=11, quiet=11, max=11, side='r', name='Bobina', full='Bobina', desc='Filo di rame avvolto in tante spire: se il campo magnetico che la attraversa cambia, ai suoi capi nasce una tensione.', chips=['600 spire', 'rame smaltato']),
+            dict(id='magnete', frm=11, quiet=11, max=11, side='t', name='Magnete', full='Magnete', desc='Un cilindretto di neodimio. Fermo non fa nulla: è muovendosi che fa nascere tensione nella bobina.', chips=['neodimio', 'nord e sud']),
+            dict(id='trasformatore', frm=12, side='t', name='Trasformatore', full='Trasformatore', desc='Due bobine sullo stesso nucleo di ferro: cambia la tensione alternata, qui da 230 a 7,5 volt.', chips=['230 V → 7,5 V', 'solo alternata']),
+            dict(id='oscilloscopio', frm=12, side='t', name='Oscilloscopio', full='Oscilloscopio', desc='Lo strumento che disegna come cambia la tensione nel tempo.', chips=['tensione nel tempo', '50 onde al secondo']),
         ]),
     'Lab-Elettricista': dict(
         title='Laboratorio Elettricista', name='Elettricista', world='blue', total=10, init=4, after=('Lezione-deviatore.dc.html', 'Prossima lezione'), scene=lambda sc: S.casa(sc, 'lab'), spots='casa', prefix='ca',
@@ -337,6 +403,7 @@ if (s === 5) ctl = { kind: 'sw', label: 'Interruttore', on: st.sw, state: st.sw 
         ]),
     'Lab-PCB': dict(
         title='Laboratorio Schede e PCB', name='Schede e PCB', world='cad', total=10, init=5, scene=S.scheda, spots='scheda', prefix='sk',
+        reset=dict(xr=True, fam=0, gp=True, net=0, ph=0),
         label='Vista 3D di una scheda elettronica che nasce strato dopo strato, una lezione alla volta',
         logic='''v.g0 = s === 0 ? 1 : 0; v.c1 = s === 1 ? 1 : 0; v.c2 = s === 2 ? 1 : 0;
 const fam = s === 7 ? st.fam : 0, gp = s === 8 && st.gp, ph = s === 10 ? st.ph : 2;
@@ -417,11 +484,11 @@ def lab(key):
         X, Y = sc.P(*S.SPOTS[c['spots']][p.get('at', p['id'])], track=False)
         q = dict(id=p['id'], x=round(X, 1), y=round(Y, 1), side=p['side'], name=p['name'])
         q['from'] = p['frm']
-        for k in ('until', 'quiet', 'act', 'aria', 'full', 'desc', 'chips'):
+        for k in ('until', 'quiet', 'max', 'act', 'aria', 'full', 'desc', 'chips'):
             if k in p:
                 q[k] = p[k]
         pieces.append(q)
-    js = fill(LAB_JS, INIT=c['init'], LAST=len(c['lessons']) - 1, LESSONS=json.dumps(c['lessons'], ensure_ascii=False), PIECES=json.dumps(pieces, ensure_ascii=False),
+    js = fill(LAB_JS, INIT=c['init'], LAST=len(c['lessons']) - 1, RESET=json.dumps(reset_of(c)), LESSONS=json.dumps(c['lessons'], ensure_ascii=False), PIECES=json.dumps(pieces, ensure_ascii=False),
               TOTAL=c['total'], INK=w['ink'], LOGIC=c['logic'], LCDJS=LCD_JS, CY=280, HASAFTER='true' if c.get('after') else 'false')
     html = fill(LAB_BODY, BG=w['bg'], EDGE=w['edge'], EDGE0=rgba0(w['edge']), INK=w['ink'], NAME=c['name'], STH=STH, SH=SH, NTOP=844 - SH - 56,
                 SVG=svg(defs + body, 390, STH, c['label']), SPOTS=SPOTS, METERS=METERS, ROCKER=rocker('sw'), LED=LED.replace('@@O@@', 'o'),

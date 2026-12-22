@@ -27,10 +27,10 @@ AFTER = {'circuiti': ('#/percorso', 'Vedi il percorso'), 'elettricista': ('#/ele
 ACT_DESC = {('circuiti', 'interruttore'): 'Apre o chiude l’anello del circuito: aperto, la corrente si ferma dappertutto.',
             ('elettricista', 'interruttore'): 'Interrompe la fase prima della lampada: a luce spenta al portalampada non arriva tensione.',
             ('pcb', 'morsetto'): 'Porta sulla scheda i 5 volt dell’alimentazione: da qui partono le piste.'}
-VERSION = '0.6'
+VERSION = '0.7'
 # pezzi in più che hanno una scheda: fili, scatole e parti minori delle scene
 EXTRA = {
- 'circuiti': [dict(id='fili', frm=2, side='b', name='Fili', full='Fili di collegamento', desc='Portano la corrente da un pezzo all’altro: rosso per il lato del +, nero per il ritorno al −.', chips=['rame', 'guaina isolante'])],
+ 'circuiti': [dict(id='fili', frm=2, quiet=5, max=5, side='b', name='Fili', full='Fili di collegamento', desc='Portano la corrente da un pezzo all’altro: rosso per il lato del +, nero per il ritorno al −.', chips=['rame', 'guaina isolante'])],
  'elettricista': [dict(id='scatola', frm=3, side='b', name='Scatola', full='Scatola di derivazione', desc='Il punto dove i fili si incontrano e si uniscono: da qui la linea si dirama verso lampade, interruttori e prese.', chips=['giunzioni', 'coperchio a vista'])],
  'pcb': [dict(id='quarzo', frm=5, quiet=5, side='t', name='Quarzo', full='Quarzo', desc='Dà il ritmo al microcontrollore: un cristallo che vibra a una frequenza precisissima.', chips=['16 MHz', 'orologio del chip']),
          dict(id='connettore', frm=5, quiet=5, side='b', name='Connettore', full='Connettore a pettine', desc='Una fila di piedini che porta fuori dalla scheda i segnali del chip, per collegare sensori, fili o altre schede.', chips=['passo 2,54 mm', '6 piedini']),
@@ -68,6 +68,36 @@ MORE = {
  ('circuiti', 'multimetro'): [('Com’è fatto.', 'Uno strumento con un selettore al centro e due puntali: rosso per il +, nero per il −. Il selettore sceglie che cosa misurare.'),
                               ('Come si usa.', 'Per la tensione i puntali si appoggiano ai due capi del pezzo, in parallelo. Per la corrente va messo in fila, aprendo il circuito.'),
                               ('Attenzione.', 'Sulla portata della corrente è quasi un filo: appoggiato ai poli di una pila fa un cortocircuito.')],
+ ('circuiti', 'serie'): [('In serie.', 'Una dopo l’altra sullo stesso filo: la corrente è la stessa per tutte e i volt della pila si dividono. Se ne sviti una, si spengono tutte.'),
+                        ('In parallelo.', 'Ognuna collegata per conto suo ai due poli: tutte ricevono la tensione piena e le correnti si sommano. Se ne sviti una, le altre restano accese.'),
+                        ('Da sapere.', 'In casa lampade e prese sono tutte in parallelo: per questo ognuna funziona da sola. I conti qui trattano la lampadina come una resistenza fissa: in una vera il filamento, più freddo, lascerebbe passare un po’ più di 50 mA.')],
+ ('circuiti', 'condensatore'): [('Com’è fatto.', 'Due lunghi fogli di alluminio separati da un isolante sottilissimo, arrotolati in un cilindro. Questo, elettrolitico, ha un verso: la striscia chiara segna il piedino del meno.'),
+                               ('Come funziona.', 'Collegato alla pila si riempie di carica finché arriva alla sua stessa tensione. Staccata la pila la restituisce a chi gliela chiede, e intanto la sua tensione cala.'),
+                               ('Da sapere.', 'La capacità si misura in farad: più è grande, più a lungo regge. Qui 2200 microfarad tengono acceso il LED per un paio di secondi; sotto i 2 volt il LED non conduce più e la carica rimasta resta lì.')],
+ ('circuiti', 'diodo'): [('Com’è fatto.', 'Un cristallo di silicio chiuso in un cilindretto nero con due piedini. La fascia chiara segna il catodo, il lato da cui la corrente esce.'),
+                        ('Come funziona.', 'È una valvola a senso unico: nel verso giusto lascia passare la corrente e si tiene circa 0,7 volt; nell’altro la blocca. Anche il LED è un diodo: per questo ha un verso.'),
+                        ('Da sapere.', 'Messo in fila all’alimentazione, protegge un circuito da una pila infilata al contrario.')],
+ ('circuiti', 'ponte'): [('Com’è fatto.', 'Quattro diodi disposti a rombo. Due angoli opposti ricevono la tensione; dagli altri due esce: uno è sempre il più, l’altro sempre il meno.'),
+                        ('Come funziona.', 'Da qualunque verso arrivi la tensione, conducono i due diodi orientati nel verso giusto e la corrente attraversa il carico sempre nella stessa direzione. Passando per due diodi si perdono circa 1,4 volt.'),
+                        ('Da sapere.', 'È il cuore di ogni alimentatore: raddrizza la corrente alternata della presa, che cambia verso cento volte al secondo.')],
+ ('circuiti', 'transistor'): [('Com’è fatto.', 'Un cristallo di silicio a tre strati dentro una capsula nera, con tre piedini: collettore (C), base (B) ed emettitore (E).'),
+                             ('Come funziona.', 'Una piccola corrente che entra in base apre il passaggio tra collettore ed emettitore a una corrente fino a cento volte più grande. Senza corrente in base resta chiuso.'),
+                             ('Da sapere.', 'Fa da interruttore comandato e da amplificatore. Un microcontrollore, che dai suoi piedini dà pochi milliampere, lo usa per accendere motori, relè e lampade. La base va sempre protetta con una resistenza.')],
+ ('circuiti', 'breadboard'): [('Com’è fatta.', 'Una base di plastica con centinaia di fori. Sotto ogni fila corta di cinque fori c’è una molletta di metallo che li unisce; lungo il bordo corrono i due binari dell’alimentazione, uniti per tutta la lunghezza.'),
+                             ('Come si usa.', 'Due piedini infilati nella stessa fila sono collegati; in file diverse no. I pezzi lunghi, come il LED qui, si mettono a cavallo della scanalatura centrale, che separa le due metà.'),
+                             ('Da sapere.', 'Serve a provare un circuito in pochi minuti, prima di disegnare la scheda vera. L’errore più comune è proprio un piedino infilato nella fila accanto.')],
+ ('circuiti', 'bobina'): [('Com’è fatta.', 'Filo di rame smaltato avvolto in centinaia di spire attorno a un tubo. Lo smalto isola ogni spira da quella accanto.'),
+                         ('Come funziona.', 'Quando il magnete si avvicina o si allontana, il campo magnetico dentro la bobina cambia e nel filo nasce una tensione: è la legge di Faraday. Col magnete fermo, niente: conta il cambiamento.'),
+                         ('Da sapere.', 'Ogni spira dà il suo contributo: più spire, più tensione. Così lavorano dinamo e centrali. Nel Banco libero trovi lo stesso pezzo: lì puoi cambiare le spire e quello che gli colleghi.')],
+ ('circuiti', 'magnete'): [('Com’è fatto.', 'Un cilindretto di neodimio, il magnete più forte che si trovi in commercio. Ha due poli, nord e sud.'),
+                          ('Che cosa fa.', 'Avvicinandosi alla bobina fa crescere il campo che la attraversa, allontanandosi lo fa calare: nei due casi la tensione ha verso opposto. Per questo si accende prima un LED e poi l’altro.'),
+                          ('Da sapere.', 'La corrente che nasce nella bobina frena il magnete: è la legge di Lenz. L’energia elettrica non è gratis: la paga il movimento.')],
+ ('circuiti', 'trasformatore'): [('Com’è fatto.', 'Due bobine avvolte sullo stesso nucleo di ferro, senza toccarsi. Quella collegata alla presa ha molte spire sottili; l’altra, poche e più grosse.'),
+                                ('Come funziona.', 'La corrente alternata nella prima bobina crea nel ferro un campo magnetico che cambia di continuo, e quel campo fa nascere tensione nella seconda. Meno spire, meno tensione: qui 230 volt diventano 7,5.'),
+                                ('Attenzione.', 'Funziona solo con l’alternata: con la continua il campo non cambia e dall’altra parte non esce nulla. Il lato a 230 volt è pericoloso: negli alimentatori veri sta chiuso e isolato, e non si tocca mai.')],
+ ('circuiti', 'oscilloscopio'): [('Che cos’è.', 'Uno strumento che disegna come cambia la tensione nel tempo: verso destra scorre il tempo, verso l’alto sale la tensione.'),
+                                ('Che cosa mostra qui.', 'All’uscita del trasformatore un’onda che va su e giù cinquanta volte al secondo. Dopo il ponte le mezze onde stanno tutte dallo stesso lato. Col condensatore resta quasi una linea dritta: il picco dell’onda, meno gli 1,4 volt del ponte.'),
+                                ('Da sapere.', 'Il multimetro dà un numero solo; l’oscilloscopio fa vedere la forma. La pallina gialla sul filo è la sonda: dice dove sta guardando.')],
  ('elettricista', 'contatore'): [('Com’è fatto.', 'Una scatola sigillata dal distributore, con un display e un limitatore. Dentro passano fase e neutro appena arrivati dalla strada.'),
                                  ('Come funziona.', 'Misura tensione e corrente istante per istante e somma l’energia consumata, in chilowattora. Se chiedi più della potenza del contratto, il limitatore stacca.'),
                                  ('Da sapere.', 'È il confine: prima è della rete, dopo è il tuo impianto. Il sigillo non si tocca.')],
@@ -216,6 +246,7 @@ const fp = st.f ? PIECES.find((p) => p.id === st.f) : null;
 LOV3D.focus(fp ? (fp.tag || fp.id) : null);
 LOV3D.fit(this.__v.fit || null);
 LOV3D.sync();
+if (this.__v.anim && !this.__timer) this.__timer = setTimeout(() => { this.__timer = 0; this.setState({ tk: performance.now() }); }, 40);      // qualcosa cambia nel tempo (un condensatore che si scarica, un magnete che cade): si ridisegna tra un attimo
 }
 pick(tag) {
 const st = this.state, s = st.s;
@@ -224,13 +255,13 @@ if (!p) return;
 if (p.act) { const f = this.__acts && this.__acts[p.act]; if (f) f(); } else if (st.f !== p.id) this.setState({ f: p.id, k: st.k + 1, op: false });
 }
 }""")
-    t = once(t, "this.state = { s: @@INIT@@, sw: true, r: 1, pw: true, bk: false, xr: true, fam: 0, gp: true, net: 0, ph: 0, names: false, f: null, k: 0 };",
+    t = once(t, "this.state = Object.assign({ s: @@INIT@@, r: 1, bk: false, names: false, f: null, k: 0 }, @@RESET@@);",
              """const q = props || {}, far = LOV.far(ID), LAST = @@LAST@@;
 let s0 = q.anteprima ? Math.max(0, Math.min(LAST, q.lezione | 0)) : q.lezione != null ? Math.max(0, Math.min(LAST, far, q.lezione | 0)) : Math.min(LAST, LOV.at(ID)), f0 = null;
 const pz = q.pezzo ? PIECES.find((p) => p.id === q.pezzo && p.from <= far) : null;
-if (pz) { s0 = Math.max(pz.from, Math.min(s0, pz.until || LAST)); f0 = pz.id; }
+if (pz) { s0 = Math.max(pz.from, Math.min(s0, pz.until || pz.max || LAST)); f0 = pz.id; }      // max: l'ultima lezione in cui quel pezzo sta al suo posto
 if (!q.anteprima) LOV.reach(ID, s0);
-this.state = { s: s0, sw: true, r: 1, pw: true, bk: false, xr: true, fam: 0, gp: true, net: 0, ph: 0, names: false, f: f0, k: 0, op: false };""")
+this.state = Object.assign({ s: s0, r: 1, bk: false, names: false, f: f0, k: 0, op: false }, @@RESET@@);""")
     t = once(t, "tap: p.act ? acts[p.act] : () => this.setState({ f: on ? null : p.id, k: st.k + 1 }) };", "tap: p.act ? acts[p.act] : () => this.setState({ f: on ? null : p.id, k: st.k + 1, op: false }) };")
     t = once(t, "v.close = () => this.setState({ f: null, k: st.k + 1 }); }", """v.close = () => this.setState({ f: null, k: st.k + 1, op: false });
 v.pOpenable = !!fp.apri; v.pChipsOn = !fp.apri; v.pOpen = String(!!st.op); v.pOpenLabel = fp.apri ? fp.apri + (/a$/.test(fp.apri) ? (st.op ? ': tolta' : ': al suo posto') : (st.op ? ': aperto' : ': chiuso')) : '';
@@ -239,8 +270,8 @@ if (fp.apri && st.op) v.pText = fp.aperto;
 v.poA = 'O'; v.poB = 'I'; v.pooBg = st.op ? '#1B1D22' : '#3B4048'; v.pooFg = st.op ? '#6F747C' : '#F4F2EC'; v.poiBg = st.op ? '#FFC918' : '#1B1D22'; v.poiFg = st.op ? '#1A1300' : '#6F747C'; }
 v.xo = fp && st.op ? 1 : 0; v.xc = v.xo ? 0 : 1;""")
     t = once(t, 'const P = @@PIECES@@;', 'const P = PIECES;')
-    t = once(t, "const jump = (n) => this.setState({ s: n, f: null, k: st.k + 1, sw: true, pw: true, xr: true, fam: 0, gp: true, net: 0, ph: 0 });",
-             "const jump = (n) => { LOV.reach(ID, n); this.setState({ s: n, f: null, k: st.k + 1, sw: true, pw: true, xr: true, fam: 0, gp: true, net: 0, ph: 0 }); };")
+    t = once(t, "const jump = (n) => this.setState(Object.assign({ s: n, f: null, k: st.k + 1 }, @@RESET@@));",
+             "const jump = (n) => { LOV.reach(ID, n); this.setState(Object.assign({ s: n, f: null, k: st.k + 1 }, @@RESET@@)); };")
     t = once(t, "v.nextLink = @@HASAFTER@@ && s === LAST; v.nextBtn = !v.nextLink;", "v.nextLink = s === LAST; v.nextBtn = !v.nextLink; v.fin = () => LOV.finish(ID, LAST);")
     return t
 
@@ -257,7 +288,7 @@ def labs():
             X, Y = sc.P(*S.SPOTS[c['spots']][p.get('at', p['id'])], track=False)
             q = dict(id=p['id'], x=round(X, 1), y=round(Y, 1), side=p['side'], name=p['name'])
             q['from'] = p['frm']
-            for k in ('until', 'quiet', 'act', 'aria', 'full', 'desc', 'chips'):
+            for k in ('until', 'quiet', 'max', 'act', 'aria', 'full', 'desc', 'chips'):
                 if k in p:
                     q[k] = p[k]
             if 'at' in p:
@@ -277,7 +308,7 @@ def labs():
                       KEY=KEY, KEYY=KEYY, SHEET=B.SHEET, H2=B.H2, TXT=B.TXT, CTAF=B.CTA_FONT, BACK=B.ICON_BACK, PIN=B.ICON_PIN, FH=FH, FB=FB,
                       AFTER=AFTER[lid][0], AFTERLABEL=AFTER[lid][1])
         blocks += block('screen', 'lab-' + lid, html, title=name, edge=w['edge'])
-        js = B.fill(lab_js(), LESSONS=JS(c['lessons']), TOTAL=c['total'], LAST=len(c['lessons']) - 1, INK=w['ink'], LOGIC=c['logic'], LCDJS=B.LCD_JS, CY=280)
+        js = B.fill(lab_js(), LESSONS=JS(c['lessons']), TOTAL=c['total'], LAST=len(c['lessons']) - 1, RESET=JS(B.reset_of(c)), INK=w['ink'], LOGIC=c['logic'], LCDJS=B.LCD_JS, CY=280)
         logic += f"(function () {{\nconst ID = '{lid}', SCENE = '{SCENES[lid]}';\nconst PIECES = {JS(pieces)};\n{js}\nLOV.logic['lab-{lid}'] = Component;\n}})();\n"
         full = B.LISTS[name]
         assert [t for t, _ in full[:len(c['lessons']) - 1]] == [l['t'] for l in c['lessons'][1:]], name
