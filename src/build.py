@@ -228,25 +228,25 @@ LAB_BODY = '''
 LAB_JS = '''class Component extends DCLogic {
 constructor(props) {
 super(props);
-this.state = { s: @@INIT@@, sw: true, r: 1, pw: true, bk: false, names: false, f: null, k: 0 };
+this.state = { s: @@INIT@@, sw: true, r: 1, pw: true, bk: false, xr: true, fam: 0, gp: true, net: 0, ph: 0, names: false, f: null, k: 0 };
 }
 renderVals() {
 const st = this.state, s = st.s;
 const L = @@LESSONS@@;
 const P = @@PIECES@@;
-const N = @@TOTAL@@, INK = '@@INK@@';
+const N = @@TOTAL@@, LAST = @@LAST@@, INK = '@@INK@@';      // LAST: l'ultima lezione che si fa qui dentro
 const v = {};
-for (let i = 1; i <= 5; i++) { v['g' + i] = s >= i ? 1 : 0; v['cl' + i] = s === i ? 'pop' : ''; }
-let volt = '', amp = '', ctl = null;
+for (let i = 1; i <= LAST; i++) { v['g' + i] = s >= i ? 1 : 0; v['cl' + i] = s === i ? 'pop' : ''; }
+let volt = '', amp = '', ctl = null, hide = null;      // hide: i punti da non mostrare adesso, per nome del pezzo
 @@LOGIC@@
 @@LCDJS@@
 v.vDigits = lcd(volt); v.aDigits = lcd(amp);
 v.vAria = 'Tensione: ' + volt.trim().replace('.', ',') + ' volt'; v.aAria = 'Corrente: ' + amp.trim() + ' milliampere';
 const fp = st.f ? P.find((p) => p.id === st.f) : null;
 v.cam = fp ? 'translate(' + (195 - 1.6 * fp.x).toFixed(1) + 'px,' + (@@CY@@ - 1.6 * fp.y).toFixed(1) + 'px) scale(1.6)' : 'translate(0px,0px) scale(1)';
-const jump = (n) => this.setState({ s: n, f: null, k: st.k + 1, sw: true, pw: true });
+const jump = (n) => this.setState({ s: n, f: null, k: st.k + 1, sw: true, pw: true, xr: true, fam: 0, gp: true, net: 0, ph: 0 });
 const LP = { t: 'bottom:38px;left:50%;transform:translateX(-50%)', b: 'top:38px;left:50%;transform:translateX(-50%)', r: 'left:38px;top:50%;transform:translateY(-50%)', l: 'right:38px;top:50%;transform:translateY(-50%)' };
-v.spots = P.filter((p) => s >= p.from && (!p.until || s <= p.until)).map((p) => {
+v.spots = P.filter((p) => s >= p.from && (!p.until || s <= p.until) && (!p.quiet || s <= p.quiet) && !(hide && hide[p.id])).map((p) => {      // quiet: dopo quella lezione il punto sparisce, ma il pezzo si tocca ancora
 const isNew = p.from === s, on = st.f === p.id;
 return { aria: p.act ? p.aria : 'Apri la scheda: ' + p.name, left: p.x + 'px', top: p.y + 'px',
 ring: isNew && !st.f ? 'pulse' : '', rc: p.act ? '#FFC918' : '#FFFFFF', fill: p.act || on ? '#FFC918' : '#FFFFFF',
@@ -275,9 +275,9 @@ led: i === sg.sel ? '#FFC918' : '#4A4F57', glow: i === sg.sel ? '0 0 6px #FFC918
 }
 if (fp) { v.pName = fp.full; v.pText = fp.desc; v.pChips = fp.chips.map((c) => ({ c })); v.close = () => this.setState({ f: null, k: st.k + 1 }); }
 v.noBack = s === 0; v.backOp = s === 0 ? '0.4' : '1';
-v.nextLabel = s === 0 ? 'Inizia la lezione 1' : s < 5 ? 'Prossima lezione' : 'Ricomincia da zero';
-v.next = () => jump(s < 5 ? s + 1 : 0); v.back = () => jump(Math.max(0, s - 1));
-v.nextLink = @@HASAFTER@@ && s === 5; v.nextBtn = !v.nextLink;
+v.nextLabel = s === 0 ? 'Inizia la lezione 1' : s < LAST ? 'Prossima lezione' : 'Ricomincia da zero';
+v.next = () => jump(s < LAST ? s + 1 : 0); v.back = () => jump(Math.max(0, s - 1));
+v.nextLink = @@HASAFTER@@ && s === LAST; v.nextBtn = !v.nextLink;
 v.namesOn = String(st.names); v.namesLed = st.names ? '#FFC918' : '#4A4F57'; v.namesGlow = st.names ? '0 0 6px #FFC918' : 'none';
 v.toggleNames = () => this.setState({ names: !st.names });
 return v;
@@ -338,13 +338,35 @@ if (s === 5) ctl = { kind: 'sw', label: 'Interruttore', on: st.sw, state: st.sw 
     'Lab-PCB': dict(
         title='Laboratorio Schede e PCB', name='Schede e PCB', world='cad', total=10, init=5, scene=S.scheda, spots='scheda', prefix='sk',
         label='Vista 3D di una scheda elettronica che nasce strato dopo strato, una lezione alla volta',
-        logic='''v.g0 = s === 0 ? 1 : 0; v.c1 = s === 1 ? 1 : 0; v.c2 = s === 2 ? 1 : 0; v.c3 = s >= 3 ? 1 : 0;
-const pw = s >= 4 && st.pw;
-v.p4 = pw ? 1 : 0; v.p5 = s >= 5 && pw ? 1 : 0; v.bk = s >= 5 && st.bk ? 'blink' : '';
-volt = pw ? ' 5.0' : ' 0.0'; amp = pw ? (s >= 5 ? ' 21' : '  9') : '  0';
+        logic='''v.g0 = s === 0 ? 1 : 0; v.c1 = s === 1 ? 1 : 0; v.c2 = s === 2 ? 1 : 0;
+const fam = s === 7 ? st.fam : 0, gp = s === 8 && st.gp, ph = s === 10 ? st.ph : 2;
+const xr = !st.f && ((s === 6 && st.xr) || fam > 0 || s === 8);      // la vista in trasparenza: scheda di vetro, spessore ingrandito
+const live = s >= 4 && s < 10 && st.pw;
+v.c3 = s >= 3 && !xr ? 1 : 0; v.lam = xr ? 0 : 1; v.gls = xr ? 1 : 0; v.xt = v.gls; v.xv = v.gls; v.bx = v.gls;
+v.xk = xr ? 5 : 1; v.xl = xr ? 9.6 : 0;
+v.xg = xr && !gp ? 1 : 0; v.v6 = v.xg; v.b6 = v.xg; v.xs = xr && gp ? 1 : 0; v.v8 = v.xs; v.b8 = v.xs;
+v.th = fam === 2 ? 0 : 1; v.sm = fam === 1 ? 0 : 1; v.tb = xr && v.th ? 1 : 0; v.bt = v.tb;
+if (ph < 2) { v.g4 = 0; v.g5 = 0; } else if (s === 10) { v.cl4 = 'pop'; v.cl5 = 'pop'; }      // in fabbrica i pezzi compaiono solo alla fine, e arrivano dall'alto
+v.g9 = s === 9 ? 1 : 0; v.wr = s < 10 ? 1 : 0;
+v.p4 = live ? 1 : 0; v.p5 = s >= 5 && live ? 1 : 0; v.bk = s >= 5 && st.bk ? 'blink' : '';
+v.f4 = v.p4 && !gp && fam !== 2 ? 1 : 0; v.f5 = v.p5 && !gp && fam !== 1 ? 1 : 0;
+v.p6 = xr && live && !gp && fam === 0 ? 1 : 0; v.q4 = xr && gp && live ? 1 : 0; v.q5 = v.q4;
+v.n1 = s === 9 && st.net === 0 ? 1 : 0; v.n2 = s === 9 && st.net === 1 ? 1 : 0; v.n3 = s === 9 && st.net === 2 ? 1 : 0;
+v.pa = s === 10 && ph === 1 ? 1 : 0; v.sb = s === 10 && ph === 2 ? 1 : 0;
+v.fit = s === 9 ? 'schema' : st.f ? null : xr ? 'xray' : s === 10 && ph === 0 ? 'panel' : null;      // alla lezione dello schema la scena resta girata verso il foglio, anche col pezzo isolato
+hide = { piano: !gp, pasta: s === 10 && ph === 0, tht: fam === 2, smt: fam === 1 };
+volt = live ? ' 5.0' : ' 0.0'; amp = live ? (s >= 5 ? ' 21' : '  9') : '  0';
 const acts = { pw: () => this.setState({ pw: !st.pw }) };
 if (s === 4) ctl = { kind: 'sw', label: 'Alimentazione', on: st.pw, state: st.pw ? 'Collegata: 5 V al morsetto' : 'Scollegata: scheda spenta', tap: acts.pw };
-if (s === 5) ctl = { kind: 'sw', label: 'Programma: lampeggio', on: st.bk, state: st.bk ? 'Il chip accende e spegne il LED' : 'Il chip tiene il LED acceso', tap: () => this.setState({ bk: !st.bk }) };''',
+if (s === 5) ctl = { kind: 'sw', label: 'Programma: lampeggio', on: st.bk, state: st.bk ? 'Il chip accende e spegne il LED' : 'Il chip tiene il LED acceso', tap: () => this.setState({ bk: !st.bk }) };
+if (s === 6) ctl = { kind: 'sw', label: 'Vista in trasparenza', on: st.xr, state: st.xr ? 'Rame sopra arancio, sotto azzurro' : 'Scheda vera: il rame sotto è nascosto', tap: () => this.setState({ xr: !st.xr }) };
+if (s === 7) ctl = { kind: 'seg', aria: 'Componenti da mostrare', opts: ['Tutti', 'A foro', 'SMD'], sel: st.fam, pick: (i) => this.setState({ fam: i }),
+note: ['Su questa scheda: 5 a foro passante e 6 SMD.', 'I piedini attraversano la scheda: saldati sotto.', 'Appoggiati sulle piazzole: saldati sopra.'][st.fam] };
+if (s === 8) ctl = { kind: 'sw', label: 'Piano di massa', on: st.gp, state: st.gp ? 'Acceso: il ritorno passa dal piano' : 'Spento: il ritorno fa il giro lungo', tap: () => this.setState({ gp: !st.gp }) };
+if (s === 9) ctl = { kind: 'seg', aria: 'Collegamento da accendere', opts: ['+5 V', '3,3 V', 'Massa'], sel: st.net, pick: (i) => this.setState({ net: i }),
+note: ['I 5 volt: dal morsetto a R1 e al regolatore U1.', 'I 3,3 volt: da U1 al chip U2 e ai condensatori.', 'La massa: il ritorno comune di tutti i pezzi.'][st.net] };
+if (s === 10) ctl = { kind: 'seg', aria: 'Fase della produzione', opts: ['Pannello', 'Pasta', 'Forno'], sel: st.ph, pick: (i) => this.setState({ ph: i }),
+note: ['Quattro schede in una cornice, unite da ponticelli.', 'Con lo stencil la pasta va solo sulle piazzole.', 'Posati gli SMD, il forno li salda. Poi quelli a foro.'][st.ph] };''',
         lessons=[
             dict(t='Uno spazio vuoto', d='Solo il contorno della scheda che nascerà. La vedrai crescere uno strato alla volta.'),
             dict(t='Il laminato', d='La base di ogni scheda: vetroresina, detta FR-4, coperta da un foglio di rame più sottile di un capello.'),
@@ -352,15 +374,28 @@ if (s === 5) ctl = { kind: 'sw', label: 'Programma: lampeggio', on: st.bk, state
             dict(t='Solder mask e serigrafia', d='La vernice isola le piste e lascia scoperte le piazzole. Le scritte dicono dove va ogni componente.'),
             dict(t='I primi componenti', d='Saldati, chiudono il circuito: dal morsetto la corrente passa nella resistenza, accende il LED e torna.'),
             dict(t='Regolatore e chip', d='Il regolatore porta i 5 V a 3,3 V per il microcontrollore, che esegue il programma e comanda il secondo LED.'),
+            dict(t='Fori e vie', d='Sotto c’è un secondo strato di rame. Le vie, fori ramati, portano una pista da una faccia all’altra. Qui lo spessore è ingrandito.'),
+            dict(t='SMD e THT', d='I pezzi si montano in due modi: coi piedini dentro i fori, oppure appoggiati sulle piazzole.'),
+            dict(t='Il piano di massa', d='Il rame libero di sotto diventa un piano unico collegato al negativo: ogni pezzo ci arriva con un piedino o una via.'),
+            dict(t='Dallo schema al layout', d='Lo schema dice che cosa è collegato a che cosa. Il layout decide dove passa il rame.'),
+            dict(t='Come si produce', d='In fabbrica le schede nascono a pannelli e si saldano tutte insieme, a macchina.'),
         ],
         pieces=[
             dict(id='laminato', frm=1, until=1, at='scheda', side='b', name='Laminato FR-4', full='Laminato FR-4', desc='Vetroresina rigida e isolante, con un foglio di rame incollato sopra. È la base di quasi tutte le schede.', chips=['spessore 1,6 mm', 'rame 35 µm']),
             dict(id='piste', frm=2, until=2, at='scheda', side='b', name='Piste e piazzole', full='Piste e piazzole', desc='Le piste sono i fili della scheda, le piazzole i punti dove si salda. I fori metallizzati sono le vie.', chips=['piste', 'piazzole', 'vie']),
-            dict(id='mask', frm=3, at='scheda', side='b', name='Solder mask', full='Solder mask', desc='La vernice verde isola le piste ed evita ponti di stagno. Le scritte bianche sono la serigrafia.', chips=['vernice isolante', 'serigrafia']),
-            dict(id='morsetto', frm=4, side='t', name='Morsetto 5 V', act='pw', aria='Morsetto: collega o scollega l’alimentazione'),
-            dict(id='resled', frm=4, side='b', name='Resistenza e LED', full='Resistenza e LED', desc='Gli stessi del banco, saldati nei fori: la resistenza limita la corrente che accende il LED.', chips=['330 Ω', '9 mA', 'a foro passante']),
-            dict(id='regcap', frm=5, side='t', name='Regolatore', full='Regolatore e condensatore', desc='Il regolatore abbassa i 5 V a 3,3 V per il chip. Il condensatore accanto assorbe gli sbalzi.', chips=['3,3 V', '100 µF']),
-            dict(id='mcu', frm=5, side='r', name='Microcontrollore', full='Microcontrollore', desc='Un piccolo computer in un chip: esegue il programma e accende o spegne i suoi piedini.', chips=['3,3 V', '28 piedini', 'montaggio superficiale']),
+            dict(id='mask', frm=3, quiet=5, at='scheda', side='b', name='Solder mask', full='Solder mask', desc='La vernice verde isola le piste ed evita ponti di stagno. Le scritte bianche sono la serigrafia.', chips=['vernice isolante', 'serigrafia']),
+            dict(id='morsetto', frm=4, quiet=5, side='t', name='Morsetto 5 V', act='pw', aria='Morsetto: collega o scollega l’alimentazione'),
+            dict(id='resled', frm=4, quiet=5, side='b', name='Resistenza e LED', full='Resistenza e LED', desc='Gli stessi del banco, saldati nei fori: la resistenza limita la corrente che accende il LED.', chips=['330 Ω', '9 mA', 'a foro passante']),
+            dict(id='regcap', frm=5, quiet=5, side='t', name='Regolatore', full='Regolatore e condensatore', desc='Il regolatore abbassa i 5 V a 3,3 V per il chip. Il condensatore accanto assorbe gli sbalzi.', chips=['3,3 V', '100 µF']),
+            dict(id='mcu', frm=5, quiet=5, side='r', name='Microcontrollore', full='Microcontrollore', desc='Un piccolo computer in un chip: esegue il programma e accende o spegne i suoi piedini.', chips=['3,3 V', '28 piedini', 'montaggio superficiale']),
+            dict(id='via', frm=6, quiet=6, side='t', name='Via', full='Via', desc='Un forellino con la parete ramata: unisce una pista di sopra a una di sotto.', chips=['foro da 0,3 mm', 'parete ramata']),
+            dict(id='sotto', frm=6, quiet=6, side='b', name='Strato di sotto', full='Strato di sotto', desc='La seconda faccia di rame: ci passano le piste che sopra non trovano strada.', chips=['secondo strato', 'vernice anche qui']),
+            dict(id='tht', frm=7, quiet=7, side='t', name='A foro passante', full='Montaggio a foro passante (THT)', desc='I piedini attraversano la scheda dentro fori ramati e si saldano dall’altra parte.', chips=['THT', 'robusto', 'si salda anche a mano']),
+            dict(id='smt', frm=7, quiet=7, side='b', name='In superficie', full='Montaggio superficiale (SMD)', desc='Il pezzo sta appoggiato sulle piazzole e si salda dallo stesso lato, senza fori.', chips=['SMD', 'minuscolo', 'lo posa una macchina']),
+            dict(id='piano', frm=8, quiet=8, side='b', name='Piano di massa', full='Piano di massa', desc='Una distesa di rame collegata al negativo: fa da ritorno comune a tutta la scheda.', chips=['GND', '0 V', 'ritorno comune']),
+            dict(id='schema', frm=9, until=9, side='r', name='Schema', full='Schema elettrico', desc='Il disegno dei collegamenti: simboli al posto dei pezzi, linee al posto del rame.', chips=['simboli', 'sigle', 'collegamenti']),
+            dict(id='pannello', frm=10, until=10, side='t', name='Pannello', full='Pannello', desc='Più schede uguali in un’unica lastra: si lavorano insieme e si separano alla fine.', chips=['4 schede', 'cornice', 'ponticelli']),
+            dict(id='pasta', frm=10, side='b', name='Pasta saldante', full='Pasta saldante', desc='Una crema di stagno in polvere: tiene fermi i pezzi e nel forno diventa la saldatura.', chips=['stencil', 'forno a 240 °C', 'rifusione']),
         ]),
 }
 
@@ -382,11 +417,11 @@ def lab(key):
         X, Y = sc.P(*S.SPOTS[c['spots']][p.get('at', p['id'])], track=False)
         q = dict(id=p['id'], x=round(X, 1), y=round(Y, 1), side=p['side'], name=p['name'])
         q['from'] = p['frm']
-        for k in ('until', 'act', 'aria', 'full', 'desc', 'chips'):
+        for k in ('until', 'quiet', 'act', 'aria', 'full', 'desc', 'chips'):
             if k in p:
                 q[k] = p[k]
         pieces.append(q)
-    js = fill(LAB_JS, INIT=c['init'], LESSONS=json.dumps(c['lessons'], ensure_ascii=False), PIECES=json.dumps(pieces, ensure_ascii=False),
+    js = fill(LAB_JS, INIT=c['init'], LAST=len(c['lessons']) - 1, LESSONS=json.dumps(c['lessons'], ensure_ascii=False), PIECES=json.dumps(pieces, ensure_ascii=False),
               TOTAL=c['total'], INK=w['ink'], LOGIC=c['logic'], LCDJS=LCD_JS, CY=280, HASAFTER='true' if c.get('after') else 'false')
     html = fill(LAB_BODY, BG=w['bg'], EDGE=w['edge'], EDGE0=rgba0(w['edge']), INK=w['ink'], NAME=c['name'], STH=STH, SH=SH, NTOP=844 - SH - 56,
                 SVG=svg(defs + body, 390, STH, c['label']), SPOTS=SPOTS, METERS=METERS, ROCKER=rocker('sw'), LED=LED.replace('@@O@@', 'o'),

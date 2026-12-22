@@ -31,7 +31,7 @@ CHECK = """() => { const app = document.getElementById('app'), s = app.querySele
 async def main(sizes):
     srv = subprocess.Popen([sys.executable, '-m', 'http.server', str(PORT), '--directory', APP, '--bind', '127.0.0.1'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     time.sleep(0.8)
-    store = json.dumps({'labs': {k: {'at': 5, 'far': 6} for k in ('circuiti', 'elettricista', 'pcb')}, 'tab': 0})
+    store = json.dumps({'labs': {'circuiti': {'at': 5, 'far': 6}, 'elettricista': {'at': 5, 'far': 6}, 'pcb': {'at': 10, 'far': 11}}, 'tab': 0})
     bad = 0; n = 0
     try:
         async with async_playwright() as p:
@@ -57,20 +57,22 @@ async def main(sizes):
                         bad += 1; n += 1; print(size, label, 'TOCCO FALLITO', a, type(e).__name__); return
                     r = await pg.evaluate(CHECK); n += 1
                     if r or errs: bad += 1; print(size, label, r, errs[:2]); errs.clear()
-                for lab in ('circuiti', 'elettricista', 'pcb'):
-                    for s in range(6):
+                for lab, last_lesson in (('circuiti', 5), ('elettricista', 5), ('pcb', 10)):
+                    for s in range(last_lesson + 1):
                         u = f'#/{lab}?lezione={s}'
                         await case(f'{lab} L{s}', u)
                         cnt = await pg.locator('.pins button[aria-label^="Apri"]').count()
                         sw = await pg.locator('[role=switch]').count(); sg = await pg.locator('[role=group] .key').count()
                         await case(f'{lab} L{s} nomi', u, ['.key >> nth=1'])
-                        if cnt:
-                            last = '.pins button[aria-label^="Apri"] >> nth=-1'
-                            await case(f'{lab} L{s} pezzo', u, [last])
+                        for k in (range(cnt) if s > 5 else [-1] if cnt else []):      # dalla sesta lezione i punti sono pochi: si aprono tutti
+                            last = '.pins button[aria-label^="Apri"] >> nth=%d' % k
+                            await case(f'{lab} L{s} pezzo {k}', u, [last])
                             if await pg.locator('section [role=switch]').count(): await case(f'{lab} L{s} pezzo aperto', u, [last, 'section [role=switch]'])
                         if sw: await case(f'{lab} L{s} comando', u, ['[role=switch]'])
-                        if await pg.locator('section.glass button:has-text("Scheda")').count(): await case(f'{lab} L{s} scheda dal comando', u, ['section.glass button:has-text("Scheda")'])
-                        if sg: await case(f'{lab} L{s} selettore', u, ['[role=group] .key >> nth=0'])
+                        if await pg.locator('section.glass button:text-is("Scheda")').count(): await case(f'{lab} L{s} scheda dal comando', u, ['section.glass button:text-is("Scheda")'])
+                        for k in range(3 if sg else 0):
+                            await case(f'{lab} L{s} selettore {k}', u, ['[role=group] .key >> nth=%d' % k])
+                            if k and await pg.locator('.pins button[aria-label^="Apri"]').count(): await case(f'{lab} L{s} selettore {k} pezzo', u, ['[role=group] .key >> nth=%d' % k, '.pins button[aria-label^="Apri"] >> nth=-1'])
                 await case('home 0', '#/'); await case('home 1', '#/', ['.key >> nth=1']); await case('home 2', '#/', ['.key >> nth=2'])
                 await case('deviatore', '#/elettricista/deviatore'); await case('deviatore A', '#/elettricista/deviatore', ['section .key >> nth=0'])
                 await case('deviatore scheda', '#/elettricista/deviatore', ['button:has-text("Scheda")'])

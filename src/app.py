@@ -27,14 +27,14 @@ AFTER = {'circuiti': ('#/percorso', 'Vedi il percorso'), 'elettricista': ('#/ele
 ACT_DESC = {('circuiti', 'interruttore'): 'Apre o chiude l’anello del circuito: aperto, la corrente si ferma dappertutto.',
             ('elettricista', 'interruttore'): 'Interrompe la fase prima della lampada: a luce spenta al portalampada non arriva tensione.',
             ('pcb', 'morsetto'): 'Porta sulla scheda i 5 volt dell’alimentazione: da qui partono le piste.'}
-VERSION = '0.5'
+VERSION = '0.6'
 # pezzi in più che hanno una scheda: fili, scatole e parti minori delle scene
 EXTRA = {
  'circuiti': [dict(id='fili', frm=2, side='b', name='Fili', full='Fili di collegamento', desc='Portano la corrente da un pezzo all’altro: rosso per il lato del +, nero per il ritorno al −.', chips=['rame', 'guaina isolante'])],
  'elettricista': [dict(id='scatola', frm=3, side='b', name='Scatola', full='Scatola di derivazione', desc='Il punto dove i fili si incontrano e si uniscono: da qui la linea si dirama verso lampade, interruttori e prese.', chips=['giunzioni', 'coperchio a vista'])],
- 'pcb': [dict(id='quarzo', frm=5, side='t', name='Quarzo', full='Quarzo', desc='Dà il ritmo al microcontrollore: un cristallo che vibra a una frequenza precisissima.', chips=['16 MHz', 'orologio del chip']),
-         dict(id='connettore', frm=5, side='b', name='Connettore', full='Connettore a pettine', desc='Una fila di piedini che porta fuori dalla scheda i segnali del chip, per collegare sensori, fili o altre schede.', chips=['passo 2,54 mm', '6 piedini']),
-         dict(id='smd', frm=5, side='b', name='LED del chip', full='LED comandato dal chip', desc='Un LED minuscolo a montaggio superficiale, con la sua resistenza accanto: lo accende e lo spegne il programma.', chips=['montaggio superficiale', 'resistenza in serie'])],
+ 'pcb': [dict(id='quarzo', frm=5, quiet=5, side='t', name='Quarzo', full='Quarzo', desc='Dà il ritmo al microcontrollore: un cristallo che vibra a una frequenza precisissima.', chips=['16 MHz', 'orologio del chip']),
+         dict(id='connettore', frm=5, quiet=5, side='b', name='Connettore', full='Connettore a pettine', desc='Una fila di piedini che porta fuori dalla scheda i segnali del chip, per collegare sensori, fili o altre schede.', chips=['passo 2,54 mm', '6 piedini']),
+         dict(id='smd', frm=5, quiet=5, side='b', name='LED del chip', full='LED comandato dal chip', desc='Un LED minuscolo a montaggio superficiale, con la sua resistenza accanto: lo accende e lo spegne il programma.', chips=['montaggio superficiale', 'resistenza in serie'])],
 }
 # le schede ricche dei pezzi dei laboratori: com'è fatto, come funziona, una cosa da ricordare
 MORE = {
@@ -101,6 +101,30 @@ MORE = {
  ('pcb', 'regcap'): [('Il regolatore.', 'Un piccolo chip con tre piedini: ingresso, massa, uscita. Dentro ha un transistor che si apre più o meno per tenere fissa l’uscita.'),
                      ('Come funziona.', 'Riceve 5 V e ne restituisce 3,3 stabili, trasformando la differenza in calore. Il microcontrollore ha bisogno di una tensione precisa.'),
                      ('Il condensatore.', 'Sta accanto e fa da serbatoio: quando il chip chiede corrente all’improvviso gliela dà subito, e la tensione non traballa.')],
+ ('pcb', 'via'): [('Com’è fatta.', 'Si fora la scheda da parte a parte e si deposita rame sulla parete del foro. Attorno al foro, sopra e sotto, restano due anelli di rame.'),
+                  ('Come funziona.', 'La parete ramata unisce i due anelli: una pista che arriva di sopra prosegue di sotto. Così due piste si incrociano senza toccarsi, una per faccia.'),
+                  ('Da sapere.', 'Il foro di una via è largo pochi decimi di millimetro. I fori per i piedini dei componenti sono fatti allo stesso modo, solo più larghi.')],
+ ('pcb', 'sotto'): [('Com’è fatto.', 'È una faccia come quella di sopra: rame inciso in piste e piazzole, coperto dalla vernice. Qui la scheda è rovesciata: girala come vuoi.'),
+                    ('A che cosa serve.', 'Su una faccia sola le piste finirebbero per sbarrarsi la strada. Con due, una pista scende in una via, passa sotto le altre e risale.'),
+                    ('Da sapere.', 'Di sotto spuntano i piedini dei pezzi a foro passante, ognuno con la sua saldatura. Le schede più fitte hanno anche strati interni.')],
+ ('pcb', 'tht'): [('Com’è fatto.', 'Ogni piedino entra in un foro con la parete ramata e sporge di sotto. Lo stagno riempie il foro e forma un piccolo cono attorno al piedino.'),
+                  ('Quando si usa.', 'Per i pezzi che devono reggere uno sforzo o molta corrente: morsetti, connettori, condensatori grossi. E quando si salda a mano.'),
+                  ('Da sapere.', 'THT sta per «through-hole technology», tecnologia a foro passante. Ogni foro attraversa tutta la scheda: lì il posto è occupato su tutte e due le facce.')],
+ ('pcb', 'smt'): [('Com’è fatto.', 'Niente piedini lunghi: il pezzo ha due estremità metalliche che poggiano su due piazzole. Lo stagno le unisce con un piccolo raccordo ai lati.'),
+                  ('Perché si usa.', 'I pezzi sono minuscoli, non servono fori e una macchina ne posa migliaia all’ora. Si possono montare su tutte e due le facce.'),
+                  ('Da sapere.', 'SMD sta per «surface-mount device», componente a montaggio superficiale. La sigla 331 sul corpo vuol dire 33 seguito da uno zero: 330 Ω.')],
+ ('pcb', 'piano'): [('Com’è fatto.', 'Invece di togliere il rame che non serve, lo si lascia e lo si collega tutto al negativo. Attorno ai fori degli altri segnali resta un anello vuoto, perché non si tocchino. Qui la scheda è rovesciata: il piano è il verde più chiaro.'),
+                    ('Come funziona.', 'Una lastra larga oppone molta meno resistenza di una pista sottile: la corrente di ritorno trova sempre una strada corta. In più fa da schermo contro i disturbi.'),
+                    ('Da sapere.', 'Massa, GND, 0 V: sono nomi dello stesso punto, il riferimento da cui si misurano tutte le tensioni della scheda.')],
+ ('pcb', 'schema'): [('Com’è fatto.', 'Ogni pezzo è un simbolo con la sua sigla: R per le resistenze, C per i condensatori, D per diodi e LED, U per i chip, J per i connettori, Y per i quarzi.'),
+                     ('Come si legge.', 'Le linee dicono solo che cosa è collegato a che cosa. Non dicono dove sta il pezzo né quanto è lunga la pista: quello lo decide il layout.'),
+                     ('Da sapere.', 'Le sigle dello schema sono le stesse stampate sulla scheda. Per trovare R1 sul rame, cerchi R1 nella serigrafia.')],
+ ('pcb', 'pannello'): [('Com’è fatto.', 'Le schede sono ritagliate quasi del tutto: restano unite alla cornice da ponticelli con una fila di forellini, che alla fine si spezzano come un francobollo.'),
+                       ('A che cosa serve.', 'Le macchine lavorano una lastra per volta: più schede ci stanno, meno costa ognuna. La cornice dà alle macchine un bordo da afferrare.'),
+                       ('I riferimenti.', 'I bollini di rame sulla cornice si chiamano fiducial: la macchina li fotografa per sapere con precisione dov’è il pannello.')],
+ ('pcb', 'pasta'): [('Com’è fatta.', 'Microsfere di lega di stagno impastate con il flussante, che pulisce il metallo mentre scalda. È grigia e appiccicosa.'),
+                    ('Come si usa.', 'Si spalma con una spatola sopra lo stencil, una lamina d’acciaio con un’apertura per ogni piazzola: la pasta resta solo lì. Sopra si posano i pezzi, che ci restano attaccati.'),
+                    ('Nel forno.', 'La scheda attraversa un forno che sale per gradi fin verso i 240 gradi: la pasta fonde, bagna piazzole e terminali e, raffreddandosi, li salda. I pezzi a foro passante si saldano dopo, a onda o a mano.')],
  ('pcb', 'mcu'): [('Com’è fatto.', 'Un quadratino di plastica nera con dentro una scheggia di silicio: milioni di transistor che formano processore, memoria e porte. I piedini sono saldati in superficie.'),
                   ('Come funziona.', 'Esegue un programma, un’istruzione dopo l’altra, milioni di volte al secondo. Ogni piedino può essere un’uscita, accesa o spenta, oppure un ingresso che legge una tensione.'),
                   ('Da sapere.', 'Per far lampeggiare il LED il programma mette il piedino a 3,3 V, aspetta, lo riporta a 0 e ricomincia.')],
@@ -190,6 +214,7 @@ if (!window.LOV3D || !LOV3D.mount(host.querySelector('.stage3d'), SCENE, host.qu
 LOV3D.set(this.__v);
 const fp = st.f ? PIECES.find((p) => p.id === st.f) : null;
 LOV3D.focus(fp ? (fp.tag || fp.id) : null);
+LOV3D.fit(this.__v.fit || null);
 LOV3D.sync();
 }
 pick(tag) {
@@ -199,13 +224,13 @@ if (!p) return;
 if (p.act) { const f = this.__acts && this.__acts[p.act]; if (f) f(); } else if (st.f !== p.id) this.setState({ f: p.id, k: st.k + 1, op: false });
 }
 }""")
-    t = once(t, "this.state = { s: @@INIT@@, sw: true, r: 1, pw: true, bk: false, names: false, f: null, k: 0 };",
-             """const q = props || {}, far = LOV.far(ID);
-let s0 = q.anteprima ? Math.max(0, Math.min(5, q.lezione | 0)) : q.lezione != null ? Math.max(0, Math.min(5, far, q.lezione | 0)) : Math.min(5, LOV.at(ID)), f0 = null;
+    t = once(t, "this.state = { s: @@INIT@@, sw: true, r: 1, pw: true, bk: false, xr: true, fam: 0, gp: true, net: 0, ph: 0, names: false, f: null, k: 0 };",
+             """const q = props || {}, far = LOV.far(ID), LAST = @@LAST@@;
+let s0 = q.anteprima ? Math.max(0, Math.min(LAST, q.lezione | 0)) : q.lezione != null ? Math.max(0, Math.min(LAST, far, q.lezione | 0)) : Math.min(LAST, LOV.at(ID)), f0 = null;
 const pz = q.pezzo ? PIECES.find((p) => p.id === q.pezzo && p.from <= far) : null;
-if (pz) { s0 = Math.max(pz.from, Math.min(s0, pz.until || 5)); f0 = pz.id; }
+if (pz) { s0 = Math.max(pz.from, Math.min(s0, pz.until || LAST)); f0 = pz.id; }
 if (!q.anteprima) LOV.reach(ID, s0);
-this.state = { s: s0, sw: true, r: 1, pw: true, bk: false, names: false, f: f0, k: 0, op: false };""")
+this.state = { s: s0, sw: true, r: 1, pw: true, bk: false, xr: true, fam: 0, gp: true, net: 0, ph: 0, names: false, f: f0, k: 0, op: false };""")
     t = once(t, "tap: p.act ? acts[p.act] : () => this.setState({ f: on ? null : p.id, k: st.k + 1 }) };", "tap: p.act ? acts[p.act] : () => this.setState({ f: on ? null : p.id, k: st.k + 1, op: false }) };")
     t = once(t, "v.close = () => this.setState({ f: null, k: st.k + 1 }); }", """v.close = () => this.setState({ f: null, k: st.k + 1, op: false });
 v.pOpenable = !!fp.apri; v.pChipsOn = !fp.apri; v.pOpen = String(!!st.op); v.pOpenLabel = fp.apri ? fp.apri + (/a$/.test(fp.apri) ? (st.op ? ': tolta' : ': al suo posto') : (st.op ? ': aperto' : ': chiuso')) : '';
@@ -214,9 +239,9 @@ if (fp.apri && st.op) v.pText = fp.aperto;
 v.poA = 'O'; v.poB = 'I'; v.pooBg = st.op ? '#1B1D22' : '#3B4048'; v.pooFg = st.op ? '#6F747C' : '#F4F2EC'; v.poiBg = st.op ? '#FFC918' : '#1B1D22'; v.poiFg = st.op ? '#1A1300' : '#6F747C'; }
 v.xo = fp && st.op ? 1 : 0; v.xc = v.xo ? 0 : 1;""")
     t = once(t, 'const P = @@PIECES@@;', 'const P = PIECES;')
-    t = once(t, "const jump = (n) => this.setState({ s: n, f: null, k: st.k + 1, sw: true, pw: true });",
-             "const jump = (n) => { LOV.reach(ID, n); this.setState({ s: n, f: null, k: st.k + 1, sw: true, pw: true }); };")
-    t = once(t, "v.nextLink = @@HASAFTER@@ && s === 5; v.nextBtn = !v.nextLink;", "v.nextLink = s === 5; v.nextBtn = !v.nextLink; v.fin = () => LOV.finish(ID, 5);")
+    t = once(t, "const jump = (n) => this.setState({ s: n, f: null, k: st.k + 1, sw: true, pw: true, xr: true, fam: 0, gp: true, net: 0, ph: 0 });",
+             "const jump = (n) => { LOV.reach(ID, n); this.setState({ s: n, f: null, k: st.k + 1, sw: true, pw: true, xr: true, fam: 0, gp: true, net: 0, ph: 0 }); };")
+    t = once(t, "v.nextLink = @@HASAFTER@@ && s === LAST; v.nextBtn = !v.nextLink;", "v.nextLink = s === LAST; v.nextBtn = !v.nextLink; v.fin = () => LOV.finish(ID, LAST);")
     return t
 
 
@@ -232,7 +257,7 @@ def labs():
             X, Y = sc.P(*S.SPOTS[c['spots']][p.get('at', p['id'])], track=False)
             q = dict(id=p['id'], x=round(X, 1), y=round(Y, 1), side=p['side'], name=p['name'])
             q['from'] = p['frm']
-            for k in ('until', 'act', 'aria', 'full', 'desc', 'chips'):
+            for k in ('until', 'quiet', 'act', 'aria', 'full', 'desc', 'chips'):
                 if k in p:
                     q[k] = p[k]
             if 'at' in p:
@@ -252,10 +277,10 @@ def labs():
                       KEY=KEY, KEYY=KEYY, SHEET=B.SHEET, H2=B.H2, TXT=B.TXT, CTAF=B.CTA_FONT, BACK=B.ICON_BACK, PIN=B.ICON_PIN, FH=FH, FB=FB,
                       AFTER=AFTER[lid][0], AFTERLABEL=AFTER[lid][1])
         blocks += block('screen', 'lab-' + lid, html, title=name, edge=w['edge'])
-        js = B.fill(lab_js(), LESSONS=JS(c['lessons']), TOTAL=c['total'], INK=w['ink'], LOGIC=c['logic'], LCDJS=B.LCD_JS, CY=280)
+        js = B.fill(lab_js(), LESSONS=JS(c['lessons']), TOTAL=c['total'], LAST=len(c['lessons']) - 1, INK=w['ink'], LOGIC=c['logic'], LCDJS=B.LCD_JS, CY=280)
         logic += f"(function () {{\nconst ID = '{lid}', SCENE = '{SCENES[lid]}';\nconst PIECES = {JS(pieces)};\n{js}\nLOV.logic['lab-{lid}'] = Component;\n}})();\n"
         full = B.LISTS[name]
-        assert [t for t, _ in full[:5]] == [l['t'] for l in c['lessons'][1:]], name
+        assert [t for t, _ in full[:len(c['lessons']) - 1]] == [l['t'] for l in c['lessons'][1:]], name
         atl = [dict(id=p['id'], name=p.get('full', p['name']), desc=p.get('desc') or ACT_DESC[(lid, p['id'])], frm=p['frm'], act=bool(p.get('act'))) for p in every]
         data.append(dict(id=lid, scene=SCENES[lid], tab=tab, name=name, env=ENV[lid], total=c['total'], titles=[t for t, _ in full], pieces=atl, **w))
     return blocks, logic, data
@@ -373,7 +398,7 @@ bg: lab.bg, vig: 'radial-gradient(80% 62% at 50% 52%,rgba(0,0,0,0) 56%,' + lab.e
 name: lab.name, env: lab.env,
 total: all === 1 ? '1 lezione su ' + sum : all + ' lezioni su ' + sum,
 where: !started ? 'Ancora vuoto' : done + ' di ' + lab.total + (done === 1 ? ' fatta' : ' fatte'),
-next: review ? 'Le lezioni pronte sono finite: le prossime sono in arrivo.' : (started ? 'Prossima: ' : 'Prima lezione: ') + lab.titles[done],
+next: review ? (avail >= lab.total ? 'Le hai fatte tutte: puoi ripassarle quando vuoi.' : 'Le lezioni pronte sono finite: le prossime sono in arrivo.') : (started ? 'Prossima: ' : 'Prima lezione: ') + lab.titles[done],
 bars: Array.from({ length: lab.total }, (_, n) => ({ bg: n < done ? lab.ink : n === done ? '#FFFFFF' : 'rgba(255,255,255,.2)' })),
 cta: !started ? 'Inizia la lezione 1' : review ? 'Ripassa le lezioni' : 'Continua dalla lezione ' + resume,
 href: !started ? '#/' + lab.id : review ? '#/' + lab.id + '?lezione=1' : lab.id === 'elettricista' && resume === 6 ? '#/elettricista/deviatore' : '#/' + lab.id + '?lezione=' + resume,

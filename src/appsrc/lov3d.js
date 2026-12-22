@@ -113,6 +113,8 @@ function Model(def) {
   this.scene = new T.Scene();
   this.holes = {}; this.dyn = {}; this.classes = {}; this.flows = []; this.pops = []; this.blinks = []; this.tagged = []; this.anchors = {};
   this.vals = {}; this.focusTag = null; this.world = null; this.boxes = {}; this.boxesDet = {};
+  this.drives = []; this.snap = true;                    // gruppi che salgono o si allungano seguendo un valore: il primo colpo è secco, poi con dolcezza
+  this.asleep = [];                                      // gruppi che si costruiscono solo quando servono: i pezzi da isolare, le lezioni più avanti
   this.scene.add(new T.HemisphereLight(0xffffff, 0xb9c3d2, 0.74));
   var sun = new T.DirectionalLight(0xffffff, 0.46); sun.position.set(0.55, 0.3, 0.85); this.scene.add(sun);
   var seq = 0;
@@ -121,12 +123,15 @@ function Model(def) {
   function buildGroup(ops, parent, holeOwner) {
     var buckets = {}, order = [];
     function bucket(kind, color, opacity, op) {
-      var key = kind + '|' + color + '|' + (opacity == null ? 1 : opacity) + '|' + (op && op.tag || '') + '|' + (op && op.det ? 1 : 0);
-      if (!buckets[key]) { buckets[key] = { kind: kind, color: color, opacity: opacity == null ? 1 : opacity, tag: op && op.tag || null, det: !!(op && op.det), b: new Bucket(), lines: [] }; order.push(key); }
+      var key = kind + '|' + color + '|' + (opacity == null ? 1 : opacity) + '|' + (op && op.tag || '') + '|' + (op && op.det | 0);
+      if (!buckets[key]) { buckets[key] = { kind: kind, color: color, opacity: opacity == null ? 1 : opacity, tag: op && op.tag || null, det: op && op.det | 0, b: new Bucket(), lines: [] }; order.push(key); }
       return buckets[key];
     }
     ops.forEach(function (op) {
-      if (op.t === 'g') { var g = new T.Group(); parent.add(g); register(g, op.hole, op.cls); if (op.dyn) self.dyn[op.dyn] = g; if (op.pos) g.position.set(op.pos[0], op.pos[1], op.pos[2]); buildGroup(op.kids, g, g); return; }
+      if (op.t === 'g') { var g = new T.Group(); parent.add(g); register(g, op.hole, op.cls); if (op.dyn) self.dyn[op.dyn] = g; if (op.pos) g.position.set(op.pos[0], op.pos[1], op.pos[2]);
+        if (op.lift || op.grow) self.drives.push({ g: g, lift: op.lift || null, grow: op.grow || null, z: 0, k: 1 });
+        if (op.lazy) { g.userData.todo = op.kids; if (op.lazy === 'det') self.asleep.push(g); return; }   // più tardi: quando il suo valore lo accende, o quando si isola un pezzo
+        buildGroup(op.kids, g, g); return; }
       if (op.hole) { var hg = new T.Group(); parent.add(hg); register(hg, op.hole, null); var one = {}; for (var k in op) if (k !== 'hole') one[k] = op[k]; one.unlit = 1; buildGroup([one], hg, hg); return; }
       var i, B, pts, r;
       switch (op.t) {
@@ -176,7 +181,7 @@ function Model(def) {
           var nrm = new T.Vector3(), ab = new T.Vector3(), ac = new T.Vector3();
           for (i = 2; i < pts.length && nrm.lengthSq() < 1e-6; i++) nrm.crossVectors(ab.subVectors(pts[1], pts[0]), ac.subVectors(pts[i], pts[0]));
           nrm.normalize(); if (nrm.dot(VIEW) < 0) nrm.negate();
-          var up = lift();
+          var up = op.up != null ? op.up : lift();
           if (op.t === 'shadow') { up = 0.02; var cen = new T.Vector3(); pts.forEach(function (p) { cen.add(p); }); cen.multiplyScalar(1 / pts.length); pts = pts.map(function (p) { return p.clone().sub(cen).multiplyScalar(1.07).add(cen); }); }
           pts.forEach(function (p) { p.addScaledVector(nrm, up); });
           var fill = op.t === 'shadow' ? op.col : op.t === 'ring' ? null : op.fill;
@@ -195,10 +200,10 @@ function Model(def) {
             else for (i = 1; i < loop.length; i++) B.lines.push(loop[i - 1].x, loop[i - 1].y, loop[i - 1].z, loop[i].x, loop[i].y, loop[i].z);
           }
           break;
-        case 'text': var tm = textMesh(op, lift()); tm.userData.tag = op.tag || null; tm.userData.det = !!op.det; parent.add(tm); self.tagged.push(tm); break;
+        case 'text': var tm = textMesh(op, lift()); tm.userData.tag = op.tag || null; tm.userData.det = op.det | 0; parent.add(tm); self.tagged.push(tm); break;
         case 'glow':
           var sp = new T.Sprite(new T.SpriteMaterial({ map: radialTex(op.col, 0.6), transparent: true, depthWrite: false }));
-          sp.position.set(op.c[0], op.c[1], op.c[2]); sp.scale.set(op.r * 2.3, op.r * 2.3, 1); sp.userData.tag = op.tag || null; parent.add(sp); self.tagged.push(sp); break;
+          sp.position.set(op.c[0], op.c[1], op.c[2]); sp.scale.set(op.r * 2.3, op.r * 2.3, 1); sp.userData.tag = op.tag || null; sp.userData.det = op.det | 0; parent.add(sp); self.tagged.push(sp); break;
         case 'pool':
           var pm = new T.Mesh(new T.PlaneGeometry(op.r * 2, op.r * 2), new T.MeshBasicMaterial({ map: radialTex(op.col, 0.75), transparent: true, depthWrite: false }));
           pm.position.set(op.c[0], op.c[1], op.c[2] + 0.08); pm.userData.tag = op.tag || null; parent.add(pm); self.tagged.push(pm); break;
@@ -220,8 +225,9 @@ function Model(def) {
         parent.add(mesh); self.tagged.push(mesh);
         if (q.tag && q.kind !== 'H') {
           geo.computeBoundingBox();
-          var bx = (q.det ? self.boxesDet : self.boxes), bb = bx[q.tag] || (bx[q.tag] = new T.Box3());
-          bb.union(parent === self.root ? geo.boundingBox : geo.boundingBox.clone().translate(parent.position));      // un gruppo spostato porta con sé la sua scatola
+          var gb = parent === self.root ? geo.boundingBox : geo.boundingBox.clone().translate(parent.position);      // un gruppo spostato porta con sé la sua scatola
+          if (q.det !== 1) (self.boxes[q.tag] || (self.boxes[q.tag] = new T.Box3())).union(gb);
+          if (q.det) (self.boxesDet[q.tag] || (self.boxesDet[q.tag] = new T.Box3())).union(gb);
         }
       }
       if (q.lines.length) {
@@ -252,16 +258,37 @@ function Model(def) {
   // i trattini della corrente: perline che scorrono lungo il filo
   var beadGeo = new T.SphereGeometry(1.12, 10, 8), beadMat = new T.MeshBasicMaterial({ color: BEAD });
   this.beadGeo = null;
-  this.flows.forEach(function (f) {
+  this.build = buildGroup;
+  this.bead = function (f) {
     f.n = Math.max(2, Math.floor(f.path.len / 5.2));
     f.mesh = new T.InstancedMesh(beadGeo, beadMat, f.n);
     f.mesh.frustumCulled = false; f.mesh.userData.tag = f.tag; f.parent.add(f.mesh); self.tagged.push(f.mesh);
-  });
+  };
+  this.flows.forEach(this.bead);
   for (var id in (def.anchors || {})) this.anchors[id] = V(def.anchors[id]);
-  this.tagged.forEach(function (o) { if (o.userData.det) o.visible = false; });
+  this.look(0);
 }
+Model.prototype.look = function (from) {                  // chi si vede: tutta la scena, oppure il solo pezzo isolato (col suo modello ricco, se ne ha uno)
+  var tag = this.focusTag, hasDet = tag && this.boxesDet[tag], i, o, t, dt;
+  for (i = from || 0; i < this.tagged.length; i++) {
+    o = this.tagged[i]; t = o.userData.tag; dt = o.userData.det | 0;
+    o.visible = tag ? (t === tag && (hasDet ? dt > 0 : dt !== 1)) : dt !== 1;
+  }
+};
+Model.prototype.wake = function (g) {                     // costruisce adesso un gruppo lasciato per dopo
+  var kids = g.userData.todo, t0 = this.tagged.length, f0 = this.flows.length, i;
+  if (!kids) return;
+  g.userData.todo = null;
+  this.build(kids, g, g);
+  for (i = f0; i < this.flows.length; i++) this.bead(this.flows[i]);
+  this.look(t0);
+};
 Model.prototype.set = function (vals) {
-  var name, i, v, list, now = performance.now();
+  var name, i, v, list, now = performance.now(), woke = true;
+  while (woke) {                                         // prima di tutto: quello che sta per accendersi e non è ancora stato costruito
+    woke = false;
+    for (name in this.holes) if ((+vals[name] || 0) > 0.001) { list = this.holes[name]; for (i = 0; i < list.length; i++) if (list[i].userData.todo) { this.wake(list[i]); woke = true; } }
+  }
   for (name in this.holes) {
     v = +vals[name] || 0; list = this.holes[name];
     for (i = 0; i < list.length; i++) { list[i].visible = v > 0.001; fadeTo(list[i], v); }
@@ -272,6 +299,11 @@ Model.prototype.set = function (vals) {
     if (v !== this.vals[name]) for (i = 0; i < list.length; i++) { list[i].userData.blink = v === 'blink'; if (v !== 'blink') list[i].userData.off = false; }
     this.vals[name] = v;
   }
+  for (i = 0; i < this.drives.length; i++) {
+    var d = this.drives[i]; d.z = d.lift ? +vals[d.lift] || 0 : 0; d.k = d.grow ? +vals[d.grow] || 1 : 1;
+    if (this.snap) { d.g.position.z = d.z; d.g.scale.z = d.k; }
+  }
+  this.snap = false;
 };
 function fadeTo(g, v) {                                  // un'opacità a metà vale solo per i pezzi che stanno da soli nel loro gruppo
   if (v <= 0.001) return;
@@ -286,6 +318,12 @@ Model.prototype.tick = function (now, dt) {
     moving = true;
   }
   for (var name in this.classes) { var list = this.classes[name]; for (i = 0; i < list.length; i++) if (list[i].userData.blink) { list[i].userData.off = (now % 1000) > 500; moving = true; } }
+  var ease = 1 - Math.exp(-dt / 130);                     // tutti i gruppi guidati con lo stesso passo: chi sta sopra resta appoggiato a chi cresce sotto
+  for (i = 0; i < this.drives.length; i++) {
+    var d = this.drives[i], gz = d.g.position.z, gk = d.g.scale.z;
+    if (Math.abs(d.z - gz) < 0.01 && Math.abs(d.k - gk) < 0.002) { if (gz !== d.z || gk !== d.k) { d.g.position.z = d.z; d.g.scale.z = d.k; moving = true; } continue; }
+    d.g.position.z = gz + (d.z - gz) * ease; d.g.scale.z = gk + (d.k - gk) * ease; moving = true;
+  }
   for (i = 0; i < this.flows.length; i++) {
     f = this.flows[i];
     if (!shown(f.mesh)) continue;
@@ -298,12 +336,9 @@ Model.prototype.tick = function (now, dt) {
 Model.prototype.focus = function (tag) {
   tag = tag || null;
   if (tag === this.focusTag) return false;
+  while (tag && this.asleep.length) this.wake(this.asleep.pop());      // i modelli ricchi dei pezzi nascono la prima volta che se ne isola uno
   this.focusTag = tag;
-  var hasDet = tag && this.boxesDet[tag], i, o, t;
-  for (i = 0; i < this.tagged.length; i++) {
-    o = this.tagged[i]; t = o.userData.tag;
-    o.visible = tag ? (t === tag && (hasDet ? o.userData.det : !o.userData.det)) : !o.userData.det;
-  }
+  this.look(0);
   return true;
 };
 Model.prototype.boxOf = function (tag) { var b = this.boxesDet[tag] || this.boxes[tag]; return b ? { lo: [b.min.x, b.min.y, b.min.z], hi: [b.max.x, b.max.y, b.max.z] } : null; };
@@ -368,11 +403,12 @@ function resize() {
   if (canvas.width !== bw || canvas.height !== bh) renderer.setSize(bw, bh, false);
   if (c.w !== w || c.h !== h) { c.w = w; c.h = h; refit(false); }
 }
+function home(def, fx, k) { return fx && fx[k] != null ? fx[k] : def[k] != null ? def[k] : k === 'az' ? 45 : 54.74; }   // l'angolo da cui si guarda: quello dell'inquadratura, o quello della scena
 function refit(jump) {                                   // ricalcola la distanza giusta per quello che si guarda
   var c = cur, m = c.model, f;
   var fb = m.focusTag ? m.boxOf(m.focusTag) : null;
   if (fb) f = fitDist(fb.lo, fb.hi, c.gaz, c.gpol, c.w, c.h, c.top, c.bottom + 8, c.left + c.right);
-  else f = fitDist(m.def.lo, m.def.hi, (m.def.az == null ? 45 : m.def.az) * DEG, (m.def.pol == null ? 54.74 : m.def.pol) * DEG, c.w, c.h, c.top, c.bottom, c.left + c.right);
+  else { var fx = (c.fitName && m.def.fits && m.def.fits[c.fitName]) || m.def; f = fitDist(fx.lo, fx.hi, home(m.def, fx, 'az') * DEG, home(m.def, fx, 'pol') * DEG, c.w, c.h, c.top, c.bottom, c.left + c.right); }
   c.fit = f.dist; c.gtgt = f.c; c.gdist = f.dist * (c.zoom || 1);
   if (jump) { c.tgt.copy(c.gtgt); c.dist = c.gdist; c.az = c.gaz; c.pol = c.gpol; }
 }
@@ -388,7 +424,7 @@ function frame(now) {
   var anim = c.model.tick(now, dt);
   if (!(moving || anim || c.dirty)) { slow = 0; return; }
   if (raw > 50 && raw < 400) { if (++slow > 12 && QUAL > 0.5) { QUAL = Math.max(0.5, QUAL * 0.8); slow = 0; } } else if (raw < 34) slow = 0;
-  c.dirty = false;
+  c.dirty = false; c.fresh = false;
   place();
   c.model.walls(camera.position);
   renderer.render(c.model.scene, camera);
@@ -397,11 +433,12 @@ function frame(now) {
 var PV = new T.Vector3();
 function pins() {
   var c = cur; if (!c || !c.pins) return;
-  var els = c.pins.querySelectorAll('[data-at]'), i, el, a;
+  var els = c.pins.querySelectorAll('[data-at]'), i, el, a, ride = c.model.def.ride, rd;
   for (i = 0; i < els.length; i++) {
     el = els[i]; a = c.model.anchors[el.getAttribute('data-at')];
     if (!a) { el.style.display = 'none'; continue; }
-    PV.copy(a).project(camera);
+    PV.copy(a); rd = ride && ride[el.getAttribute('data-at')]; if (rd && c.model.dyn[rd]) PV.z += c.model.dyn[rd].position.z;
+    PV.project(camera);
     if (PV.z > 1 || Math.abs(PV.x) > 1.15 || Math.abs(PV.y) > 1.15) { el.style.display = 'none'; continue; }
     el.style.display = '';
     el.style.transform = 'translate3d(' + ((PV.x * 0.5 + 0.5) * c.w).toFixed(1) + 'px,' + ((-PV.y * 0.5 + 0.5) * c.h).toFixed(1) + 'px,0)';
@@ -412,7 +449,7 @@ function panBy(dx, dy) {                                 // sposta il punto guar
   var c = cur, d = dirOf(c.az, c.pol, new T.Vector3()), right = new T.Vector3().crossVectors(new T.Vector3(0, 0, 1), d).normalize();
   var fwd = new T.Vector3(-d.x, -d.y, 0); if (fwd.lengthSq() < 1e-6) fwd.set(0, 1, 0); fwd.normalize();
   var upp = 2 * c.dist * Math.tan(camera.fov * DEG / 2) / c.h, v = right.multiplyScalar(-dx * upp).addScaledVector(fwd, dy * upp / Math.max(0.35, Math.cos(c.pol)));
-  var b = c.model.focusTag ? c.model.boxOf(c.model.focusTag) : c.model.def;
+  var b = c.model.focusTag ? c.model.boxOf(c.model.focusTag) : (c.fitName && c.model.def.fits && c.model.def.fits[c.fitName]) || c.model.def;
   c.gtgt.add(v);
   if (b) { c.gtgt.x = Math.max(b.lo[0], Math.min(b.hi[0], c.gtgt.x)); c.gtgt.y = Math.max(b.lo[1], Math.min(b.hi[1], c.gtgt.y)); }
   c.tgt.x = c.gtgt.x; c.tgt.y = c.gtgt.y;
@@ -482,6 +519,7 @@ L3.mount = function (host, name, pinsEl, opts) {
       az: keep ? keep.az : A0, pol: keep ? keep.pol : P0, gaz: keep ? keep.gaz : A0, gpol: keep ? keep.gpol : P0,
       dist: 400, gdist: 400, tgt: new T.Vector3(), gtgt: new T.Vector3(), polMin: 12 * DEG, polMax: 86 * DEG, fit: 400 };
     if (canvas.parentNode !== host) host.appendChild(canvas);
+    model.snap = true; cur.fresh = true;
     cur.w = Math.max(1, host.clientWidth); cur.h = Math.max(1, host.clientHeight);
     refit(true);
   } else { cur.opts = opts; cur.top = opts.top || 0; cur.bottom = opts.bottom || 0; }
@@ -519,13 +557,24 @@ L3.focus = function (tag) {
   if (tag) { c.polMin = 4 * DEG; c.polMax = 176 * DEG; } else { c.polMin = 12 * DEG; c.polMax = 86 * DEG; c.gpol = Math.max(c.polMin, Math.min(c.polMax, c.gpol)); }
   refit(false); c.dirty = true;
 };
+L3.fit = function (name) {                               // cambia l'inquadratura: una di quelle con nome della scena, o quella di sempre
+  name = name || null;
+  if (!cur || (cur.fitName || null) === name) return;
+  var c = cur, d = c.model.def, fits = d.fits || {}, was = fits[c.fitName] || null, now = fits[name] || null;
+  c.fitName = name; c.zoom = 1;
+  if ((now && now.az != null) || (was && was.az != null)) {  // un'inquadratura col suo punto di vista gira la scena; lasciandola, si torna a quello di sempre
+    var a = home(d, now, 'az') * DEG;
+    c.gaz = a + Math.round((c.az - a) / (2 * Math.PI)) * 2 * Math.PI; c.gpol = Math.max(c.polMin, Math.min(c.polMax, home(d, now, 'pol') * DEG));
+  }
+  refit(!!c.fresh); c.dirty = true;
+};
 L3.move = function (name, x, y, z) { var g = cur && cur.model.dyn[name]; if (g && (g.position.x !== x || g.position.y !== y || g.position.z !== z)) { g.position.set(x, y, z); cur.dirty = true; } };   // sposta un gruppo che si muove da solo (il magnete che cade)
 // su uno schermo largo gli strumenti stanno in una colonna a lato: L3.pad = { left, right } dice quanti pixel coprono
 L3.repad = function () { if (cur) { var p = L3.pad || {}, l = p.left || 0, r = p.right || 0; if (cur.left !== l || cur.right !== r) { cur.left = l; cur.right = r; refit(true); cur.dirty = true; } } };
 L3.turn = function (name, a) { var g = cur && cur.model.dyn[name]; if (g && g.rotation.z !== a) { g.rotation.z = a; cur.dirty = true; } };   // fa girare un gruppo attorno al suo perno
 L3.bands = function (top, bottom) { if (cur && (cur.top !== top || cur.bottom !== bottom)) { cur.top = top; cur.bottom = bottom; refit(false); cur.dirty = true; } };   // cambia le fasce coperte sopra e sotto
 L3.sync = function () { if (cur) { place(); pins(); cur.dirty = true; } };
-L3.reset = function () { if (cur) { var d = cur.model.def, a0 = (d.az == null ? 45 : d.az) * DEG; cur.gaz = a0 + Math.round((cur.az - a0) / (2 * Math.PI)) * 2 * Math.PI; cur.gpol = (d.pol == null ? 54.74 : d.pol) * DEG; cur.zoom = 1; refit(false); cur.dirty = true; } };
+L3.reset = function () { if (cur) { var d = cur.model.def, fx = (d.fits || {})[cur.fitName], a0 = home(d, fx, 'az') * DEG; cur.gaz = a0 + Math.round((cur.az - a0) / (2 * Math.PI)) * 2 * Math.PI; cur.gpol = home(d, fx, 'pol') * DEG; cur.zoom = 1; refit(false); cur.dirty = true; } };
 L3.unmount = function (host) {
   if (cur && (!host || cur.host === host)) { cur = null; if (canvas && canvas.parentNode) canvas.parentNode.removeChild(canvas); }
 };

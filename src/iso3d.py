@@ -122,7 +122,7 @@ class Scene:
         return f'url(#{self.defs[key][0]})'
 
     # gruppi --------------------------------------------------------------
-    def open(self, hole=None, extra=''):
+    def open(self, hole=None, extra='', **solo_3d):
         o = f' opacity="{{{{{hole}}}}}"' if hole else ''
         self.add(f'<g{o}{extra}>')
 

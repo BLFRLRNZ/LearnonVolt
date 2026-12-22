@@ -613,23 +613,50 @@ def banco(sc):
 # ---------------------------------------------------------------------------
 # SCHEDE E PCB: la scheda
 # ---------------------------------------------------------------------------
-TRACES = [
-    [(6, 34), (16, 34)], [(28, 34), (34, 34)], [(38, 34), (42, 34), (42, 42)],
-    [(6, 42), (44, 42), (48, 46), (48, 60), (86, 60), (86, 50), (81.6, 50)],
-    [(12, 34), (12, 20), (15, 17), (19.7, 17)],
-    [(24.3, 17), (27, 17), (30, 16), (35.5, 16)], [(35.5, 16), (35.5, 22), (48, 22), (52, 24), (55, 24)],
-    [(40.5, 16), (44, 16)], [(22, 17), (22, 22)], [(30, 46), (30, 42)],
-    [(62, 39), (62, 50), (66, 50)], [(70, 50), (78.4, 50)],
-    [(61, 10), (61, 21)], [(67, 10), (67, 21)],
-    [(50, 32.5), (55, 32.5)], [(50, 35.5), (55, 35.5)],
-] + [[(73, 23 + i * 2.8), (79, 23 + i * 2.8), (86, 12 + i * 4), (92, 12 + i * 4)] for i in range(6)]
+# le piste della faccia di sopra, divise per collegamento: così si possono disegnare a gruppi (in trasparenza, col piano di massa)
+# e, nella lezione dello schema, accendere una rete alla volta
+T_5V = [[(6, 34), (16, 34)], [(12, 34), (12, 20), (15, 17), (19.7, 17)]]
+T_3V3 = [[(24.3, 17), (27, 17), (30, 16), (35.5, 16)], [(35.5, 16), (35.5, 22), (48, 22), (52, 24), (55, 24)], [(50, 32.5), (55, 32.5)]]
+T_SIG = ([[(28, 34), (34, 34)], [(62, 39), (62, 50), (66, 50)], [(70, 50), (78.4, 50)], [(61, 10), (61, 21)], [(67, 10), (67, 21)]]
+         + [[(73, 23 + i * 2.8), (79, 23 + i * 2.8), (86, 12 + i * 4), (92, 12 + i * 4)] for i in range(6)])
+T_GND = [[(22, 17), (22, 22)], [(50, 35.5), (55, 35.5)]]                         # massa: i tratti che servono anche col piano di massa
+T_RET = [[(38, 34), (42, 34), (42, 42)], [(6, 42), (44, 42), (48, 46), (48, 60), (86, 60), (86, 50), (81.6, 50)],
+         [(30, 46), (30, 42)], [(40.5, 16), (44, 16)]]                           # il ritorno lungo, che il piano di massa rende inutile
+T_STUB = [[(81.6, 50), (84.6, 50)], [(50, 35.5), (47, 35.5)]]                    # col piano di massa: due passi di pista e una via
+TRACES = T_5V + T_3V3 + T_SIG + T_GND + T_RET
 PADS = [(6, 34, 2.2), (6, 42, 2.2), (16, 34, 1.5), (28, 34, 1.5), (34, 34, 1.4), (38, 34, 1.4),
         (19.7, 17, 1.1), (22, 17, 1.1), (24.3, 17, 1.1), (22, 10.8, 2.2), (35.5, 16, 1.6), (40.5, 16, 1.6),
         (66, 50, 1.3), (70, 50, 1.3), (78.4, 50, 1.2), (81.6, 50, 1.2), (61, 10, 1.3), (67, 10, 1.3),
         (50, 32.5, 1), (50, 35.5, 1)] + [(92, 12 + i * 4, 1.5) for i in range(6)]
-VIAS = [(44, 16), (22, 22), (30, 46), (48, 53)]
+V_KEEP, V_RET, V_PLANE = [(22, 22)], [(44, 16), (30, 46), (48, 53)], [(84.6, 50), (47, 35.5)]
+VIAS = V_KEEP + V_RET
 HOLES = [(4.5, 4.5), (95.5, 4.5), (4.5, 65.5), (95.5, 65.5)]
 Z = 2.4
+# le piazzole del microcontrollore: sette per lato (x, y, larghezza, profondità)
+MCU_PADS = ([(56.3 + i * 2.45, y, 1.2, 1.6) for i in range(7) for y in (19.6, 38.8)]
+            + [(x, 22.3 + i * 2.45, 1.6, 1.2) for i in range(7) for x in (53.6, 72.8)])
+# i piedini che attraversano la scheda (x, y, raggio del foro ramato) e, tra questi, quelli di massa
+THT_PINS = ([(6, 34, 1.5), (6, 42, 1.5), (16, 34, 1.0), (28, 34, 1.0), (34, 34, 1.0), (38, 34, 1.0), (35.5, 16, 1.1), (40.5, 16, 1.1)]
+            + [(92, 12 + i * 4, 1.0) for i in range(6)])
+GND_PINS = {(6, 42), (38, 34), (40.5, 16)}
+# la faccia di sotto alla lezione delle vie: due piste di massa che passano sotto quelle di sopra
+BOTTOM = [[(22, 22), (22, 26), (24, 28), (29, 28), (31, 30), (31, 44), (30, 46)], [(44, 16), (44, 36), (52, 44), (52, 53), (48, 53)]]
+K6 = 5                      # nella vista in trasparenza lo spessore è ingrandito cinque volte, per vedere che cosa attraversa la scheda
+LIFT6 = round(Z * (K6 - 1), 2)
+COPPER, GOLD, AZZ, GLASS, XTOP, VOID = '#D98A4A', '#E2C068', '#5DB1FF', '#B9A8FF', '#F08A3C', '#0F0B1C'
+MASK, MASK_CU = '#15734C', '#2FA36B'
+NETS = (('n1', '#FF7A1A', T_5V), ('n2', '#FFC918', T_3V3), ('n3', AZZ, T_GND + T_RET))
+# il pannello di produzione: quattro schede in una cornice (origini delle schede; la nostra è la prima)
+PANEL = [(0, 0), (105, 0), (0, 75), (105, 75)]
+
+SPOTS['scheda'].update({'via': (44, 16, Z), 'sotto': (31, 40, 0.4), 'tht': (22, 34, Z + 5), 'smt': (68, 50, Z + 1.6), 'piano': (72, 64, 0.4),
+                        'schema': (4, -6, 54), 'pannello': (50, -8, Z), 'pasta': (64, 39.6, Z + 0.5)})
+# i punti che stanno sulla faccia di sopra salgono con lei nella vista in trasparenza
+RIDE = {'scheda': {k: 'top' for k in ('quarzo', 'connettore', 'smd', 'scheda', 'morsetto', 'resled', 'regcap', 'mcu', 'via', 'tht', 'smt', 'pasta')}}
+# inquadrature diverse da quella di sempre (da, a; in più l'angolo da cui guardare)
+FITS = {'scheda': {'xray': dict(lo=(-12, 0, -1.8), hi=(100, 70, 15.6 + LIFT6)),
+                   'schema': dict(lo=(-15, -7, 0), hi=(115, 70, 50), az=24, pol=62),
+                   'panel': dict(lo=(-11, -11, 0), hi=(216, 156, 12))}}
 
 
 def smd(sc, x, y, col, w=3.2, d=2.4, h=1.1):
@@ -640,61 +667,180 @@ def smd(sc, x, y, col, w=3.2, d=2.4, h=1.1):
 
 def scheda(sc):
     mini = sc.mini
-    A = sc.add
+    rec = getattr(sc, 'rec', False)
     world_cad(sc, 0, dims=not mini)
     sc.open('g0')
     sc.line([(0, 0, 0), (100, 0, 0), (100, 70, 0), (0, 70, 0), (0, 0, 0)], '#E9DDFF', 1.3, dash='5 5', cap='butt')
     sc.close()
 
-    def top(fill, extra=''):
-        sc.poly([(0, 0, Z), (100, 0, Z), (100, 70, Z), (0, 70, Z)], fill, extra=extra)
+    def hole3(name):
+        """Un gruppo che un valore accende o spegne solo nel 3D vero; nell'SVG è un gruppo qualunque."""
+        sc.open(name if rec else None)
 
-    def copper_art(tr, pad, via_ring):
-        for t in TRACES:
-            sc.line([(x, y, Z) for x, y in t], tr, 0.58 * sc.s + 0.9, cap='round', track=False)
+    def dyn(name, **kw):
+        """Un gruppo che il 3D vero sposta da solo."""
+        if rec:
+            sc.open(None, dyn=name, **kw)
+        else:
+            sc.open(None)
+
+    def up(h):
+        return f' data-up="{h}"'
+
+    def top(fill, extra='', o=(0, 0)):
+        """Il fondo della faccia di sopra: sta appena sopra il laminato e sempre sotto piste e piazzole."""
+        sc.poly([(o[0], o[1], Z), (o[0] + 100, o[1], Z), (o[0] + 100, o[1] + 70, Z), (o[0], o[1] + 70, Z)], fill, extra=extra + up(0.02))
+
+    def tracks(lst, col, o=(0, 0), z=Z):
+        for t in lst:
+            sc.line([(x + o[0], y + o[1], z) for x, y in t], col, 0.58 * sc.s + 0.9, cap='round', track=False)
+
+    def rings(lst, col, o=(0, 0)):
+        for x, y in lst:
+            sc.disc((x + o[0], y + o[1], Z), 1.3, col, n=12)
+            sc.disc((x + o[0], y + o[1], Z), 0.55, '#1B2430', n=8)
+
+    def pads(col, o=(0, 0), chip=True):
         for x, y, r in PADS:
-            sc.disc((x, y, Z), r, pad, n=14)
-        for x, y in VIAS:
-            sc.disc((x, y, Z), 1.3, via_ring, n=12)
-            sc.disc((x, y, Z), 0.55, '#1B2430', n=8)
+            sc.disc((x + o[0], y + o[1], Z), r, col, n=14)
+        if chip:
+            for x, y, w, d in MCU_PADS:
+                sc.poly([(x + o[0], y + o[1], Z), (x + o[0] + w, y + o[1], Z), (x + o[0] + w, y + o[1] + d, Z), (x + o[0], y + o[1] + d, Z)], col, track=False)
 
-    def holes(ring_col):
+    def copper_art(tr, pad, via_ring, o=(0, 0), chip=True):
+        tracks(TRACES, tr, o)
+        pads(pad, o, chip)
+        rings(VIAS, via_ring, o)
+
+    def holes(ring_col, o=(0, 0)):
         for x, y in HOLES:
-            sc.disc((x, y, Z), 2.6, ring_col, n=16)
-            sc.disc((x, y, Z), 1.6, '#150F22', n=14)
+            sc.disc((x + o[0], y + o[1], Z), 2.6, ring_col, n=16)
+            sc.disc((x + o[0], y + o[1], Z), 1.6, '#150F22', n=14)
 
-    # 1 · il laminato ramato
+    # l'ombra resta a terra
     grp(sc, 1)
     sc.shadow([(0, 0, 0), (100, 0, 0), (100, 70, 0), (0, 70, 0)], dz=0, grow=2.6, op=0.2, col='#05030B')
+    sc.close()
+
+    # --- il corpo della scheda: nella vista in trasparenza diventa di vetro e si allunga ------------------------
+    dyn('slab', grow='xk')
+    grp(sc, 1)   # 1 · il laminato
+    hole3('lam')
     sc.tag('scheda')
     sc.box(0, 0, 0, 100, 70, Z, '#B79C5E', top='#C7AE72', front='#A88F54', side='#8F7945')
+    sc.tag()
     sc.close()
-    sc.open('c1', f' class="{H("cl1")}"')
+    sc.close()
+    if rec:
+        sc.quiet = True
+        ink = INK['cad']
+        sc.open('gls')                                                           # il vetro, col suo spigolo
+        sc.box(0, 0, 0, 100, 70, Z, GLASS, top=GLASS, extra=' opacity="0.14"')
+        for zz in (0, Z):
+            sc.line([(0, 0, zz), (100, 0, zz), (100, 70, zz), (0, 70, zz), (0, 0, zz)], ink, 1.0, ' opacity="0.75"', track=False)
+        for x, y in ((0, 0), (100, 0), (100, 70), (0, 70)):
+            sc.line([(x, y, 0), (x, y, Z)], ink, 1.0, ' opacity="0.75"', track=False)
+        for x, y in HOLES:                                                       # i fori di fissaggio
+            sc.cyl((x, y, 0), 1.6, Z, 'z', '#150F22')
+        sc.close()
+        sc.tag('via')                                                            # le vie: colonnine di rame da una faccia all'altra
+        for name, lst in (('xv', V_KEEP), ('v6', V_RET), ('v8', V_PLANE)):
+            sc.open(name)
+            for x, y in lst:
+                sc.cyl((x, y, 0), 0.8, Z, 'z', GOLD)
+            sc.close()
+        sc.tag('tht')
+        sc.open('tb')                                                            # i fori ramati dei pezzi a foro passante, col piedino dentro
+        for x, y, r in THT_PINS:
+            sc.cyl((x, y, 0), r, Z, 'z', GOLD)
+        sc.close()
+        sc.tag()
+        sc.quiet = False
+    sc.close()
+
+    # --- la faccia di sotto: si vede solo attraverso il vetro ------------------------------------------------------
+    if rec:
+        sc.quiet = True
+        sc.open('bx')
+        for x, y in V_KEEP:
+            sc.disc((x, y, 0), 1.3, AZZ, extra=up(0.3))
+        sc.close()
+        sc.open('bt')                                                            # sotto i pezzi a foro passante: piazzola e saldatura
+        sc.tag('tht')
+        for x, y, r in THT_PINS:
+            sc.disc((x, y, 0), r + 1.0, AZZ, extra=up(0.3))
+            sc.disc((x, y, 0), r + 0.45, '#D5DAE1', extra=up(0.42))
+        sc.tag()
+        sc.close()
+        sc.open('b6')                                                            # alla lezione delle vie: due piste
+        sc.tag('sotto')
+        tracks(BOTTOM, AZZ, z=0.3)
+        for x, y in V_RET:
+            sc.disc((x, y, 0), 1.3, AZZ, extra=up(0.3))
+        sc.tag()
+        sc.close()
+        sc.open('b8')                                                            # col piano di massa: una distesa di rame, con un anello vuoto attorno a ciò che non è massa
+        sc.tag('piano')
+        sc.poly([(1.2, 1.2, 0), (98.8, 1.2, 0), (98.8, 68.8, 0), (1.2, 68.8, 0)], '#2F7AD2', extra=up(0.06), track=False)
+        for x, y, r in THT_PINS:
+            if (x, y) not in GND_PINS:
+                sc.disc((x, y, 0), r + 2.1, VOID, extra=up(0.16))
+        for x, y in HOLES:
+            sc.disc((x, y, 0), 3.4, VOID, extra=up(0.16))
+        for x, y in V_PLANE:
+            sc.disc((x, y, 0), 1.3, AZZ, extra=up(0.3))
+        sc.tag()
+        sc.close()
+        sc.quiet = False
+
+    # --- tutto quello che sta sulla faccia di sopra: nella vista in trasparenza sale insieme -----------------------
+    dyn('top', lift='xl')
+    sc.tag('scheda')
+    sc.open('c1', f' class="{H("cl1")}"')   # 1 · il foglio di rame
     top(sc.lin('#F0AB6E', '#B5652B'))
     sc.line([(8, 6, Z), (60, 6, Z)], '#F8CDA8', 1.2, ' opacity="0.7"', track=False)
     sc.close()
-    # 2 · piste e piazzole: rame inciso sulla vetroresina
-    sc.open('c2', f' class="{H("cl2")}"')
+    sc.open('c2', f' class="{H("cl2")}"')   # 2 · piste e piazzole: rame inciso sulla vetroresina
     top('#D9C68F')
-    copper_art('#C9793A', '#D98A4A', '#D98A4A')
-    holes('#D98A4A')
+    copper_art('#C9793A', COPPER, COPPER)
+    holes(COPPER)
     sc.close()
-    # 3 · solder mask e serigrafia
-    sc.open('c3', f' class="{H("cl3")}"')
-    top('#15734C')
-    copper_art('#2FA36B', '#E2C068', '#E2C068')
-    holes('#E2C068')
+    sc.open('c3', f' class="{H("cl3")}"')   # 3 · solder mask e serigrafia
+    top(MASK)
+    copper_art(MASK_CU, GOLD, GOLD)
+    holes(GOLD)
     if not mini:
         for sgm in ([(54, 20), (74, 20), (74, 40), (54, 40), (54, 20)], [(0.5, 29), (10.5, 29), (10.5, 47), (0.5, 47), (0.5, 29)]):
             sc.line([(x, y, Z) for x, y in sgm], '#F2F5F3', 0.9, track=False)
         sc.ring((38, 16, Z), 5.2, '#F2F5F3', 0.9)
-        for txt, x, y in [('J1', 2, 27.5), ('R1', 19, 30.4), ('D1', 33, 30), ('U1', 14, 12), ('C1', 43, 12), ('U2', 76, 44), ('H1', 86, 8)]:
+        for txt, x, y in [('J1', 2, 27.5), ('R1', 19, 30.4), ('D1', 33, 30), ('U1', 14, 12), ('C1', 43, 12), ('U2', 76, 44), ('J2', 86, 8),
+                          ('Y1', 69.4, 11.4), ('R2', 65.6, 55.6), ('D2', 77.6, 55.6), ('C2', 43.6, 37.4)]:
             sc.text_plane((x, y, Z), (1, 0, 0), (0, 1, 0), txt, 3.6, '#F2F5F3', 600, extra=' aria-hidden="true"')
     sc.close()
-
     sc.tag()
-    # componenti, da dietro in avanti
+    if rec:
+        sc.quiet = True
+        sc.open('xt')                                                            # in trasparenza: il rame di sopra da solo, arancio
+        sc.tag('scheda')
+        tracks(T_5V + T_3V3 + T_SIG + T_GND, XTOP)
+        pads(GOLD)
+        rings(V_KEEP, GOLD)
+        holes(GOLD)
+        sc.open('xg')                                                            # senza piano di massa: il ritorno lungo e le sue vie
+        tracks(T_RET, XTOP)
+        rings(V_RET, GOLD)
+        sc.close()
+        sc.open('xs')                                                            # col piano: due passi e giù in una via
+        tracks(T_STUB, XTOP)
+        rings(V_PLANE, GOLD)
+        sc.close()
+        sc.tag()
+        sc.close()
+        sc.quiet = False
+
+    # componenti, da dietro in avanti; dentro ogni lezione, divisi tra quelli a foro passante (th) e quelli a montaggio superficiale (sm)
     grp(sc, 5)   # regolatore
+    hole3('sm')
     sc.tag('regcap')
     sc.box(20.2, 9.6, Z, 3.6, 2.4, 0.5, STEEL)
     sc.box(18.5, 12, Z, 7, 3.6, 1.8, '#20262E')
@@ -702,11 +848,15 @@ def scheda(sc):
         sc.box(px - 0.6, 15.6, Z, 1.2, 2, 0.5, STEEL)
     sc.tag()
     sc.close()
+    sc.close()
     grp(sc, 4)   # morsetto, fili di alimentazione e resistenza
+    hole3('th')
     sc.tag('morsetto')
+    hole3('wr')                                                                  # i fili: in fabbrica non ci sono ancora
     sc.open('p4'); sc.halo([(-12, 34, 6.5), (1, 34, 6.5)]); sc.close()
     sc.cable([(-12, 34, 6.5), (1, 34, 6.5)], RED, 2.6)
     sc.cable([(-12, 42, 6.5), (1, 42, 6.5)], '#10151C', 2.6)
+    sc.close()
     sc.box(1, 30, Z, 9, 16, 7.5, '#2E7D5B')
     for yy in (34, 42):
         sc.disc((5.5, yy, Z + 7.5), 2, STEEL, n=14)
@@ -717,22 +867,30 @@ def scheda(sc):
     resistor(sc, 18, 34, Z + 2.6, 8, 1.9)
     sc.tag()
     sc.close()
+    sc.close()
     grp(sc, 5)   # quarzo, condensatore elettrolitico
+    hole3('sm')
     sc.tag('quarzo')
     sc.box(60, 8.2, Z, 8, 3.6, 2.4, STEEL)
     sc.tag()
+    sc.close()
+    hole3('th')
     sc.tag('regcap')
     sc.cyl((38, 16, Z), 4.2, 9, 'z', '#2B3A4D', cap='#D5DAE1')
     sc.line([(35.4, 16, Z + 9), (40.6, 16, Z + 9)], '#8A929C', 0.9, track=False)
     sc.line([(38, 13.4, Z + 9), (38, 18.6, Z + 9)], '#8A929C', 0.9, track=False)
     sc.tag()
     sc.close()
+    sc.close()
     grp(sc, 4)   # LED a foro passante
+    hole3('th')
     sc.tag('resled')
     led(sc, 36, 34, Z + 4, 'p4', glowR=13 * sc.s)
     sc.tag()
     sc.close()
+    sc.close()
     grp(sc, 5)   # condensatore ceramico, microcontrollore, connettore, resistenza e LED comandato dal chip
+    hole3('sm')
     sc.box(49, 31.6, Z, 2, 4.8, 1.2, '#C8A26B')
     sc.tag('mcu')
     for i in range(7):
@@ -747,11 +905,15 @@ def scheda(sc):
     if not mini:
         sc.text_plane((58.5, 33.5, Z + 1.65), (1, 0, 0), (0, 1, 0), 'MCU', 4.2, '#9AA3AF', 700, extra=' aria-hidden="true"')
     sc.tag()
+    sc.close()
+    hole3('th')
     sc.tag('connettore')
     sc.box(90.4, 10, Z, 3.2, 24, 2.5, '#20262E')
     for i in range(6):
-        sc.box(91.6, 11.6 + i * 4, Z + 2.5, 0.8, 0.8, 5.5, '#E2C068')
+        sc.box(91.6, 11.6 + i * 4, Z + 2.5, 0.8, 0.8, 5.5, GOLD)
     sc.tag()
+    sc.close()
+    hole3('sm')
     sc.tag('smd')
     smd(sc, 68, 50, '#20262E')
     sc.box(78.8, 48.9, Z, 2.4, 2.2, 1.2, '#F5F0D8')
@@ -761,13 +923,333 @@ def scheda(sc):
     sc.close()
     sc.tag()
     sc.close()
+    sc.close()
 
-    if mini:
-        return
     zf = Z + 0.2
-    sc.open('p4')
-    sc.flow([(-12, 34, 6.5), (1, 34, 6.5), (6, 34, zf), (16, 34, zf), (16, 34, Z + 2.6), (28, 34, Z + 2.6), (28, 34, zf), (34, 34, zf), (34, 34, Z + 4.5), (38, 34, Z + 4.5), (38, 34, zf), (42, 34, zf), (42, 42, zf), (6, 42, zf), (1, 42, 6.5), (-12, 42, 6.5)], sw=2.4)
+    loop4 = [(-12, 34, 6.5), (1, 34, 6.5), (6, 34, zf), (16, 34, zf), (16, 34, Z + 2.6), (28, 34, Z + 2.6), (28, 34, zf), (34, 34, zf), (34, 34, Z + 4.5), (38, 34, Z + 4.5), (38, 34, zf)]
+    loop5 = [(12, 34, zf), (12, 20, zf), (15, 17, zf), (27, 17, zf), (30, 16, zf), (35.5, 16, zf), (35.5, 22, zf), (48, 22, zf), (52, 24, zf), (55, 24, zf), (64, 30, Z + 1.8), (62, 39, zf), (62, 50, zf)]
+    if not mini:
+        sc.open('f4' if rec else 'p4')                                           # la corrente del primo LED: torna dal ritorno lungo
+        sc.flow(loop4 + [(42, 34, zf), (42, 42, zf), (6, 42, zf), (1, 42, 6.5), (-12, 42, 6.5)], sw=2.4)
+        sc.close()
+        sc.open('f5' if rec else 'p5')                                           # quella del chip e del suo LED
+        sc.flow(loop5 + [(86, 50, zf), (86, 60, zf), (48, 60, zf), (48, 46, zf), (44, 42, zf)], sw=2.4)
+        sc.close()
+    if rec:
+        sc.quiet = True
+        sc.open('pa')                                                            # la pasta saldante sulle piazzole dei pezzi a montaggio superficiale
+        sc.tag('pasta')
+        paste = '#8D949F'
+        for x, y, w, d in MCU_PADS:
+            sc.box(x, y, Z + 0.04, w, d, 0.75, paste)
+        for x in (19.7, 22, 24.3):
+            sc.box(x - 0.6, 15.6, Z + 0.04, 1.2, 2, 0.75, paste)
+        sc.box(20.2, 9.6, Z + 0.04, 3.6, 2.4, 0.75, paste)
+        for x, y, w, d in ((61, 10, 1.8, 2.4), (67, 10, 1.8, 2.4), (50, 32.5, 1.6, 1.2), (50, 35.5, 1.6, 1.2), (66, 50, 1.1, 2), (70, 50, 1.1, 2), (78.4, 50, 1.1, 1.8), (81.6, 50, 1.1, 1.8)):
+            sc.box(x - w / 2, y - d / 2, Z + 0.04, w, d, 0.75, paste)
+        sc.tag()
+        sc.close()
+        for name, col, paths in NETS:                                            # lezione dello schema: una rete alla volta si accende sul rame
+            sc.open(name)
+            for t in paths:
+                sc.halo([(x, y, Z + 0.3) for x, y in t], col, 1.4)
+            sc.close()
+        sc.quiet = False
     sc.close()
-    sc.open('p5')
-    sc.flow([(12, 34, zf), (12, 20, zf), (15, 17, zf), (27, 17, zf), (30, 16, zf), (35.5, 16, zf), (35.5, 22, zf), (48, 22, zf), (52, 24, zf), (55, 24, zf), (64, 30, Z + 1.8), (62, 39, zf), (62, 50, zf), (86, 50, zf), (86, 60, zf), (48, 60, zf), (48, 46, zf), (44, 42, zf)], sw=2.4)
+    if mini or not rec:
+        return
+
+    # --- da qui in poi, solo per il 3D vero ---------------------------------------------------------------------
+    sc.quiet = True
+    L, zt, zb = LIFT6, Z * K6 + 0.2, 0.55
+    sc.open('p6')                                                                # in trasparenza: la massa del regolatore scende in una via, passa sotto e risale
+    sc.flow([(22, 17, zt), (22, 22, zt)] + [(x, y, zb) for x, y in BOTTOM[0]] + [(30, 46, zt), (30, 42, zt)])
     sc.close()
+    lifted = lambda pts: [(x, y, z + L) for x, y, z in pts]
+    sc.open('q4')                                                                # col piano di massa: il ritorno scende nel piedino del LED e torna dritto al morsetto
+    sc.flow(lifted(loop4) + [(38, 34, zb), (32, 40, zb), (6, 42, zb), (6, 42, zt), (1, 42, 6.5 + L), (-12, 42, 6.5 + L)])
+    sc.close()
+    sc.open('q5')
+    sc.flow(lifted(loop5) + [(81.6, 50, zt), (84.6, 50, zt), (84.6, 50, zb), (6, 42, zb)])
+    sc.close()
+    _schema(sc)
+    _pannello(sc, top, copper_art, holes)
+    sc.open(None, lazy='det')                                                    # i modelli da isolare: il motore li costruisce la prima volta che servono
+    _pezzo_via(sc)
+    _pezzo_tht(sc)
+    _pezzo_smt(sc)
+    _pezzo_sotto(sc, 'sotto', False)
+    _pezzo_sotto(sc, 'piano', True)
+    _pezzo_pasta(sc)
+    sc.close()
+    sc.quiet = False
+
+
+# ---------------------------------------------------------------------------
+# Schede e PCB, lezioni 6-10: quello che c'è solo nel 3D vero
+# ---------------------------------------------------------------------------
+def _schema(sc):
+    """Lo schema elettrico della scheda, su un foglio in piedi dietro di lei (parete y = -6).
+    Coordinate del foglio: u verso destra (0..126), w verso l'alto (0..46)."""
+    ink, white = INK['cad'], '#F4F2EC'
+
+    def P3(u, w):
+        return (u - 13, -6, w + 1.5)
+
+    def wire(*pts, col=ink, sw=2.0):
+        sc.line([P3(u, w) for u, w in pts], col, sw, track=False)
+
+    def loop(pts, col=white, sw=2.0):
+        wire(*(list(pts) + [pts[0]]), col=col, sw=sw)
+
+    def dot(u, w, r=0.95, col=ink):
+        sc.sphere(P3(u, w), r, col, col)
+
+    def txt(u, w, s, size=4.4, col=white, anchor='start', weight=600):
+        sc.text_plane(P3(u, w), (1, 0, 0), (0, 0, -1), s, size, col, weight, anchor)
+
+    def diode(u, w):
+        """Un LED che punta in giù, con la punta in (u, w)."""
+        sc.poly([P3(u - 2.8, w + 5), P3(u + 2.8, w + 5), P3(u, w)], white, track=False)
+        wire((u - 2.8, w), (u + 2.8, w), col=white, sw=2.2)
+        for d in (0, 2.3):
+            wire((u + 4, w + 3.6 - d), (u + 6.6, w + 5.4 - d), col=white, sw=1.3)
+
+    def cap(u, w):
+        """Le due armature di un condensatore, attorno a (u, w)."""
+        for dw in (1.4, -1.4):
+            wire((u - 3, w + dw), (u + 3, w + dw), col=white, sw=2.4)
+
+    sc.open('g9', f' class="{H("cl9")}"', lazy=1)                             # si costruisce quando arriva la lezione
+    sc.tag('schema')
+    sc.poly([(-15, -7, 0), (115, -7, 0), (115, -7, 49.5), (-15, -7, 49.5)], '#17112B', stroke=ink, sw=1.0, extra=' data-up="0.02"', track=False)
+    # i due capi dell'alimentazione e le due linee che attraversano tutto il foglio
+    dot(6, 40, 1.4, white); dot(6, 5, 1.4, white)
+    txt(1.4, 21, 'J1')
+    txt(9, 42.6, '+5 V', 4.0, ink); txt(9, 7.4, 'GND', 4.0, ink)
+    wire((6, 40), (30, 40))
+    wire((6, 5), (118, 5))
+    # R1 e D1: la prima luce
+    wire((18, 40), (18, 35)); loop([(16, 35), (20, 35), (20, 27), (16, 27)]); wire((18, 27), (18, 22.5)); diode(18, 17.5); wire((18, 17.5), (18, 5))
+    txt(22, 29.4, 'R1'); txt(21.6, 11, 'D1')
+    # U1, il regolatore, coi due condensatori sulla linea dei 3,3 V
+    loop([(30, 45), (44, 45), (44, 35), (30, 35)]); txt(37, 38.4, 'U1', anchor='middle'); wire((37, 35), (37, 5))
+    wire((44, 40), (80, 40)); txt(46.4, 42.6, '3,3 V', 4.0, ink)
+    for u, name in ((51, 'C1'), (61, 'C2')):
+        wire((u, 40), (u, 25.4)); cap(u, 24); wire((u, 22.6), (u, 5)); txt(u + 1.8, 15.4, name)
+    txt(54.6, 26.4, '+', 3.6, ink)                                              # C1 è elettrolitico: ha un verso
+    # J2, il connettore: sei fili verso il chip
+    loop([(69, 33.5), (72, 33.5), (72, 14.5), (69, 14.5)]); txt(66.6, 35.2, 'J2')
+    for i in range(6):
+        wire((72, 16.5 + 3 * i), (80, 16.5 + 3 * i))
+    # U2, il microcontrollore, col quarzo e la seconda luce
+    loop([(80, 44), (98, 44), (98, 12), (80, 12)]); txt(89, 26.6, 'U2', 5.2, anchor='middle'); wire((89, 12), (89, 5))
+    wire((98, 38), (101, 38)); loop([(101, 40), (109, 40), (109, 36), (101, 36)]); wire((109, 38), (118, 38), (118, 31.5)); diode(118, 26.5); wire((118, 26.5), (118, 5))
+    txt(102.6, 41.8, 'R2'); txt(108.6, 28, 'D2')
+    wire((98, 24), (105, 24), (105, 22.6)); wire((98, 16), (105, 16), (105, 17.4))
+    wire((102.6, 22.6), (107.4, 22.6), col=white, sw=2.2); wire((102.6, 17.4), (107.4, 17.4), col=white, sw=2.2)
+    loop([(103.2, 21.4), (106.8, 21.4), (106.8, 18.6), (103.2, 18.6)], sw=1.6)
+    txt(108.8, 18.4, 'Y1')
+    for u, w in ((18, 40), (51, 40), (61, 40), (18, 5), (37, 5), (51, 5), (61, 5), (89, 5)):
+        dot(u, w)
+    # lo stesso collegamento che si accende sul rame si accende qui
+    nets = ([[(6, 40), (30, 40)], [(18, 40), (18, 35)]],
+            [[(44, 40), (80, 40)], [(51, 40), (51, 25.4)], [(61, 40), (61, 25.4)]],
+            [[(6, 5), (118, 5)], [(18, 17.5), (18, 5)], [(37, 35), (37, 5)], [(51, 22.6), (51, 5)], [(61, 22.6), (61, 5)], [(89, 12), (89, 5)], [(118, 26.5), (118, 5)]])
+    for (name, col, _), paths in zip(NETS, nets):
+        sc.open(name)
+        for t in paths:
+            sc.halo([P3(u, w) for u, w in t], col, 1.6)
+        sc.close()
+    sc.tag()
+    sc.close()
+
+
+def _pannello(sc, top, copper_art, holes):
+    """Lezione della produzione: quattro schede uguali in una cornice, unite da ponticelli. La nostra è la prima; le altre tre nascono qui."""
+    dark = '#0B0816'
+    flat = ' data-up="0.05"'
+
+    def blocks(o):
+        """I pezzi più grossi, a blocchi: bastano a dire che la scheda è montata."""
+        ox, oy = o
+        sc.box(ox + 1, oy + 30, Z, 9, 16, 7.5, '#2E7D5B')
+        sc.box(ox + 55, oy + 21, Z, 18, 18, 1.6, '#20262E', top='#2B323C')
+        sc.box(ox + 90.4, oy + 10, Z, 3.2, 24, 2.5, '#20262E', top='#2B323C')
+        sc.box(ox + 18.5, oy + 12, Z, 7, 3.6, 1.8, '#20262E', top='#2B323C')
+        sc.box(ox + 60, oy + 8.2, Z, 8, 3.6, 2.4, STEEL)
+        sc.cyl((ox + 38, oy + 16, Z), 4.2, 9, 'z', '#2B3A4D', cap='#D5DAE1')
+        sc.cyl((ox + 18, oy + 34, Z + 2.6), 1.9, 8, 'x', '#D9B77E')
+        sc.cyl((ox + 36, oy + 34, Z + 3), 3, 6, 'z', '#E53935')
+        sc.sphere((ox + 36, oy + 34, Z + 9), 3, shade('#E53935', 1.6), shade('#E53935', 0.75))
+
+    def board(o):
+        sc.box(o[0], o[1], 0, 100, 70, Z, '#B79C5E', top='#C7AE72')
+        top(MASK, o=o)
+        copper_art(MASK_CU, GOLD, GOLD, o=o)
+        holes(GOLD, o=o)
+
+    sc.open('g10', f' class="{H("cl10")}"', lazy=1)
+    sc.tag('pannello', detail=2)
+    for x, y, w, d in ((-11, -11, 227, 6), (-11, 150, 227, 6), (-11, -5, 6, 155), (210, -5, 6, 155)):          # la cornice
+        sc.box(x, y, 0, w, d, Z, MASK, top=MASK)
+    for sx in (-5, 100, 205):                                                                                  # i ponticelli, coi loro forellini
+        for ty in (18, 52, 93, 127):
+            sc.box(sx, ty, 0, 5, 4, Z, MASK, top=MASK)
+            for k in (1.5, 3.5):
+                sc.disc((sx + k, ty + 2, Z), 0.5, dark, extra=flat)
+    for sy in (-5, 70, 145):
+        for tx in (22, 74, 127, 179):
+            sc.box(tx, sy, 0, 4, 5, Z, MASK, top=MASK)
+            for k in (1.5, 3.5):
+                sc.disc((tx + 2, sy + k, Z), 0.5, dark, extra=flat)
+    for x, y in ((14, -8), (202, -8), (14, 153)):                                                              # i fiducial: bollini di rame scoperto
+        sc.disc((x, y, Z), 2.5, '#0E5136', extra=flat)
+        sc.disc((x, y, Z), 1.3, GOLD, extra=' data-up="0.12"')
+    for x, y in ((-8, -8), (213, -8), (-8, 153), (213, 153)):                                                  # i fori per le spine della macchina
+        sc.disc((x, y, Z), 1.9, dark, extra=flat)
+    sc.text_plane((150, 154.4, Z), (1, 0, 0), (0, 1, 0), 'LearnOnVolt · rev. A', 3.4, '#F2F5F3', 600)
+    for o in PANEL[1:]:
+        board(o)
+    sc.open('sb', f' class="{H("cl4")}"')                                      # i pezzi arrivano dall'alto, come quelli della nostra scheda
+    for o in PANEL[1:]:
+        blocks(o)
+    sc.close()
+    sc.tag('pannello', detail=1)                 # la nostra in versione semplice: compare solo quando il pannello resta da solo
+    board(PANEL[0])
+    sc.open('sb', f' class="{H("cl4")}"')
+    blocks(PANEL[0])
+    sc.close()
+    sc.tag()
+    sc.close()
+
+
+def _glass(sc, x, y, w, d, h, z0=0.0):
+    """Un pezzetto di scheda ingrandito e di vetro, per guardarci dentro, con la vernice sopra e sotto."""
+    ink = INK['cad']
+    sc.box(x, y, z0, w, d, h, GLASS, top=GLASS, extra=' opacity="0.16"')
+    for z in (z0, z0 + h):
+        sc.line([(x, y, z), (x + w, y, z), (x + w, y + d, z), (x, y + d, z), (x, y, z)], ink, 1.0, ' opacity="0.8"', track=False)
+    for a, b in ((x, y), (x + w, y), (x + w, y + d), (x, y + d)):
+        sc.line([(a, b, z0), (a, b, z0 + h)], ink, 1.0, ' opacity="0.8"', track=False)
+    for z in (z0 + h, z0 - 0.5):
+        sc.box(x, y, z, w, d, 0.5, MASK, top=MASK, extra=' opacity="0.4"')
+
+
+def _pezzo_via(sc):
+    """La via da vicino: la colonnina di rame che unisce la pista di sopra a quella di sotto."""
+    sc.tag('via', detail=True)
+    h, z0, white = 14, 2, '#F4F2EC'
+    _glass(sc, 32, 25, 36, 20, h, z0)
+    sc.cyl((50, 35, z0), 3.0, h, 'z', COPPER)                                    # la parete ramata del foro
+    sc.cyl((50, 35, z0 - 0.7), 1.7, h + 1.4, 'z', '#1A1326')                     # il foro
+    for z in (z0 + h, z0 - 0.5):                                                 # i due anelli
+        sc.cyl((50, 35, z), 4.8, 0.5, 'z', COPPER)
+    sc.box(32, 33.6, z0 + h, 13.6, 2.8, 0.5, COPPER)                             # la pista di sopra arriva da sinistra
+    sc.box(48.6, 39.4, z0 - 0.5, 2.8, 5.6, 0.5, COPPER)                          # quella di sotto riparte verso chi guarda
+    sc.text_plane((33, 45.15, z0 + h - 1.3), (1, 0, 0), (0, 0, -1), 'pista di sopra', 2.3, white, 600)
+    sc.text_plane((53, 45.15, z0 + 1.6), (1, 0, 0), (0, 0, -1), 'pista di sotto', 2.3, white, 600)
+    sc.text_plane((33, 45.15, z0 + 6.2), (1, 0, 0), (0, 0, -1), 'vetroresina', 2.3, INK['cad'], 500)
+    sc.tag()
+
+
+def _pezzo_tht(sc):
+    """Il montaggio a foro passante da vicino: una resistenza coi piedini che attraversano la scheda e la saldatura sotto."""
+    sc.tag('tht', detail=True)
+    h, z0, silver, lead, white = 8, 5, '#D5DAE1', '#9AA3AF', '#F4F2EC'
+    zt = z0 + h
+    _glass(sc, 28, 26, 44, 18, h, z0)
+    for x in (36, 64):
+        sc.cyl((x, 35, z0), 2.3, h, 'z', COPPER)                                 # il foro ramato
+        for z in (zt, z0 - 0.5):
+            sc.cyl((x, 35, z), 3.8, 0.5, 'z', COPPER)                            # le due piazzole
+        sc.cyl((x, 35, z0 - 3.2), 0.9, h + 9.4, 'z', lead)                       # il piedino: da sotto la scheda fin su al corpo
+        sc.cyl((x, 35, z0 - 1.5), 2.7, 1.0, 'z', silver)                         # lo stagno sotto, a cono
+        sc.cyl((x, 35, z0 - 2.3), 1.7, 0.8, 'z', silver)
+        sc.cyl((x, 35, zt + 0.5), 1.7, 0.5, 'z', silver)                         # e un filo di stagno sopra
+    sc.cyl((36, 35, zt + 6.2), 0.9, 28, 'x', lead)
+    sc.sphere((36, 35, zt + 6.2), 0.9, lead, lead); sc.sphere((64, 35, zt + 6.2), 0.9, lead, lead)
+    resistor(sc, 41, 35, zt + 6.2, 18, 3.4)
+    sc.box(28, 33.9, zt, 4.4, 2.2, 0.5, COPPER)                                  # due piste arrivano alle piazzole
+    sc.box(67.6, 33.9, zt, 4.4, 2.2, 0.5, COPPER)
+    sc.text_plane((40.5, 44.15, z0 + 3.2), (1, 0, 0), (0, 0, -1), 'foro ramato', 2.3, white, 600)
+    sc.text_plane((41.2, 44.15, z0 - 3.4), (1, 0, 0), (0, 0, -1), 'saldatura', 2.3, white, 600)
+    sc.tag()
+
+
+def _pezzo_smt(sc):
+    """Il montaggio superficiale da vicino: una resistenza appoggiata su due piazzole, saldata dallo stesso lato."""
+    sc.tag('smt', detail=True)
+    h, z0, silver, white = 8, 2, '#D5DAE1', '#F4F2EC'
+    zt = z0 + h
+    _glass(sc, 30, 26, 40, 18, h, z0)
+    for x in (38, 54.5):                                                         # le due piazzole
+        sc.box(x, 30.6, zt, 7.5, 8.8, 0.5, COPPER)
+    sc.box(30, 33.9, zt, 8, 2.2, 0.5, COPPER)                                    # le piste che ci arrivano
+    sc.box(62, 33.9, zt, 8, 2.2, 0.5, COPPER)
+    sc.box(42, 31.4, zt + 0.5, 3, 7.2, 3.6, silver)                              # i due terminali metallici
+    sc.box(55, 31.4, zt + 0.5, 3, 7.2, 3.6, silver)
+    sc.box(45, 31.4, zt + 0.5, 10, 7.2, 3.6, '#20262E', top='#2B323C')           # il corpo
+    sc.text_plane((46.4, 36.8, zt + 4.12), (1, 0, 0), (0, 1, 0), '331', 4.4, white, 700)
+    for x in (39.2, 58):                                                         # lo stagno: un raccordo ai lati dei terminali
+        sc.box(x, 32.2, zt + 0.5, 2.8, 5.6, 1.5, '#EEF1F4')
+    sc.text_plane((33.5, 44.15, z0 + 3.2), (1, 0, 0), (0, 0, -1), 'niente fori: sotto è libero', 2.3, white, 600)
+    sc.tag()
+
+
+def _pezzo_sotto(sc, tag, plane):
+    """La scheda rovesciata, per guardarne la faccia di sotto: piste (o piano di massa), anelli delle vie, piedini saldati."""
+    sc.tag(tag, detail=True)
+    M = lambda y: 70 - y                         # rovesciata attorno al lato lungo: la y si specchia
+
+    def up(h):
+        return f' data-up="{h}"'
+    sc.box(0, 0, 0, 100, 70, Z, '#B79C5E', top='#C7AE72')
+    sc.poly([(0, 0, Z), (100, 0, Z), (100, 70, Z), (0, 70, Z)], MASK, extra=up(0.04), track=False)
+    if plane:                                    # il rame del piano sotto la vernice: verde più chiaro, con l'anello vuoto attorno a ciò che non è massa
+        sc.poly([(2, 2, Z), (98, 2, Z), (98, 68, Z), (2, 68, Z)], '#2BAA6C', extra=up(0.1), track=False)
+        for x, y, r in THT_PINS:
+            if (x, y) not in GND_PINS:
+                sc.disc((x, M(y), Z), r + 2.4, MASK, extra=up(0.16))
+        for x, y in HOLES:
+            sc.disc((x, M(y), Z), 4.2, MASK, extra=up(0.16))
+        vias = V_KEEP + V_PLANE
+    else:
+        for t in BOTTOM:
+            sc.line([(x, M(y), Z) for x, y in t], MASK_CU, 0.58 * sc.s + 0.9, track=False)
+        vias = V_KEEP + V_RET
+    for x, y in vias:
+        sc.disc((x, M(y), Z), 1.3, GOLD, extra=up(0.24))
+        sc.disc((x, M(y), Z), 0.55, '#1B2430', extra=up(0.3))
+    for x, y in HOLES:
+        sc.disc((x, M(y), Z), 2.6, GOLD, extra=up(0.24))
+        sc.disc((x, M(y), Z), 1.6, '#150F22', extra=up(0.3))
+    for x, y, r in THT_PINS:                     # ogni piedino: piazzola, stagno, punta tagliata
+        sc.disc((x, M(y), Z), r + 1.0, GOLD, extra=up(0.24))
+        sc.cyl((x, M(y), Z), r + 0.5, 0.5, 'z', '#D5DAE1')
+        sc.cyl((x, M(y), Z + 0.5), r * 0.45 + 0.25, 0.9, 'z', '#9AA3AF')
+    sc.tag()
+
+
+def _pezzo_pasta(sc):
+    """La saldatura a rifusione in tre momenti: pasta sulle piazzole, pezzo posato, stagno fuso."""
+    sc.tag('pasta', detail=True)
+    silver, paste = '#D5DAE1', '#8D949F'
+    for n, x0 in enumerate((22, 43, 64)):
+        sc.box(x0, 28, 0, 15, 12, 2, '#B79C5E', top='#C7AE72')
+        sc.poly([(x0, 28, 2), (x0 + 15, 28, 2), (x0 + 15, 40, 2), (x0, 40, 2)], MASK, extra=' data-up="0.04"', track=False)
+        for px in (x0 + 2.2, x0 + 8.8):                                          # le due piazzole
+            sc.box(px, 30.5, 2.05, 4, 7, 0.3, GOLD)
+        if n < 2:
+            for px in (x0 + 2.5, x0 + 9.1):                                      # la pasta: un mattoncino grigio e opaco per piazzola
+                sc.box(px, 30.9, 2.35, 3.4, 6.2, 0.7, paste)
+        if n >= 1:
+            zc = 3.05 if n == 1 else 2.4                                         # il pezzo: prima appoggiato sulla pasta, poi sceso sulle piazzole
+            sc.box(x0 + 3.9, 31.4, zc, 1.6, 5.2, 2.2, silver)
+            sc.box(x0 + 9.5, 31.4, zc, 1.6, 5.2, 2.2, silver)
+            sc.box(x0 + 5.5, 31.4, zc, 4, 5.2, 2.2, '#20262E', top='#2B323C')
+        if n == 2:
+            for px in (x0 + 2.5, x0 + 11.1):                                     # lo stagno fuso: lucido, raccolto contro i terminali
+                sc.box(px, 31.8, 2.35, 1.4, 4.4, 1.0, '#EEF1F4')
+        sc.text_plane((x0 + 7.5, 45, 0.05), (1, 0, 0), (0, 1, 0), ('1 · pasta', '2 · pezzo', '3 · forno')[n], 2.8, '#F4F2EC', 600, 'middle')
+    sc.tag()

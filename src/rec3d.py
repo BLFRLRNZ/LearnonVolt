@@ -32,6 +32,9 @@ def _extra(extra):
     m = re.search(r'stroke-dasharray="([\d. ]+)"', extra)
     if m:
         out['dash'] = [float(x) / SREF for x in m.group(1).split()]
+    m = re.search(r'data-up="([-\d.]+)"', extra)            # un piano con l'altezza scelta a mano: serve a impilarne più d'uno nell'ordine voluto
+    if m:
+        out['up'] = float(m.group(1))
     return out
 
 
@@ -52,7 +55,8 @@ class Rec:
         self.lo = [1e9] * 3
         self.hi = [-1e9] * 3
         self._tag = None
-        self._detail = False
+        self._detail = 0
+        self.quiet = False      # quando è vero, quello che si disegna non allarga l'ingombro della scena
 
     # --- quello che serve solo all'SVG ---------------------------------
     def P(self, x, y, z, track=True):
@@ -85,18 +89,26 @@ class Rec:
         if self._tag:
             op['tag'] = self._tag
             if self._detail:
-                op['det'] = 1
+                op['det'] = self._detail
         self.stack[-1].append(op)
-        for q in track or ():
+        for q in (() if self.quiet else track or ()):
             for i in range(3):
                 self.lo[i] = min(self.lo[i], q[i])
                 self.hi[i] = max(self.hi[i], q[i])
         return op
 
-    def open(self, hole=None, extra=''):
+    def open(self, hole=None, extra='', dyn=None, lift=None, grow=None, lazy=None):
         g = dict(t='g', kids=[])
+        if lazy:                # si costruisce solo quando serve: 1 = quando il suo valore lo accende, 'det' = la prima volta che si isola un pezzo
+            g['lazy'] = lazy
         if hole:
             g['hole'] = hole
+        if dyn:                 # un gruppo che il motore muove da solo: lift = il valore che dice di quanto sale, grow = quello che dice di quanto si allunga in z
+            g['dyn'] = dyn
+            if lift:
+                g['lift'] = lift
+            if grow:
+                g['grow'] = grow
         m = re.search(r'class="\{\{(\w+)\}\}"', extra or '')
         if m:
             g['cls'] = m.group(1)
@@ -107,7 +119,8 @@ class Rec:
         self.stack.pop()
 
     def tag(self, name=None, detail=False):
-        self._tag, self._detail = name, detail
+        """detail: 1 = si vede solo a pezzo isolato, 2 = nella scena e anche a pezzo isolato."""
+        self._tag, self._detail = name, int(detail)
 
     # --- solidi ---------------------------------------------------------
     def poly(self, pts3, fill, stroke=None, sw=1.0, extra='', track=True):
