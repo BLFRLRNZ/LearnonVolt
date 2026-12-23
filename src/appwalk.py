@@ -15,6 +15,7 @@ async def main():
         async with async_playwright() as p:
             b = await (p.webkit.launch() if os.environ.get('LOV_BROWSER') == 'webkit' else p.chromium.launch(**({'executable_path': '/usr/bin/google-chrome'} if os.path.exists('/usr/bin/google-chrome') else {})))
             ctx = await b.new_context(viewport={'width': 390, 'height': 844}, has_touch=True, is_mobile=True)
+            if os.environ.get('LOV_FULL'): await ctx.add_init_script('window.__lovFull = true;')      # la resa piena anche senza scheda grafica: più lenta
             store = json.dumps({'labs': {'circuiti': {'at': 5, 'far': 6}, 'elettricista': {'at': 6, 'far': 7}, 'pcb': {'at': 5, 'far': 6}}, 'tab': 2})
             await ctx.add_init_script("try { if (!sessionStorage.getItem('s')) { localStorage.setItem('learnonvolt-v1', %s); sessionStorage.setItem('s', '1'); } } catch (e) {}" % json.dumps(store))
             pg = await ctx.new_page(); errs = []

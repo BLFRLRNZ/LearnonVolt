@@ -85,15 +85,16 @@ function drawing(B, sel) {
   function add(o, tag) { if (tag) o.tag = tag; ops.push(o); }
   add({ t: 'floor', kind: 'mat', z: -5 });
   add({ t: 'shadow', pts: [[0, 0, -5], [W, 0, -5], [W, D, -5], [0, D, -5]], op: 0.2, grow: 3, col: '#02140E' });
-  add({ t: 'box', p: [0, 0, -5], s: [W, D, 5], c: '#FFFFFF' });
+  add({ t: 'box', p: [0, 0, -5], s: [W, D, 5], c: '#FFFFFF', rd: 0.7, m: 's' });
   add({ t: 'poly', pts: [[3, 3, 0], [W - 3, 3, 0], [W - 3, D - 3, 0], [3, D - 3, 0]], fill: '#F4F6F9', stroke: '#D9DFE7', sw: 0.3, up: 0.02 });
-  var x, y;
+  var x, y, eye = [];
   for (y = 0; y < NY; y++) for (x = 0; x < NX; x++) {
     if (x < NX - 1) add({ t: 'line', pts: [pos([x, y], 0.05), pos([x + 1, y], 0.05)], col: '#C9D2DC', w: 0.2, dash: [1.2, 1.6] });
     if (y < NY - 1) add({ t: 'line', pts: [pos([x, y], 0.05), pos([x, y + 1], 0.05)], col: '#C9D2DC', w: 0.2, dash: [1.2, 1.6] });
-    add({ t: 'disc', c: pos([x, y], 0), r: 1.7, fill: '#AEB8C4', up: 0.07 });      // quote fisse: lasciate al caso, ogni tanto un punto finiva sotto il ripiano
-    add({ t: 'disc', c: pos([x, y], 0), r: 0.8, fill: '#5B6675', up: 0.12 });
+    eye.push([pos([x, y], 0)[0], pos([x, y], 0)[1], 1.75]);
+    add({ t: 'disc', c: pos([x, y], 0), r: 0.85, fill: '#2B323C', up: 0.47 });      // quote fisse: lasciate al caso, ogni tanto un punto finiva sotto il ripiano
   }
+  add({ t: 'dots', list: eye, z: 0, h: 0.45, c: '#C9CED6', metal: 1, m: 'b', n: 18 });      // gli occhielli dove si infilano i reofori
   var V = B.net ? B.net.V : null, i, tall = false, isl = {}, low = {}, fed = {};
   // la tensione si misura dentro ogni isola di pezzi collegati, a partire dal suo punto più basso; senza una pila, niente alone
   function root(q) { while (isl[q] !== q) { isl[q] = isl[isl[q]]; q = isl[q]; } return q; }
@@ -122,183 +123,103 @@ function drawing(B, sel) {
     var Z = pos(far, 1.2);
     if (sel === k) add({ t: 'poly', pts: hor ? [[A[0] - 2, A[1] - 5, 0], [Z[0] + 2, A[1] - 5, 0], [Z[0] + 2, A[1] + 5, 0], [A[0] - 2, A[1] + 5, 0]] : [[A[0] - 5, A[1] - 2, 0], [A[0] + 5, A[1] - 2, 0], [A[0] + 5, Z[1] + 2, 0], [A[0] - 5, Z[1] + 2, 0]], fill: '#FFC918', fo: 0.5 });
     var live = Math.max(volt(a), volt(b)) > 0.3;
-    var lead = function (t0, t1) { if (live && Math.min(volt(a), volt(b)) > 0.3) add({ t: 'halo', pts: [at(t0, 1.2), at(t1, 1.2)], col: '#FF7A1A', w: 1.5 }); add({ t: 'cable', pts: [at(t0, 1.2), at(t1, 1.2)], col: DARK, w: 1.5 }, k); };
-    var half = function (t0, t1, n, col) { if (volt(n) > 0.3) add({ t: 'halo', pts: [at(t0, 1.2), at(t1, 1.2)], col: '#FF7A1A', w: 1.5 }); add({ t: 'cable', pts: [at(t0, 1.2), at(t1, 1.2)], col: col || DARK, w: 1.5 }, k); };
+    var n = span(it), pins = [], G = [], P = Parts, O = function (extra) { var o = { pins: pins, run: 1.3 }, q; for (q in (extra || {})) o[q] = extra[q]; return o; };      // i pezzi si modellano nel loro sistema: x lungo il lato, dal primo morsetto
+    for (i = 0; i <= n; i++) pins.push([i * S, 0]);
+    var LP = function (t, z) { return [t * S, 0, z]; }, part = function (l) { G = G.concat(l); };
+    var hal = function (t0, t1, node, z) { if (volt(node) > 0.3) add({ t: 'halo', pts: [at(t0, z || 1.3), at(t1, z || 1.3)], col: '#FF7A1A', w: 1.5 }); };      // l'alone della tensione su un reoforo
+    var half = function (t0, t1, node, col) { hal(t0, t1, node, 1.2); add({ t: 'cable', pts: [at(t0, 1.2), at(t1, 1.2)], col: col || DARK, w: 1.5, m: 's' }, k); };
     var side = function (t, d, z) { var q = at(t, z); return [q[0] + px * d, q[1] + py * d, z]; };      // un punto spostato di traverso rispetto al lato
     var flat = function (o3, txt, size, col) {             // una scritta stesa sul ripiano, lungo il lato, col suo cartellino: del colore del ripiano, così sul banco non si nota e a pezzo isolato, sul fondo scuro, si legge
       var hw = size * (0.32 + 0.235 * txt.length), up1 = size * 0.92, dn = size * 0.36, X = hor ? [1, 0] : [0, 1], Y = hor ? [0, 1] : [1, 0], z0 = o3[2];
       add({ t: 'poly', pts: [[-hw, -up1], [hw, -up1], [hw, dn], [-hw, dn]].map(function (q) { return [o3[0] + X[0] * q[0] + Y[0] * q[1], o3[1] + X[1] * q[0] + Y[1] * q[1], z0]; }), fill: '#F4F6F9', up: 0.02 }, k);
       add({ t: 'text', o: [o3[0], o3[1], z0 + 0.1], u: hor ? [-1, 0, 0] : [0, 1, 0], v: hor ? [0, 1, 0] : [1, 0, 0], txt: txt, size: size, col: col, weight: 700, anchor: 'middle' }, k);
     };
+    var TXT = function (t, z, txt, size, col) { add({ t: 'text', o: at(t, z), u: hor ? [-1, 0, 0] : [0, 1, 0], v: hor ? [0, 1, 0] : [1, 0, 0], txt: txt, size: size, col: col || '#F4F2EC', weight: 700, anchor: 'middle' }, k); };
+    var mine = function (l) { P.stamp(l, k).forEach(function (q) { ops.push(q); }); };      // solidi già in coordinate del banco
     switch (it.t) {
-      case 'W': lead(0, 1); break;
+      case 'W': if (live && Math.min(volt(a), volt(b)) > 0.3) add({ t: 'halo', pts: [at(0, 1.3), at(1, 1.3)], col: '#FF7A1A', w: 1.5 }); part(P.hookup(O({ col: DARK }))); break;
       case 'BAT':
-        half(0, 0.2, a); half(0.8, 1, b);
-        var plusFirst = hor ? it.dir > 0 : it.dir < 0, top = 7.1;      // sui lati orizzontali la scritta corre da b verso a
-        if (it.v <= 1.5) {                                 // una stilo: un cilindro col bottoncino del +
-          top = 5.3;
-          add({ t: 'cyl', c: at(0.22, 2.7), r: 2.6, len: 0.56 * S, axis: axn, col: '#2E8B57' }, k);
-          add({ t: 'cyl', c: at(it.dir > 0 ? 0.22 : 0.68, 2.7), r: 2.66, len: 0.1 * S, axis: axn, col: '#20262E' }, k);
-          add({ t: 'cyl', c: at(it.dir > 0 ? 0.78 : 0.18, 2.7), r: 1, len: 0.04 * S, axis: axn, col: STEEL }, k);
-        } else {
-          box(0.2, 0.8, 3.6, 0, 7, it.v < 9 ? '#27508F' : '#2B323C');
-          if (it.dir > 0) box(0.66, 0.8, 3.65, 0, 7.05, '#F08A3C'); else box(0.2, 0.34, 3.65, 0, 7.05, '#F08A3C');
-        }
-        add({ t: 'text', o: at(0.5, top), u: hor ? [-1, 0, 0] : [0, 1, 0], v: hor ? [0, 1, 0] : [1, 0, 0], txt: (plusFirst ? '+  ' : '−  ') + String(it.v).replace('.', ',') + ' V' + (plusFirst ? '  −' : '  +'), size: 2.6, col: '#F4F2EC', weight: 700, anchor: 'middle' }, k);
+        hal(0, 0.2, a); hal(0.8, 1, b);
+        var plusFirst = hor ? it.dir > 0 : it.dir < 0;      // sui lati orizzontali la scritta corre da b verso a
+        part(P.battery(O({ v: it.v, dir: it.dir, run: 0 })));
+        TXT(0.5, it.v <= 1.5 ? 5.4 : it.v < 9 ? 6.45 : 5.66, (plusFirst ? '+  ' : '−  ') + String(it.v).replace('.', ',') + ' V' + (plusFirst ? '  −' : '  +'), 2.6);
         break;
       case 'GEN':
         tall = true;
-        half(0, 0.3, a); half(0.7, 1, b);
-        box(0.3, 0.7, 4.6, 0, 1.6, '#39424F');
-        var cg = at(0.5, 0), nt = turns(it), rr = nt >= 3000 ? 5.5 : nt >= 1500 ? 4.8 : 4.1, j;      // più spire, avvolgimento più spesso
-        add({ t: 'line', pts: [[cg[0], cg[1], 1.6], [cg[0], cg[1], TUBE]], col: '#DCE6EE', w: 6.6 }, k);          // il tubo: si vede dentro
-        add({ t: 'cyl', c: [cg[0], cg[1], TUBE], r: 3.9, len: 0.9, axis: 'z', col: '#2B323C' }, k);
-        add({ t: 'cyl', c: [cg[0], cg[1], ZC - 3.7], r: rr + 0.9, len: 0.7, axis: 'z', col: '#2B323C' }, k);
-        add({ t: 'cyl', c: [cg[0], cg[1], ZC + 3], r: rr + 0.9, len: 0.7, axis: 'z', col: '#2B323C' }, k);
-        add({ t: 'cyl', c: [cg[0], cg[1], ZC - 3], r: rr, len: 6, axis: 'z', col: '#C8752F' }, k);
-        for (j = 0; j < 4; j++) add({ t: 'cyl', c: [cg[0], cg[1], ZC - 2.3 + j * 1.5], r: rr + 0.05, len: 0.3, axis: 'z', col: '#9F5A1F' }, k);
-        var w0 = at(0.3, 1.5), w1 = at(0.7, 1.5), ux = hor ? 1 : 0, uy = hor ? 0 : 1;                // i due capi del filo scendono ai morsetti
-        add({ t: 'cable', pts: [w0, [cg[0] - ux * rr, cg[1] - uy * rr, ZC - 3.3]], col: '#C8752F', w: 1.1 }, k);
-        add({ t: 'cable', pts: [w1, [cg[0] + ux * rr, cg[1] + uy * rr, ZC + 3.3]], col: '#C8752F', w: 1.1 }, k);
-        add({ t: 'g', dyn: 'M' + k, kids: [{ t: 'sph', c: [cg[0], cg[1], zOf(Magnete.TOP)], r: 2.6, col: '#DADFE5', tag: k }, { t: 'cyl', c: [cg[0], cg[1], zOf(Magnete.TOP) - 0.35], r: 2.66, len: 0.7, axis: 'z', col: '#D93A2B', tag: k }] });
+        hal(0, 0.3, a); hal(0.7, 1, b);
+        var cg = at(0.5, 0), nt = turns(it), rr = nt >= 3000 ? 5.5 : nt >= 1500 ? 4.8 : 4.1;      // più spire, avvolgimento più spesso
+        part(P.tubeCoil(O({ rr: rr, zc: ZC, top: TUBE, n: nt >= 3000 ? 11 : nt >= 1500 ? 9 : 7, run: 0 })));
+        add({ t: 'g', dyn: 'M' + k, kids: [{ t: 'g', pos: [cg[0], cg[1], zOf(Magnete.TOP)], kids: P.stamp(P.magnet(), k) }] });
         break;
       case 'DV':                                           // tre morsetti: i due laterali e, in mezzo, il comune con la leva
-        half(0, 0.26, a); half(1.74, 2, far);
-        box(0.22, 1.78, 3, 0, 1.2, '#39424F');
-        [0.3, 1, 1.7].forEach(function (q) { add({ t: 'cyl', c: at(q, 1.2), r: 1.15, len: 2.2, axis: 'z', col: BRASS }, k); });
-        add({ t: 'line', pts: [at(1, 3.6), at(it.pos === 2 ? 1.7 : 0.3, 3.6)], col: '#E2C068', w: 1.5 }, k);
-        add({ t: 'sph', c: at(it.pos === 2 ? 1.45 : 0.55, 4.1), r: 1.5, col: RED }, k);
+        hal(0, 0.26, a); hal(1.74, 2, far);
+        part(P.knife(O({ pos: it.pos, run: 0 })));
         add({ t: 'g', hole: 'H' + k, kids: [{ t: 'flow', pts: [at(1, 1.3), at(2, 1.3)] }] });
         add({ t: 'g', hole: 'I' + k, kids: [{ t: 'flow', pts: [at(2, 1.3), at(1, 1.3)] }] });
         break;
       case 'Q':                                            // capsula nera con tre piedini in fila: C, B, E
         var qc = at(1, 0), names = it.dir > 0 ? ['C', 'B', 'E'] : ['E', 'B', 'C'];
-        half(0, 0.5, a); half(1.5, 2, far);
-        add({ t: 'line', pts: [at(0.5, 1.2), [qc[0] - ux * 1.7, qc[1] - uy * 1.7, 4.2]], col: STEEL, w: 0.7 }, k);
-        add({ t: 'line', pts: [at(1, 0.3), [qc[0], qc[1], 4.2]], col: STEEL, w: 0.7 }, k);
-        add({ t: 'line', pts: [at(1.5, 1.2), [qc[0] + ux * 1.7, qc[1] + uy * 1.7, 4.2]], col: STEEL, w: 0.7 }, k);
-        add({ t: 'cyl', c: [qc[0], qc[1], 4], r: 3.3, len: 5.4, axis: 'z', col: '#20262E' }, k);
-        add({ t: 'box', p: [qc[0] - (hor ? 2.9 : 0.3) + px * 2.9, qc[1] - (hor ? 0.3 : 2.9) + py * 2.9, 4], s: [hor ? 5.8 : 0.6, hor ? 0.6 : 5.8, 5.4], c: '#39424F' }, k);
+        hal(0, 0.9, a); hal(1.1, 2, far);
+        part(P.transistor(O({ face: 1 })));
         [0.5, 1, 1.5].forEach(function (q, n3) { flat(side(q, hor ? 7.8 : -6.5, 0.12), names[n3], 3, '#5B6675'); });      // dalla parte di chi guarda: dietro, la B finiva nascosta dalla capsula
         add({ t: 'g', hole: 'T' + k, kids: [{ t: 'glow', over: 1, c: [qc[0], qc[1], 8.6], r: 10, col: '#7CF29A' }] });      // più conduce, più l'alone è forte
         break;
       case 'AC':
-        half(0, 0.2, a); half(0.8, 1, b);
-        box(0.2, 0.8, 3.8, 0, 6, '#4B5563'); box(0.2, 0.8, 3.85, 4.4, 0.6, '#FFC918');
-        add({ t: 'text', o: at(0.5, 6.1), u: hor ? [-1, 0, 0] : [0, 1, 0], v: hor ? [0, 1, 0] : [1, 0, 0], txt: '~ ' + it.v + ' V', size: 2.8, col: '#F4F2EC', weight: 700, anchor: 'middle' }, k);
+        hal(0, 0.2, a); hal(0.8, 1, b);
+        part(P.acbox(O({ run: 0 }))); TXT(0.5, 6.06, '~ ' + it.v + ' V', 2.8);
         break;
-      case 'PB':
-        half(0, 0.26, a); half(0.74, 1, b);
-        box(0.24, 0.76, 3.4, 0, 1.6, '#39424F');
-        var cp = at(0.5, 1.6);
-        add({ t: 'cyl', c: cp, r: 2.8, len: 0.5, axis: 'z', col: '#20262E' }, k);
-        add({ t: 'cyl', c: [cp[0], cp[1], 2.0], r: 2.25, len: it.on ? 0.6 : 2.1, axis: 'z', col: '#2F7FE0' }, k);
-        break;
-      case 'POT':
-        half(0, 0.28, a); half(0.72, 1, b);
-        var c1 = at(0.5, 0), an = (-135 + 270 * Math.min(1, it.v / 1000)) * Math.PI / 180;
-        add({ t: 'cyl', c: c1, r: 3.9, len: 2.2, axis: 'z', col: '#2F66C8' }, k);
-        add({ t: 'cyl', c: [c1[0], c1[1], 2.2], r: 2.4, len: 2.6, axis: 'z', col: '#E6EAEE' }, k);
-        add({ t: 'line', pts: [[c1[0], c1[1], 4.95], [c1[0] + 2.2 * Math.sin(an), c1[1] + 2.2 * Math.cos(an), 4.95]], col: RED, w: 0.8 }, k);
-        break;
+      case 'PB': hal(0, 0.34, a); hal(0.66, 1, b); part(P.button(O({ on: it.on }))); break;
+      case 'POT': hal(0, 0.32, a); hal(0.68, 1, b); part(P.pot(O({ turn: it.v / 1000 }))); break;
       case 'C':
-        half(0, 0.34, a); half(0.66, 1, b);
-        var cc = at(0.5, 0);
-        add({ t: 'cyl', c: cc, r: 3.1, len: 7.4, axis: 'z', col: '#1F2A44' }, k);
-        add({ t: 'cyl', c: [cc[0], cc[1], 4.6], r: 3.16, len: 1.3, axis: 'z', col: '#8FA3C8' }, k);
-        add({ t: 'cyl', c: [cc[0], cc[1], 7.4], r: 2.9, len: 0.25, axis: 'z', col: STEEL }, k);
-        add({ t: 'g', hole: 'C' + k, kids: [{ t: 'glow', over: 1, c: [cc[0], cc[1], 5], r: 13, col: '#6FB6FF' }] });      // più è carico, più l'alone è forte
+        hal(0, 0.42, a); hal(0.58, 1, b);
+        part(P.cap(O({ dir: it.dir })));
+        add({ t: 'g', hole: 'C' + k, kids: [{ t: 'glow', over: 1, c: at(0.5, 5.6), r: 13, col: '#6FB6FF' }] });      // più è carico, più l'alone è forte
         break;
-      case 'D':
-        half(0, 0.3, a); half(0.7, 1, b);
-        add({ t: 'cyl', c: at(0.3, 2.2), r: 1.8, len: 0.4 * S, axis: axn, col: '#20262E' }, k);
-        add({ t: 'cyl', c: at(it.dir > 0 ? 0.6 : 0.33, 2.2), r: 1.87, len: 0.07 * S, axis: axn, col: STEEL }, k);      // la fascia chiara segna il lato da cui la corrente esce
-        break;
+      case 'D': hal(0, 0.28, a, 2.4); hal(0.72, 1, b, 2.4); part(P.diode(O({ dir: it.dir, run: 0 }))); break;
       case 'BUZ':
-        half(0, 0.3, a); half(0.7, 1, b);
-        var cb = at(0.5, 0), pl = at(it.dir > 0 ? 0.34 : 0.66, 3.45);
-        add({ t: 'cyl', c: cb, r: 4.2, len: 3.4, axis: 'z', col: '#20262E' }, k);
-        add({ t: 'disc', c: [cb[0], cb[1], 3.42], r: 1, fill: '#0B0D10' }, k);
-        add({ t: 'text', o: pl, u: hor ? [-1, 0, 0] : [0, 1, 0], v: hor ? [0, 1, 0] : [1, 0, 0], txt: '+', size: 2.6, col: '#F4F2EC', weight: 700, anchor: 'middle' }, k);
-        add({ t: 'g', hole: 'Y' + k, kids: [{ t: 'ring', c: [cb[0], cb[1], 5.2], r: 5.4, col: '#FFC918' }] });
-        add({ t: 'g', hole: 'Z' + k, kids: [{ t: 'ring', c: [cb[0], cb[1], 7.4], r: 8.2, col: '#FFC918' }] });
+        hal(0, 0.4, a); hal(0.6, 1, b);
+        var cb = at(0.5, 0);
+        part(P.buzzer(O()));
+        TXT(it.dir > 0 ? 0.37 : 0.63, 4.17, '+', 2.4);
+        add({ t: 'g', hole: 'Y' + k, kids: [{ t: 'ring', c: [cb[0], cb[1], 5.9], r: 5.4, col: '#FFC918' }] });
+        add({ t: 'g', hole: 'Z' + k, kids: [{ t: 'ring', c: [cb[0], cb[1], 8.1], r: 8.2, col: '#FFC918' }] });
         break;
       case 'SOL':                                          // un pannellino su un piede, sempre inclinato verso chi guarda
-        half(0, 0.24, a); half(0.76, 1, b);
-        var cs = at(0.5, 0), sun = it.sun | 0, sx = 5.6, sy = 4.3, sz0 = 2.6, sz1 = 7.2, g1;
-        add({ t: 'cyl', c: cs, r: 4.6, len: 1.2, axis: 'z', col: '#39424F' }, k);
-        add({ t: 'cyl', c: [cs[0], cs[1] - 1.6, 1.2], r: 0.9, len: 3.1, axis: 'z', col: STEEL }, k);
-        var sp = [[cs[0] - sx, cs[1] + sy, sz0], [cs[0] + sx, cs[1] + sy, sz0], [cs[0] + sx, cs[1] - sy, sz1], [cs[0] - sx, cs[1] - sy, sz1]];
-        add({ t: 'poly', pts: sp.map(function (q) { return [q[0], q[1], q[2] - 0.5]; }), fill: '#20262E', up: 0 }, k);          // il fondo
-        add({ t: 'poly', pts: sp, fill: sun === 0 ? '#2B5CC4' : sun === 1 ? '#1F4394' : '#152440', up: 0.02 }, k);
-        for (g1 = 1; g1 < 4; g1++) add({ t: 'line', pts: [[cs[0] - sx + g1 * sx / 2, cs[1] + sy, sz0 + 0.06], [cs[0] - sx + g1 * sx / 2, cs[1] - sy, sz1 + 0.06]], col: sun === 2 ? '#3A4E77' : '#8FB2F2', w: 0.2 }, k);
-        add({ t: 'line', pts: [[cs[0] - sx, cs[1], (sz0 + sz1) / 2 + 0.06], [cs[0] + sx, cs[1], (sz0 + sz1) / 2 + 0.06]], col: sun === 2 ? '#3A4E77' : '#8FB2F2', w: 0.2 }, k);
-        add({ t: 'line', pts: sp.concat([sp[0]]), col: STEEL, w: 0.55 }, k);
-        add({ t: 'rod', a: at(0.1, 1.2), b: at(0.24, 1.2), r: 1.15, col: it.dir > 0 ? '#20262E' : RED }, k);      // un manicotto rosso sul +, uno nero sul −
-        add({ t: 'rod', a: at(0.76, 1.2), b: at(0.9, 1.2), r: 1.15, col: it.dir > 0 ? RED : '#20262E' }, k);
+        hal(0, 0.3, a); hal(0.7, 1, b);
+        var cs = at(0.5, 0), sun = it.sun | 0;
+        part(P.solar(O({ sun: sun, rot: hor ? [-0.5, 0, 0] : [0, 0.5, 0] })));
+        add({ t: 'rod', a: at(0.1, 1.3), b: at(0.22, 1.3), r: 0.85, col: it.dir > 0 ? '#20262E' : RED, m: 's' }, k);      // un manicotto rosso sul +, uno nero sul −
+        add({ t: 'rod', a: at(0.78, 1.3), b: at(0.9, 1.3), r: 0.85, col: it.dir > 0 ? RED : '#20262E', m: 's' }, k);
         flat(side(it.dir > 0 ? 0.89 : 0.11, hor || it.dir > 0 ? 4.8 : 8, 0.12), '+', 3.4, '#5B6675');      // se il + sta dietro il pannello, il segno si sposta di lato
         if (sun === 0) add({ t: 'glow', over: 1, c: [cs[0], cs[1], 9.5], r: 12, col: '#FFE27A' });
         if (sun === 1) add({ t: 'glow', over: 1, c: [cs[0], cs[1], 9.5], r: 7, col: '#D5DCE6' });
         break;
       case 'NTC':                                          // una pastiglia in piedi su due piedini
-        half(0, 0.36, a); half(0.64, 1, b);
-        var cn = at(0.5, 4.9);
-        add({ t: 'line', pts: [at(0.36, 1.2), [cn[0] - ux * 1.2, cn[1] - uy * 1.2, 2.6]], col: STEEL, w: 0.7 }, k);
-        add({ t: 'line', pts: [at(0.64, 1.2), [cn[0] + ux * 1.2, cn[1] + uy * 1.2, 2.6]], col: STEEL, w: 0.7 }, k);
-        add({ t: 'rod', a: [cn[0], cn[1] - 0.75, cn[2]], b: [cn[0], cn[1] + 0.75, cn[2]], r: 3.1, col: it.hot ? '#D2452C' : '#2E6B5E' }, k);
-        if (it.hot) add({ t: 'glow', over: 1, c: [cn[0], cn[1], cn[2]], r: 10, col: '#FF6A3C' });
+        hal(0, 0.44, a); hal(0.56, 1, b);
+        part(P.ntc(O({ hot: it.hot })));
+        if (it.hot) add({ t: 'glow', over: 1, c: at(0.5, 5.2), r: 10, col: '#FF6A3C' });
         break;
-      case 'HEAT':                                         // una spirale di filo tra due colonnine, su una base di ceramica
-        half(0, 0.24, a); half(0.76, 1, b);
-        box(0.2, 0.8, 3.5, 0, 1.3, '#E6E1D6');
-        add({ t: 'cyl', c: at(0.25, 1.3), r: 0.95, len: 4.4, axis: 'z', col: BRASS }, k);
-        add({ t: 'cyl', c: at(0.75, 1.3), r: 0.95, len: 4.4, axis: 'z', col: BRASS }, k);
-        var hp = [], hj, ha, hq;
-        for (hj = 0; hj <= 64; hj++) { ha = hj / 64 * 8 * 6.2832; hq = at(0.25 + 0.5 * hj / 64, 5.2 + 1.5 * Math.sin(ha)); hp.push([hq[0] + px * 1.5 * Math.cos(ha), hq[1] + py * 1.5 * Math.cos(ha), hq[2]]); }
-        add({ t: 'line', pts: hp, col: '#8B8F96', w: 0.6 }, k);
-        add({ t: 'g', hole: 'N' + k, kids: [{ t: 'line', pts: hp, col: '#FF6A1A', w: 0.78, tag: k }, { t: 'glow', over: 1, c: at(0.5, 5.4), r: 13, col: '#FF7A1A' }] });      // più watt, più è rovente
-        break;
+      case 'HEAT': hal(0, 0.25, a); hal(0.75, 1, b); part(P.heater(O({ hot: 'N' + k, run: 0 }))); break;      // una spirale di filo tra due colonnine, su una base di ceramica
       case 'EM':                                           // un bullone di ferro avvolto di rame, e una sferetta d'acciaio che aspetta lì accanto
-        half(0, 0.3, a); half(0.7, 1, b);
-        box(0.3, 0.7, 4.3, 0, 1.4, '#39424F');
-        var ce = at(0.5, 0), ej;
-        add({ t: 'cyl', c: [ce[0], ce[1], 1.4], r: 1.5, len: 8.2, axis: 'z', col: '#8E9299' }, k);
-        add({ t: 'cyl', c: [ce[0], ce[1], 9.6], r: 2.3, len: 0.7, axis: 'z', col: '#A4A8AF' }, k);
-        add({ t: 'cyl', c: [ce[0], ce[1], 1.8], r: 4, len: 0.55, axis: 'z', col: '#2B323C' }, k);
-        add({ t: 'cyl', c: [ce[0], ce[1], 7.5], r: 4, len: 0.55, axis: 'z', col: '#2B323C' }, k);
-        add({ t: 'cyl', c: [ce[0], ce[1], 2.35], r: 3.4, len: 5.15, axis: 'z', col: '#C8752F' }, k);
-        for (ej = 0; ej < 4; ej++) add({ t: 'cyl', c: [ce[0], ce[1], 2.9 + ej * 1.25], r: 3.45, len: 0.28, axis: 'z', col: '#9F5A1F' }, k);
-        add({ t: 'cable', pts: [at(0.3, 1.5), [ce[0] - ux * 3.4, ce[1] - uy * 3.4, 2.7]], col: '#C8752F', w: 1.1 }, k);
-        add({ t: 'cable', pts: [at(0.7, 1.5), [ce[0] + ux * 3.4, ce[1] + uy * 3.4, 7.1]], col: '#C8752F', w: 1.1 }, k);
-        add({ t: 'g', dyn: 'E' + k, kids: [{ t: 'sph', c: [ce[0] + px * EMX, ce[1] + py * EMX, 1.75], r: 1.75, col: '#DADFE5', tag: k }] });
+        hal(0, 0.3, a); hal(0.7, 1, b);
+        var ce = at(0.5, 0);
+        part(P.magnetCoil(O({ run: 0 })));
+        add({ t: 'g', dyn: 'E' + k, kids: [{ t: 'sph', c: [ce[0] + px * EMX, ce[1] + py * EMX, 1.75], r: 1.75, col: '#D4D9DF', metal: 1, m: 'c', tag: k }] });
         break;
       case 'RL':                                           // quattro piedini: bobina tra i primi due, contatto tra gli ultimi due, sotto un coperchio trasparente
-        var r1 = ends(k)[1], r2 = ends(nextN(k, 2))[0], cr = at(0.5, 0), rj, zf = it.nc ? 8.3 : 4.5;
-        half(0, 0.3, a); half(0.7, 1, r1); half(2, 2.16, r2); half(2.84, 3, far);      // sotto il corpo i piedini arrivano fino ai morsetti
-        box(0.05, 2.95, 4.6, 0, 1.2, '#39424F');
-        add({ t: 'cyl', c: [cr[0], cr[1], 1.2], r: 1.4, len: 7.2, axis: 'z', col: '#8E9299' }, k);
-        add({ t: 'cyl', c: [cr[0], cr[1], 1.6], r: 3.9, len: 0.5, axis: 'z', col: '#2B323C' }, k);
-        add({ t: 'cyl', c: [cr[0], cr[1], 6.9], r: 3.9, len: 0.5, axis: 'z', col: '#2B323C' }, k);
-        add({ t: 'cyl', c: [cr[0], cr[1], 2.1], r: 3.3, len: 4.8, axis: 'z', col: '#C8752F' }, k);
-        for (rj = 0; rj < 4; rj++) add({ t: 'cyl', c: [cr[0], cr[1], 2.6 + rj * 1.15], r: 3.35, len: 0.28, axis: 'z', col: '#9F5A1F' }, k);
-        add({ t: 'cable', pts: [at(0.3, 1.5), [cr[0] - ux * 3.3, cr[1] - uy * 3.3, 2.5]], col: '#C8752F', w: 1.1 }, k);
-        add({ t: 'cable', pts: [at(0.7, 1.5), [cr[0] + ux * 3.3, cr[1] + uy * 3.3, 6.5]], col: '#C8752F', w: 1.1 }, k);
-        box(0.09, 0.19, 3.2, 1.2, 8.7, '#8E9299');                                                           // la staffa di ferro che regge l'ancora
-        add({ t: 'cyl', c: at(2.16, 1.2), r: 0.95, len: 5.2, axis: 'z', col: BRASS }, k);                     // la colonnina della lamella
-        add({ t: 'cyl', c: at(2.84, 1.2), r: 0.95, len: zf - 1.2, axis: 'z', col: BRASS }, k);                // il contatto fisso: sotto la lamella, oppure sopra se è «a riposo chiuso»
-        add({ t: 'sph', c: at(2.84, zf), r: 1.15, col: '#E2C068' }, k);
+        var r1 = ends(k)[1], r2 = ends(nextN(k, 2))[0], zf = it.nc ? 8.3 : 4.5;
+        hal(0, 0.3, a); hal(0.7, 1, r1); hal(2, 2.16, r2); hal(2.84, 3, far);
+        part(P.relay(O({ nc: it.nc, run: 0 })));
+        G.push({ t: 'sph', c: LP(2.84, zf), r: 1.1, col: '#E2C068', metal: 1 });
         // l'ancora, l'asta di plastica e la lamella in due pose: rilasciata (J) e attratta (K)
         [['J', 9.9, 8.6, 7.4], ['K', 8.75, 7.0, 5.4]].forEach(function (q) {
-          add({ t: 'g', hole: q[0] + k, kids: [
-            { t: 'line', pts: [at(0.14, 9.95), at(1.55, q[1])], col: '#B9C0CA', w: 1.5, tag: k },
-            { t: 'line', pts: [at(1.55, q[1]), at(2.36, q[2])], col: '#F4F2EC', w: 1.1, tag: k },
-            { t: 'line', pts: [at(2.16, 6.4), at(2.84, q[3])], col: '#E2C068', w: 0.9, tag: k },
-            { t: 'sph', c: at(2.84, q[3]), r: 0.95, col: '#E2C068', tag: k }] });
+          G.push({ t: 'g', hole: q[0] + k, kids: [
+            { t: 'line', pts: [LP(0.14, 9.95), LP(1.55, q[1])], col: '#B9C0CA', w: 1.5, metal: 1, m: 'b' },
+            { t: 'line', pts: [LP(1.55, q[1]), LP(2.36, q[2])], col: '#F4F2EC', w: 1.1, m: 's' },
+            { t: 'line', pts: [LP(2.16, 6.4), LP(2.84, q[3])], col: '#E2C068', w: 0.9, metal: 1 },
+            { t: 'sph', c: LP(2.84, q[3]), r: 0.95, col: '#E2C068', metal: 1 }] });
         });
-        box(0.05, 2.95, 4.6, 1.2, 10.6, '#A9D2FF', { op: 0.14 });                                            // il coperchio trasparente, con gli spigoli segnati
-        var c0 = side(0.05, -4.6, 11.8), c1 = side(2.95, -4.6, 11.8), c2 = side(2.95, 4.6, 11.8), c3 = side(0.05, 4.6, 11.8);
-        add({ t: 'line', pts: [c0, c1, c2, c3, c0], col: '#CFE4FF', w: 0.2, op: 0.9 }, k);
-        [c0, c1, c2, c3].forEach(function (q) { add({ t: 'line', pts: [q, [q[0], q[1], 1.2]], col: '#CFE4FF', w: 0.2, op: 0.9 }, k); });
+        part(P.cover(1, -4.6, 1.2, 3 * S - 1, 4.6, 11.8));                                                   // il coperchio trasparente
         flat(side(0.5, 8.6, 0.12), 'bobina', 2.6, '#5B6675'); flat(side(2.5, 8.6, 0.12), 'contatto', 2.6, '#5B6675');
         add({ t: 'g', hole: 'H' + k, kids: [{ t: 'flow', pts: [at(2, 1.3), at(3, 1.3)] }] });
         add({ t: 'g', hole: 'I' + k, kids: [{ t: 'flow', pts: [at(3, 1.3), at(2, 1.3)] }] });
@@ -306,73 +227,30 @@ function drawing(B, sel) {
       case 'V': case 'A':                                  // uno strumento col suo numero: la scritta guarda sempre chi sta davanti al banco
         var cv = at(0.5, 0), isV = it.t === 'V', vw = 7.6, vd = 5.2, red = it.dir > 0, t0 = 0.5 - (hor ? vw : vd) / S, INK = '#20262E';
         half(0, t0, a, red ? RED : INK); half(1 - t0, 1, b, red ? INK : RED);                          // il puntale rosso e quello nero, ognuno con la sua spina
-        add({ t: 'rod', a: at(t0 - 0.09, 1.5), b: at(t0 + 0.02, 1.5), r: 1.25, col: red ? RED : INK }, k);
-        add({ t: 'rod', a: at(1 - t0 - 0.02, 1.5), b: at(1 - t0 + 0.09, 1.5), r: 1.25, col: red ? INK : RED }, k);
-        add({ t: 'box', p: [cv[0] - vw, cv[1] - vd, 0], s: [2 * vw, 2 * vd, 3.3], c: isV ? '#F08A3C' : '#E8C547' }, k);
-        add({ t: 'box', p: [cv[0] - vw + 0.8, cv[1] - vd + 0.8, 3.3], s: [2 * vw - 1.6, 2 * vd - 1.6, 0.45], c: '#2B323C' }, k);
-        add({ t: 'poly', pts: [[cv[0] - 6.2, cv[1] - 3.6, 3.75], [cv[0] + 6.2, cv[1] - 3.6, 3.75], [cv[0] + 6.2, cv[1] + 1.7, 3.75], [cv[0] - 6.2, cv[1] + 1.7, 3.75]], fill: '#C3CFBC', up: 0.03 }, k);
+        add({ t: 'rod', a: at(t0 - 0.09, 1.5), b: at(t0 + 0.02, 1.5), r: 1.25, col: red ? RED : INK, m: 's' }, k);
+        add({ t: 'rod', a: at(1 - t0 - 0.02, 1.5), b: at(1 - t0 + 0.09, 1.5), r: 1.25, col: red ? INK : RED, m: 's' }, k);
+        mine(P.meter({ c: [cv[0], cv[1]], w: vw, d: vd, col: isV ? '#F08A3C' : '#E8C547' }));
         add({ t: 'text', id: 'W' + k, o: [cv[0] - 5.6, cv[1] + 0.55, 3.8], u: [-1, 0, 0], v: [0, 1, 0], txt: reading(it, st), fix: isV ? '−88,88 V' : '−888 mA', size: 3.5, col: '#17231B', weight: 700, anchor: 'end' }, k);      // al più sette caratteri: «−9,99 V», «−999 mA»
         add({ t: 'text', o: [cv[0], cv[1] + 3.95, 3.8], u: [-1, 0, 0], v: [0, 1, 0], txt: isV ? 'volt' : 'ampere', size: 2, col: '#C6C8CC', weight: 600, anchor: 'middle' }, k);
         break;
       case 'MOT':
-        half(0, 0.3, a); half(0.7, 1, b);
+        hal(0, 0.36, a); hal(0.64, 1, b);
         var cm = at(0.5, 0);
-        add({ t: 'cyl', c: cm, r: 3.7, len: 6.2, axis: 'z', col: '#B9C0CA' }, k);
-        add({ t: 'cyl', c: [cm[0], cm[1], 6.2], r: 3, len: 0.8, axis: 'z', col: '#2B323C' }, k);
-        add({ t: 'cyl', c: [cm[0], cm[1], 7], r: 0.55, len: 2.6, axis: 'z', col: STEEL }, k);
-        add({ t: 'g', dyn: 'P' + k, pos: [cm[0], cm[1], 9.4], kids: [{ t: 'box', p: [-6.5, -0.9, 0], s: [13, 1.8, 0.45], c: '#FFC918', tag: k }, { t: 'box', p: [-0.9, -6.5, 0], s: [1.8, 13, 0.45], c: '#F0B400', tag: k }, { t: 'cyl', c: [0, 0, -0.25], r: 1.2, len: 0.95, axis: 'z', col: '#2B323C', tag: k }] });
+        part(P.motor(O()));
+        add({ t: 'g', dyn: 'P' + k, pos: [cm[0], cm[1], 9.4], kids: P.stamp(P.prop(), k) });
         break;
-      case 'FUSE':
-        half(0, 0.26, a); half(0.74, 1, b);
-        add({ t: 'cyl', c: at(0.26, 2), r: 2, len: 0.07 * S, axis: axn, col: STEEL }, k);
-        add({ t: 'cyl', c: at(0.67, 2), r: 2, len: 0.07 * S, axis: axn, col: STEEL }, k);
-        add({ t: 'line', pts: [at(0.3, 2), at(0.7, 2)], col: '#DCE6EE', w: 4 }, k);
-        if (!st.burnt) add({ t: 'line', pts: [at(0.3, 2), at(0.7, 2)], col: '#9A6B1F', w: 0.6 }, k);
-        else { add({ t: 'line', pts: [at(0.3, 2), at(0.43, 2)], col: '#3B3F46', w: 0.6 }, k); add({ t: 'line', pts: [at(0.57, 2), at(0.7, 2)], col: '#3B3F46', w: 0.6 }, k); add({ t: 'sph', c: at(0.5, 2), r: 1.5, col: '#2A2A2A' }, k); }
-        break;
-      case 'LDR':
-        half(0, 0.32, a); half(0.68, 1, b);
-        var cq = at(0.5, 0), zz = [], j2;
-        add({ t: 'cyl', c: cq, r: 3.3, len: 1.8, axis: 'z', col: STEEL }, k);
-        add({ t: 'disc', c: [cq[0], cq[1], 1.82], r: 2.9, fill: '#D9772B' }, k);
-        for (j2 = 0; j2 < 7; j2++) zz.push([cq[0] - 2.1 + j2 * 0.7, cq[1] + (j2 % 2 ? 1.5 : -1.5), 1.9]);
-        add({ t: 'line', pts: zz, col: '#FBE9C0', w: 0.3 }, k);
-        if (it.dark) add({ t: 'cyl', c: [cq[0], cq[1], 2.4], r: 3.7, len: 1.7, axis: 'z', col: '#20262E' }, k);      // un cappuccio che fa buio
-        break;
-      case 'LAMP':
-        half(0, 0.3, a); half(0.7, 1, b);
-        box(0.3, 0.7, 3.6, 0, 1.6, '#39424F');
-        var c0 = at(0.5, 1.6);
-        add({ t: 'cyl', c: c0, r: 2.2, len: 2.6, axis: 'z', col: BRASS }, k);
-        add({ t: 'sph', c: [c0[0], c0[1], 7.6], r: 4.1, col: st.burnt ? '#4A4F57' : '#E6EAEE' }, k);
-        add({ t: 'g', hole: 'L' + k, kids: [{ t: 'sph', c: [c0[0], c0[1], 7.6], r: 4.1, col: '#FFE08A', unlit: 1, tag: k }, { t: 'glow', over: 1, c: [c0[0], c0[1], 7.6], r: 13, col: '#FFD45C' }] });
-        break;
-      case 'SW':
-        half(0, 0.26, a); half(0.74, 1, b);
-        box(0.22, 0.78, 3, 0, 1.2, '#39424F');
-        add({ t: 'cyl', c: at(0.3, 1.2), r: 1.1, len: 2.2, axis: 'z', col: BRASS }, k);
-        add({ t: 'cyl', c: at(0.7, 1.2), r: 1.1, len: 2.2, axis: 'z', col: BRASS }, k);
-        add({ t: 'line', pts: [at(0.3, 3.6), it.on ? at(0.7, 3.6) : at(0.62, 8.4)], col: '#E2C068', w: 1.5 }, k);
-        add({ t: 'sph', c: it.on ? at(0.7, 3.8) : at(0.62, 8.6), r: 1.5, col: RED }, k);
-        break;
-      case 'R':
-        half(0, 0.28, a); half(0.72, 1, b);
-        var cr = at(0.28, 1.6);
-        add({ t: 'cyl', c: [cr[0], cr[1], 2.3], r: 2.1, len: 0.44 * S, axis: hor ? 'x' : 'y', col: '#E0C894' }, k);
-        (BAND[it.v] || BAND[470]).forEach(function (col, n) { var cb = at(0.36 + n * 0.09, 2.3); add({ t: 'cyl', c: cb, r: 2.2, len: 0.9, axis: hor ? 'x' : 'y', col: col }, k); });
-        break;
+      case 'FUSE': hal(0, 0.26, a, 2.4); hal(0.74, 1, b, 2.4); part(P.fuse(O({ burnt: st.burnt, run: 0 }))); break;
+      case 'LDR': hal(0, 0.42, a); hal(0.58, 1, b); part(P.ldr(O({ dark: it.dark }))); break;
+      case 'LAMP': hal(0, 0.3, a); hal(0.7, 1, b); part(P.lamp(O({ burnt: st.burnt, lit: 'L' + k }))); break;
+      case 'SW': hal(0, 0.26, a); hal(0.74, 1, b); part(P.knife(O({ on: it.on, run: 0 }))); break;
+      case 'R': hal(0, 0.24, a, 2.6); hal(0.76, 1, b, 2.6); part(P.resistor(O({ bands: BAND[it.v] || BAND[470], run: 0 }))); break;
       case 'LED':
-        half(0, 0.36, a); half(0.64, 1, b);
-        var cl = at(0.5, 1.2), lc = LHEX[it.col] || LHEX.rosso;
-        add({ t: 'cyl', c: cl, r: 2.7, len: 0.7, axis: 'z', col: st.burnt ? '#3B3F46' : lc[4] }, k);
-        add({ t: 'cyl', c: [cl[0], cl[1], 1.9], r: 2.3, len: 2.6, axis: 'z', col: st.burnt ? '#4A4F57' : lc[0] }, k);
-        add({ t: 'sph', c: [cl[0], cl[1], 4.5], r: 2.3, col: st.burnt ? '#4A4F57' : lc[1] }, k);
-        var kat = at(it.dir > 0 ? 0.64 : 0.36, 1.2);
-        add({ t: 'box', p: [kat[0] - 0.8, kat[1] - 0.8, 0], s: [1.6, 1.6, 2.4], c: '#20262E' }, k);     // il catodo: da qui la corrente esce
-        add({ t: 'g', hole: 'L' + k, kids: [{ t: 'sph', c: [cl[0], cl[1], 4.5], r: 2.3, col: lc[2], unlit: 1, tag: k }, { t: 'glow', over: 1, c: [cl[0], cl[1], 4.5], r: 11, col: lc[3] }] });
-        add({ t: 'g', hole: 'O' + k, kids: [{ t: 'sph', c: [cl[0], cl[1], 4.5], r: 2.5, col: '#FFFFFF', unlit: 1, tag: k }, { t: 'glow', over: 1, c: [cl[0], cl[1], 4.5], r: 19, col: '#FFF3C4' }] });      // troppa corrente: bianco abbagliante
+        hal(0, 0.43, a); hal(0.57, 1, b);
+        part(P.led(O({ col: LHEX[it.col] || LHEX.rosso, burnt: st.burnt, dir: it.dir, lit: 'L' + k, over: 'O' + k })));
+        add({ t: 'rod', a: at(it.dir > 0 ? 0.66 : 0.34, 1.3), b: at(it.dir > 0 ? 0.74 : 0.26, 1.3), r: 0.62, col: '#20262E', m: 's' }, k);     // un anellino nero sul reoforo del catodo: da qui la corrente esce
         break;
     }
+    if (G.length) ops.push(P.group(G, [A[0], A[1], 0], hor ? 0 : Math.PI / 2, 0, k));
     if (it.t === 'Q') { add({ t: 'g', hole: 'F' + k, kids: [{ t: 'flow', pts: it.dir > 0 ? [at(0, 1.3), at(2, 1.3)] : [at(2, 1.3), at(0, 1.3)] }] }); continue; }      // dal collettore all'emettitore
     if (it.t === 'V') continue;                            // nel voltmetro non passa niente che valga la pena di mostrare
     add({ t: 'g', hole: 'F' + k, kids: [{ t: 'flow', pts: [at(0, 1.3), at(1, 1.3)] }] });              // i trattini della corrente, nei due versi

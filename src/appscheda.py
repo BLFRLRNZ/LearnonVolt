@@ -34,6 +34,7 @@ async def main():
             b = await (p.webkit.launch() if os.environ.get('LOV_BROWSER') == 'webkit' else p.chromium.launch(executable_path='/usr/bin/google-chrome'))
             async def page(w, h, store=None):
                 ctx = await b.new_context(viewport={'width': w, 'height': h}, has_touch=True, is_mobile=w < 700)
+                if os.environ.get('LOV_FULL'): await ctx.add_init_script('window.__lovFull = true;')      # la resa piena anche senza scheda grafica: più lenta
                 if store: await ctx.add_init_script("try { if (!sessionStorage.getItem('s')) { %s sessionStorage.setItem('s', '1'); } } catch (e) {}" % ''.join(f'localStorage.setItem({json.dumps(k)}, {json.dumps(v)});' for k, v in store.items()))
                 pg = await ctx.new_page(); P = Page(pg, w)
                 pg.on('console', lambda m: m.type == 'error' and P.errs.append(m.text[:200])); pg.on('pageerror', lambda e: P.errs.append('ERRORE ' + str(e)[:300]))

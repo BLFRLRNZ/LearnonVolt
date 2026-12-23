@@ -29,7 +29,7 @@ ACT_DESC = {('circuiti', 'interruttore'): 'Apre o chiude l’anello del circuito
             ('elettricista', 'interruttore'): 'Interrompe la fase prima della lampada: a luce spenta al portalampada non arriva tensione.',
             ('elettricista', 'guasto'): 'Il filo che sale alla lampada non è stretto nel suo morsetto: la tensione arriva in scatola e lì si ferma.',
             ('pcb', 'morsetto'): 'Porta sulla scheda i 5 volt dell’alimentazione: da qui partono le piste.'}
-VERSION = '0.10'
+VERSION = '0.11'
 # pezzi in più che hanno una scheda: fili, scatole e parti minori delle scene
 EXTRA = {
  'circuiti': [dict(id='fili', frm=2, quiet=5, max=5, side='b', name='Fili', full='Fili di collegamento', desc='Portano la corrente da un pezzo all’altro: rosso per il lato del +, nero per il ritorno al −.', chips=['rame', 'guaina isolante'])],
@@ -1014,7 +1014,7 @@ def page():
     per_block, per_logic = percorso()
     ban_block, ban_logic = banco_libero()
     pcb_block, pcb_logic = pcb_libera()
-    runtime = open(os.path.join(HERE, 'appsrc', 'runtime.js')).read() + '\n' + open(os.path.join(HERE, 'appsrc', 'lov3d.js')).read()
+    runtime = open(os.path.join(HERE, 'appsrc', 'runtime.js')).read() + '\n' + open(os.path.join(HERE, 'appsrc', 'lov3d.js')).read() + '\n' + open(os.path.join(HERE, 'appsrc', 'parts3d.js')).read()
     import defs3d
     scenes3d = json.dumps(defs3d.defs(), ensure_ascii=False, separators=(',', ':'))
     boot = ("LOV.data = " + JS(data) + ";\nif (window.LOV3D) LOV3D.defs = " + scenes3d + ";\n" + NO3D + lab_logic + dev_logic + home_logic + atl_logic + per_logic + ban_logic + pcb_logic +

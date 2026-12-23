@@ -10,7 +10,15 @@ Un'app per imparare l'elettricità facendo. Ci sono tre laboratori, ognuno parte
 
 L'alone arancione dice dove c'è tensione, i trattini che scorrono dicono dove passa corrente, e i due display in basso le misurano.
 
-## Cosa c'è nella versione 0.10
+## Cosa c'è nella versione 0.11
+
+- **Luce vera**: una luce principale di lato con le sue ombre morbide, una stanza di pannelli luminosi che si specchia negli oggetti, colori mescolati in luce lineare. I pezzi fanno ombra sul banco, sulla scheda e l'uno sull'altro.
+- **Materia**: il metallo riflette (ottone, acciaio, rame, stagno), la plastica ha il suo lucido, il vetro è trasparente e prende i riflessi, gli spigoli sono smussati.
+- **Pezzi rimodellati**: resistenze a osso di cane con le fasce che seguono la forma, LED di resina con dentro asta e incudine, condensatori con la guaina, la fascia del meno e l'incisione di sicurezza, lampadine di vetro col filamento, fusibili di vetro, avvolgimenti di rame filo per filo, motorino con la cassa di lamiera, pila con i due bottoni a pressione, interruttori a coltello con le colonnine a vite. Gli stessi modelli stanno sul banco libero, sulle schede e nel laboratorio Circuiti.
+- **Per i dispositivi lenti**: se i fotogrammi arrivano a fatica l'app prima disegna meno pixel, poi rinuncia alle ombre. Dove il browser disegna senza scheda grafica parte da sola una resa leggera.
+- Le ombre si ricalcolano solo quando un pezzo si muove, compare o sparisce: girare la scena non costa di più.
+
+Dalla versione 0.10:
 
 - **Dal circuito alla scheda**: il banco ha due facce, Circuito e PCB. Prendi il circuito che hai montato, uno degli otto già pronti o una scheda vuota, e ne fai un circuito stampato.
 - **La progetti tu**: trascini i pezzi col dito, li giri, allarghi o stringi la scheda. Poi tracci le piste, toccando due piazzole o tirandole col dito. L'app rispetta le distanze, rifiuta un collegamento che sarebbe un cortocircuito e, se sopra non c'è posto, scende sotto con un foro di passaggio. Se preferisci, dispone e traccia da sola.
@@ -94,7 +102,8 @@ python3 src/appwalk.py                  # percorre le lezioni dei tre laboratori
 
 - `src/scenes.py`: le tre scene (banco, stanza, scheda), quello che compare a ogni lezione e i modelli da aprire.
 - `src/rec3d.py`, `src/defs3d.py`: trasformano le scene in elenchi di solidi per il 3D.
-- `src/appsrc/lov3d.js`: il motore 3D (modelli, camera, gesti, punti toccabili, gruppi che si muovono, inquadrature).
+- `src/appsrc/lov3d.js`: il motore 3D (modelli, luci e ombre, materiali, camera, gesti, punti toccabili, gruppi che si muovono, inquadrature).
+- `src/appsrc/parts3d.js`: i pezzi, modellati una volta sola (resistenza, LED, condensatore, lampadina, interruttori, pila, motorino e gli altri) e usati dal banco, dalle schede e dai laboratori.
 - `src/appsrc/banco_libero.js`: il banco libero; il circuito lo risolve `src/banco/bench.js`.
 - `src/appsrc/pcb_model.js`: la scheda come la vede un programma di progetto (collegamenti, impronte dei pezzi, disposizione, tracciatura delle piste su due facce, piano di massa, distanze).
 - `src/appsrc/pcb_scene.js`: la scheda in 3D (pezzi montati, strati, macchine della fabbrica); `src/appsrc/pcb_libera.js`: la schermata.

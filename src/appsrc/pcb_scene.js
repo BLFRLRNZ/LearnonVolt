@@ -4,7 +4,7 @@
 const PcbScene = (function () {
 'use strict';
 var K = 5, Q = K / Pcb.MM, T = 6.3, CU = 0.7, FI = 0.4, MB = 0.5, MT = 1.02, MG = 3, DROP = 9;      // unità di disegno per mezzo passo e per millimetro; laminato, rame, film, vernice sul laminato e sul rame, margine del pannello, altezza dei piedini di appoggio
-var STEEL = '#C9CED6', TIN = '#BCC3CC', GOLD = '#E6BF56', COPPER = '#A35C37', BRASS = '#C9A227', DARK = '#20262E', GREY = '#39424F', RED = '#D93A2B', FR4 = '#A39866', SILK = '#F2F5F3';
+var TINW = '#BDC3CA', STEEL = '#C9CED6', TIN = '#BCC3CC', GOLD = '#E6BF56', COPPER = '#A35C37', BRASS = '#C9A227', DARK = '#20262E', GREY = '#39424F', RED = '#D93A2B', FR4 = '#A39866', SILK = '#F2F5F3';
 var MASKS = { verde: ['#15734C', '#2FA36B'], blu: ['#1B4E9B', '#3D7FD6'], rosso: ['#A3262A', '#D4574F'], nero: ['#1C1F24', '#40464F'], viola: ['#4B2A86', '#7F56C8'], bianco: ['#C4CAD1', '#DCE1E7'] };
 var LAMPS = [['#FFFFFF', 0.13, 0.12, -0.8, 0.6], ['#FFFFFF', 0.62, 0.25, 0.4, -0.88]];      // una da dietro, che fa brillare il metallo, e una da sotto, per quando si guarda il piano di massa
 var OUT = -T - CU;                                       // la quota della faccia di sotto
@@ -34,74 +34,52 @@ function body(c, p, st, o) {
   var line = function (pts, w, col) { add({ t: 'line', pts: pts, w: w, col: col }); };
   var text = function (x, y, z, txt, size, col, id) { var q = L(x, y, z); add({ t: 'text', o: [q[0], q[1] + size * 0.34, z], u: [-1, 0, 0], v: [0, 1, 0], txt: txt, size: size, col: col, weight: 700, anchor: 'middle', id: id }); };
   var glow = function (x, y, z, r, col) { c.ops.push({ t: 'glow', over: 1, c: L(x, y, z), r: r, col: col }); };
-  var leg = function (x, y, z) { line([L(x, y, OUT - 3), L(x, y, z)], 1.3, STEEL); };      // un piedino dritto, da sotto la scheda fino al pezzo
+  var leg = function (x, y, z) { add({ t: 'line', pts: [L(x, y, OUT - 3), L(x, y, z)], w: 1.3, col: TINW, metal: 1 }); };      // un piedino dritto, da sotto la scheda fino al pezzo
+  // i pezzi della libreria (parts3d.js) sono in mezzi millimetri, con la y dall'altra parte: qui si posano sui loro fori, girati e ingranditi
+  var SC = K / 2.54, U = 2.54, o0 = L(0, 0, MT), o1 = L(1, 0, MT), RZ = Math.atan2(o1[1] - o0[1], o1[0] - o0[0]), pins = Pcb.FP[p.t].pads.map(function (q) { return [q[0] * U, -q[1] * U]; });
+  var PO = function (ex) { var q = { pins: pins, dip: (MT + T + CU + 3) / SC, run: 0 }, e; for (e in (ex || {})) q[e] = ex[e]; return q; }, put = function (l) { c.ops.push(Parts.group(l, o0, RZ, SC, k)); };
   switch (p.t) {
-    case 'R':
-      line([L(0, 0, OUT - 3), L(0, 0, 5), L(1.8, 0, 5)], 1.3, STEEL); line([L(8, 0, OUT - 3), L(8, 0, 5), L(6.2, 0, 5)], 1.3, STEEL);
-      rod(L(1.7, 0, 5), L(6.3, 0, 5), 3.5, '#E0C894'); rod(L(1.6, 0, 5), L(2.35, 0, 5), 4.1, '#E0C894'); rod(L(5.65, 0, 5), L(6.4, 0, 5), 4.1, '#E0C894');
-      ((o.bands || {})[p.id] || ['#E6C619', '#7B4BB7', '#8B5A2B']).concat(['#C9A227']).forEach(function (col, i) { var x = [1.85, 2.75, 3.55, 5.9][i]; rod(L(x, 0, 5), L(x + 0.32, 0, 5), i === 0 || i === 3 ? 4.18 : 3.6, col); });
-      break;
-    case 'D':
-      line([L(0, 0, OUT - 3), L(0, 0, 4.4), L(1.9, 0, 4.4)], 1.3, STEEL); line([L(6, 0, OUT - 3), L(6, 0, 4.4), L(4.1, 0, 4.4)], 1.3, STEEL);
-      rod(L(1.8, 0, 4.4), L(4.2, 0, 4.4), 3.3, DARK); rod(L(it.dir > 0 ? 3.55 : 2.05, 0, 4.4), L(it.dir > 0 ? 3.95 : 2.45, 0, 4.4), 3.42, STEEL); break;
+    case 'R': put(Parts.resistor(PO({ bands: (o.bands || {})[p.id] }))); break;
+    case 'D': put(Parts.diode(PO({ dir: it.dir }))); break;
     case 'LED':
-      var lc = (o.led || {})[it.col] || ['#D93A2B', '#E0453A', '#FFD9D2', '#FF5A4D', '#B0281C'], burnt = st && st.burnt;
-      leg(0, 0, 3); leg(2, 0, 3);
-      cyl(1, 0, 8.6, 2.6, 2, burnt ? '#3B3F46' : lc[4]); cyl(1, 0, 7.4, 4.6, 8, burnt ? '#4A4F57' : lc[0]); add({ t: 'sph', c: L(1, 0, 12.6), r: 7.4, col: burnt ? '#4A4F57' : lc[1] });
-      c.ops.push({ t: 'g', hole: 'L' + k, kids: [{ t: 'sph', c: L(1, 0, 12.6), r: 7.5, col: lc[2], unlit: 1, tag: k }, { t: 'glow', over: 1, c: L(1, 0, 12), r: 34, col: lc[3] }] });
-      c.ops.push({ t: 'g', hole: 'O' + k, kids: [{ t: 'sph', c: L(1, 0, 12.6), r: 7.7, col: '#FFFFFF', unlit: 1, tag: k }, { t: 'glow', over: 1, c: L(1, 0, 12), r: 52, col: '#FFF3C4' }] });
-      break;
+      put(Parts.led(PO({ col: (o.led || {})[it.col], burnt: st && st.burnt, dir: it.dir, r: 3.7, z0: 0.5, lit: 'L' + k, over: 'O' + k, glow: 17 }))); break;
     case 'C':
-      leg(0, 0, 3); leg(4, 0, 3);
-      cyl(2, 0, 12.6, 1.6, 21, '#1F2A44'); cyl(2, 0, 12.75, 3.4, 0.9, '#121A2C'); cyl(2, 0, 11.6, 22.6, 0.4, STEEL);
-      box(4.28, -0.75, 4.6, 0.75, 2.2, 20, '#A9B8D6'); line([L(0.6, 0, 23.1), L(3.4, 0, 23.1)], 0.6, '#8A929C'); line([L(2, -1.4, 23.1), L(2, 1.4, 23.1)], 0.6, '#8A929C');
+      put(Parts.cap(PO({ dir: it.dir, r: 6.3, hh: 10.6, z0: 0.3 })));
       c.ops.push({ t: 'g', hole: 'C' + k, kids: [{ t: 'glow', over: 1, c: L(2, 0, 14), r: 40, col: '#6FB6FF' }] }); break;
     case 'Q':
-      leg(0, 0, 7); leg(2, 0, 7); leg(4, 0, 7);
-      cyl(2, -0.5, 8.2, 7, 13, DARK); box(0.45, -0.3, 3.55, 1.15, 7, 13, DARK); box(0.5, 1.1, 3.5, 1.2, 7.4, 12.2, '#39424F');
-      ['C', 'B', 'E'].forEach(function (n, i) { text(0.95 + i * 1.05, 0.4, 20.1, n, 4, '#C9CED6'); });
+      put(Parts.transistor(PO({ r: 4.2, hh: 6.6, z0: 3.4 })));
+      ['C', 'B', 'E'].forEach(function (n, i) { text(0.95 + i * 1.05, -0.62, 20.9, n, 4, '#C9CED6'); });
       c.ops.push({ t: 'g', hole: 'T' + k, kids: [{ t: 'glow', over: 1, c: L(2, 0, 16), r: 28, col: '#7CF29A' }] }); break;
-    case 'LDR':
-      leg(0, 0, 4); leg(4, 0, 4);
-      cyl(2, 0, 9.4, 4, 4.4, STEEL); cyl(2, 0, 8.4, 8.4, 0.25, '#D9772B');
-      var zz = [], j; for (j = 0; j < 7; j++) zz.push(L(2 + (j - 3) * 0.42, j % 2 ? 0.85 : -0.85, 8.9)); line(zz, 0.8, '#FBE9C0');
-      if (it.dark) { cyl(2, 0, 10.6, 5, 8, DARK); cyl(2, 0, 4, 13, 1.6, '#2B323C'); } break;
-    case 'NTC':
-      line([L(0, 0, OUT - 3), L(0, 0, 3), L(1, 0, 6)], 1.3, STEEL); line([L(4, 0, OUT - 3), L(4, 0, 3), L(3, 0, 6)], 1.3, STEEL);
-      rod(L(2, -0.42, 11.5), L(2, 0.42, 11.5), 8.4, it.hot ? '#D2452C' : '#2E6B5E'); if (it.hot) glow(2, 0, 12, 26, '#FF6A3C'); break;
+    case 'LDR': put(Parts.ldr(PO({ dark: it.dark, r: 4.7, z0: 1.2 }))); break;
+    case 'NTC': put(Parts.ntc(PO({ hot: it.hot, r: 4.3, z: 6 }))); if (it.hot) glow(2, 0, 12, 26, '#FF6A3C'); break;
     case 'BUZ':
-      leg(0, 0, 3); leg(6, 0, 3);
-      cyl(3, 0, 18.6, 1.4, 15, DARK); cyl(3, 0, 4.4, 16.4, 0.25, '#0B0D10'); text(it.dir > 0 ? 0.6 : 5.4, 0, 16.5, '+', 9, '#F4F2EC');
+      put(Parts.buzzer(PO({ r: 9.3, hh: 7.4, z0: 0.3 }))); text(it.dir > 0 ? 0.6 : 5.4, 0, 16.3, '+', 9, '#F4F2EC');
       c.ops.push({ t: 'g', hole: 'Y' + k, kids: [{ t: 'ring', c: L(3, 0, 20), r: 20, col: '#FFC918' }] }); c.ops.push({ t: 'g', hole: 'Z' + k, kids: [{ t: 'ring', c: L(3, 0, 27), r: 28, col: '#FFC918' }] }); break;
     case 'POT':
       leg(0, 0, 3); leg(4, 0, 3);
-      box(-0.75, -4.7, 4.75, 0.75, 1.4, 12, '#2F66C8'); cyl(2, -2, 9.4, 13.4, 4.4, '#E6EAEE');
+      box(-0.75, -4.7, 4.75, 0.75, 1.4, 12, '#2B5FBF', { rd: 0.9, m: 's' }); cyl(2, -2, 9.4, 13.4, 4.4, '#E9ECEF'); add({ t: 'cyl', c: L(2, -2, 13.4), r: 10.4, len: 0.5, axis: 'z', col: STEEL, metal: 1, m: 'b', seg: 6 });
       var an = (-135 + 270 * Math.min(1, it.v / 1000)) * Math.PI / 180, q0 = L(2, -2, 18.3); line([[q0[0], q0[1], 18.3], [q0[0] - 8.4 * Math.sin(an), q0[1] - 8.4 * Math.cos(an), 18.3]], 1.8, RED); break;
     case 'SW': case 'DV':
       var far = p.t === 'SW' ? 6 : 8, at = p.t === 'SW' ? (it.on ? 4.5 : 1.5) : it.pos === 2 ? 6 : 2; leg(0, 0, 3); leg(far, 0, 3); if (far === 8) leg(4, 0, 3);
-      box(-0.85, -1.7, far + 0.85, 1.7, 1.4, 9, '#AEB6C1'); box(-0.6, -1.25, far + 0.6, 1.25, 10.4, 0.4, DARK); box(at - 0.95, -0.95, at + 0.95, 0.95, 10.4, 7.4, RED); box(at - 0.5, -0.95, at + 0.5, 0.95, 17.8, 0.5, '#F06A5C'); break;
-    case 'PB':
-      leg(0, 0, 3); leg(6, 0, 3);
-      box(0.35, -2.65, 5.65, 2.65, 1.4, 7, GREY); box(0.6, -2.4, 5.4, 2.4, 8.4, 0.5, '#AEB6C1'); cyl(3, 0, 7.8, 8.9, it.on ? 1.8 : 5.4, '#2F7FE0'); break;
+      box(-0.85, -1.7, far + 0.85, 1.7, 1.4, 9, '#B4BBC5', { metal: 1, m: 'b', rd: 0.5 }); box(-0.6, -1.25, far + 0.6, 1.25, 10.4, 0.4, DARK); box(at - 0.95, -0.95, at + 0.95, 0.95, 10.4, 7.6, RED, { rd: 0.7, m: 'g' }); break;      // la cassa di lamiera e il cursore di plastica
+    case 'PB': put(Parts.button(PO({ on: it.on, f: 1.9 }))); break;
     case 'FUSE':
       leg(0, 0, 3); leg(4, 0, 3);
-      cyl(2, 0, 11.4, 1.6, 12, st && st.burnt ? '#4A4F57' : '#B7BEC8'); cyl(2, 0, 10.4, 13.6, 0.3, st && st.burnt ? '#2A2D33' : '#E6EAEE'); text(2, 0, 14, '0,5 A', 5.4, st && st.burnt ? '#9AA3AF' : '#20262E'); break;
+      add({ t: 'lathe', c: L(2, 0, 1.6), prof: [[0, 0, 1], [10.9, 0], [11.4, 0.5], [11.4, 11.3], [10.8, 12, 1], [0, 12]], col: st && st.burnt ? '#4A4F57' : '#B7BEC8', m: 's' }); cyl(2, 0, 10.4, 13.6, 0.3, st && st.burnt ? '#2A2D33' : '#E6EAEE'); text(2, 0, 14, '0,5 A', 5.4, st && st.burnt ? '#9AA3AF' : '#20262E'); break;
     case 'LAMP':
-      leg(0, 0, 3); leg(4, 0, 3);
-      box(-0.4, -1.7, 4.4, 1.7, 1.4, 4, GREY); cyl(2, 0, 7.4, 5.4, 6.4, BRASS, 1); add({ t: 'sph', c: L(2, 0, 19.6), r: 11.4, col: st && st.burnt ? '#4A4F57' : '#E6EAEE' });
-      c.ops.push({ t: 'g', hole: 'L' + k, kids: [{ t: 'sph', c: L(2, 0, 19.6), r: 11.5, col: '#FFE08A', unlit: 1, tag: k }, { t: 'glow', over: 1, c: L(2, 0, 19), r: 44, col: '#FFD45C' }] }); break;
+      var lx = 2 * U; put([Parts.wire([[0, 0, -PO().dip], [0, 0, 1], [lx - 4, 0, 1]], 0.4), Parts.wire([[2 * lx, 0, -PO().dip], [2 * lx, 0, 1], [lx + 4, 0, 1]], 0.4), Parts.box(lx - 5.6, -3.5, 0.15, lx + 5.6, 3.5, 2.2, '#2F3742', { rd: 0.4, m: 's' }),
+        { t: 'g', pos: [lx, 0, 2.2], sc: 1.42, kids: Parts.bulb({ pins: [[-1, 0], [1, 0]], z0: 0, burnt: st && st.burnt, lit: 'L' + k, glow: 16 }) }]); break;
     case 'RL':
       leg(0, 0, 3); leg(0, 6, 3); leg(12, 0, 3); leg(12, 6, 3);
-      box(-1.6, -0.75, 13.6, 6.75, 1.4, 3, '#2F66C8');
-      cyl(3.4, 3, 4, 4.4, 17, '#8E9299', 1); cyl(3.4, 3, 11, 5, 1.2, '#2B323C'); cyl(3.4, 3, 11, 17.6, 1.2, '#2B323C'); cyl(3.4, 3, 9.6, 6.2, 11.4, '#C8752F'); for (j = 0; j < 4; j++) cyl(3.4, 3, 9.75, 7.4 + j * 2.6, 0.7, '#9F5A1F');
-      box(-0.9, 1.6, -0.3, 4.4, 4.4, 20, '#8E9299'); cyl(12, 6, 2, 4.4, 10, BRASS, 1); cyl(12, 0, 2, 4.4, it.nc ? 15 : 7, BRASS, 1);
-      [['J', 24, 19], ['K', 20.6, 12.6]].forEach(function (z) { c.ops.push({ t: 'g', hole: z[0] + k, kids: [{ t: 'line', pts: [L(-0.6, 3, 24), L(7.4, 3, z[1])], w: 3.4, col: '#B9C0CA', tag: k }, { t: 'line', pts: [L(7.4, 3, z[1]), L(10.6, 3, z[2])], w: 2.4, col: '#F4F2EC', tag: k }, { t: 'line', pts: [L(12, 6, 14.4), L(12, 0.2, z[2] - 0.4)], w: 2.2, col: '#E2C068', tag: k }] }); });
-      box(-1.6, -0.75, 13.6, 6.75, 4.4, 23, '#7FB0FF', { op: 0.2 });
-      var e = [L(-1.6, -0.75, 27.4), L(13.6, -0.75, 27.4), L(13.6, 6.75, 27.4), L(-1.6, 6.75, 27.4)]; line(e.concat([e[0]]), 0.6, '#BFD8FF'); e.forEach(function (g) { line([g, [g[0], g[1], 4.4]], 0.6, '#BFD8FF'); }); break;
+      var j; box(-1.6, -0.75, 13.6, 6.75, 1.4, 3, '#2B5FBF', { rd: 0.6, m: 's' });
+      cyl(3.4, 3, 4, 4.4, 17, '#9A9FA7', 1); cyl(3.4, 3, 11, 5, 1.2, '#23272E'); cyl(3.4, 3, 11, 17.6, 1.2, '#23272E'); cyl(3.4, 3, 8.9, 6.2, 11.4, '#8F4F1C'); add({ t: 'coil', a: L(3.4, 3, 6.9), b: L(3.4, 3, 16.9), r: 9.6, w: 1.25, n: 8, seg: 14, col: '#C8752F', metal: 1, m: 'b' });
+      box(-0.9, 1.6, -0.3, 4.4, 4.4, 20, '#9A9FA7', { metal: 1, m: 'b' }); cyl(12, 6, 2, 4.4, 10, BRASS, 1); cyl(12, 0, 2, 4.4, it.nc ? 15 : 7, BRASS, 1);
+      [['J', 24, 19], ['K', 20.6, 12.6]].forEach(function (z) { c.ops.push({ t: 'g', hole: z[0] + k, kids: [{ t: 'line', pts: [L(-0.6, 3, 24), L(7.4, 3, z[1])], w: 3.4, col: '#B9C0CA', metal: 1, m: 'b', tag: k }, { t: 'line', pts: [L(7.4, 3, z[1]), L(10.6, 3, z[2])], w: 2.4, col: '#F4F2EC', tag: k }, { t: 'line', pts: [L(12, 6, 14.4), L(12, 0.2, z[2] - 0.4)], w: 2.2, col: '#E2C068', metal: 1, tag: k }] }); });
+      box(-1.6, -0.75, 13.6, 6.75, 4.4, 23, '#A9C6E6', { op: 0.2, m: 'g', rd: 1.2 }); break;      // il coperchio trasparente
     case 'J':
       leg(0, 0, 3); leg(4, 0, 3);
-      box(-1.85, -2.85, 5.85, 2.3, 1.4, 12, '#2E8B63'); box(-1.85, -1.5, 5.85, 1.9, 13.4, 5, '#2E8B63');
-      [0, 4].forEach(function (x) { cyl(x, 0.2, 6.2, 18.4, 0.4, STEEL, 1); line([L(x - 0.85, -0.45, 19.1), L(x + 0.85, 0.85, 19.1)], 1.3, '#6B7585'); box(x - 1.25, -2.93, x + 1.25, -2.8, 3.4, 8, '#10151C'); });
+      box(-1.85, -2.85, 5.85, 2.3, 1.4, 12, '#2E8B63', { rd: 0.6, m: 's' }); box(-1.85, -1.5, 5.85, 1.9, 13.4, 5, '#2E8B63', { rd: 0.6, m: 's' });
+      [0, 4].forEach(function (x) { add({ t: 'cyl', c: L(x, 0.2, 18.4), r: 6.2, len: 0.5, axis: 'z', col: STEEL, metal: 1, m: 'c' }); line([L(x - 0.85, -0.45, 19.2), L(x + 0.85, 0.85, 19.2)], 1.3, '#59616E'); box(x - 1.25, -2.93, x + 1.25, -2.8, 3.4, 8, '#10151C'); box(x - 1.0, -2.8, x + 1.0, -2.4, 4.4, 5, '#AEB6C1', { metal: 1 }); });      // la testa della vite e, nella bocca, la gabbietta che stringe il filo
       break;
   }
 }
@@ -116,33 +94,34 @@ function device(c, p, st, o) {
   var polar = it.t === 'BAT' || it.t === 'SOL', pos = it.dir > 0 ? 1 : 0, cols = polar ? (pos ? [DARK, RED] : [RED, DARK]) : ['#F4F2EC', '#8FA3C8'], ends = o.ends || [[0.6, -8.4], [3.4, -8.4]], zw = z0 + 8;
   [0, 1].forEach(function (i) {                          // i due fili: dalla bocca del morsetto giù fino all'oggetto
     var a = P(i * 4, -2.6, 7), b = P(i * 4, -4.6, 7), e = L(ends[i][0], ends[i][1], zw), m = L(i * 4 * 0.7 + 0.6, -6.6, zw);
-    add({ t: 'cable', pts: [a, b, m, e], col: cols[i], w: 2.6 });
+    add({ t: 'cable', pts: [a, b, m, e], col: cols[i], w: 2.6, m: 's' });
     c.ops.push({ t: 'g', hole: 'W' + i + k, kids: [{ t: 'flow', pts: [e, m, b, a].map(function (q) { return [q[0], q[1], q[2] + 1.4]; }), gap: 1.6 }] }); c.ops.push({ t: 'g', hole: 'X' + i + k, kids: [{ t: 'flow', pts: [a, b, m, e].map(function (q) { return [q[0], q[1], q[2] + 1.4]; }), gap: 1.6 }] });
   });
   switch (it.t) {
     case 'BAT':
-      box(-2.4, -15.4, 6.4, -9, z0, 17, '#2B323C'); box(-2.42, -15.42, 6.42, -13.4, z0 + 0.02, 17.02, '#F08A3C');
-      [0, 1].forEach(function (i) { var q = L(i * 2.8 + 0.6, -9, z0 + 8), r = L(i * 2.8 + 0.6, -8.2, z0 + 8); add({ t: 'rod', a: q, b: r, r: i === pos ? 3 : 3.9, col: STEEL, metal: 1 }); });
+      box(-2.4, -15.4, 6.4, -9, z0, 17, '#252A32', { rd: 1.6, m: 's' }); box(-2.42, -15.42, 6.42, -13.4, z0 + 0.02, 17.02, '#F08A3C', { rd: 1.6, m: 's' });
+      [0, 1].forEach(function (i) { var q = L(i * 2.8 + 0.6, -9, z0 + 8), r = L(i * 2.8 + 0.6, -8.2, z0 + 8); add({ t: 'rod', a: q, b: r, r: i === pos ? 3 : 3.9, col: STEEL, metal: 1, m: 'c' }); });
       text(2, -11.2, z0 + 17.1, String(it.v).replace('.', ',') + ' V', 13, '#F4F2EC'); text(pos ? 4.6 : -0.6, -14.4, z0 + 17.1, '+', 10, '#20262E'); text(pos ? -0.6 : 4.6, -14.4, z0 + 17.1, '−', 10, '#20262E'); break;
     case 'AC':
-      box(-2.4, -15.4, 6.4, -9, z0, 17, '#4B5563'); box(-2.42, -15.42, 6.42, -8.98, z0 + 12, 1.6, '#FFC918'); text(2, -12.2, z0 + 17.1, '~ ' + it.v + ' V', 11, '#F4F2EC'); break;
+      box(-2.4, -15.4, 6.4, -9, z0, 17, '#4B5563', { rd: 1.6, m: 's' }); box(-2.42, -15.42, 6.42, -8.98, z0 + 12, 1.6, '#FFC918', { m: 's' }); text(2, -12.2, z0 + 17.1, '~ ' + it.v + ' V', 11, '#F4F2EC'); break;
     case 'SOL':
       var sun = it.sun | 0, face = sun === 0 ? '#2B5CC4' : sun === 1 ? '#1F4394' : '#152440', gl = sun === 2 ? '#3A4E77' : '#8FB2F2', g;
-      box(-4, -17, 8, -8.6, z0, 4, GREY); box(-3.7, -16.7, 7.7, -8.9, z0 + 4, 0.6, face); for (g = 1; g < 5; g++) line([L(-3.7 + g * 2.28, -16.7, z0 + 4.9), L(-3.7 + g * 2.28, -8.9, z0 + 4.9)], 0.5, gl); line([L(-3.7, -12.8, z0 + 4.9), L(7.7, -12.8, z0 + 4.9)], 0.5, gl);
+      box(-4, -17, 8, -8.6, z0, 4, '#C4C9D0', { metal: 1, m: 'b', rd: 0.8 }); box(-3.7, -16.7, 7.7, -8.9, z0 + 4, 0.6, face, { m: 'g' }); for (g = 1; g < 5; g++) line([L(-3.7 + g * 2.28, -16.7, z0 + 4.9), L(-3.7 + g * 2.28, -8.9, z0 + 4.9)], 0.5, gl); line([L(-3.7, -12.8, z0 + 4.9), L(7.7, -12.8, z0 + 4.9)], 0.5, gl);
       if (sun < 2) c.ops.push({ t: 'glow', over: 1, c: L(2, -12.8, z0 + 14), r: sun ? 24 : 44, col: sun ? '#D5DCE6' : '#FFE27A' }); break;
     case 'MOT':
-      cyl(2, -12.6, 15, z0, 22, '#B9C0CA', 1); cyl(2, -12.6, 11, z0 + 22, 3, '#2B323C'); cyl(2, -12.6, 2, z0 + 25, 9, STEEL, 1);
-      c.ops.push({ t: 'g', dyn: 'P' + k, pos: L(2, -12.6, z0 + 32), kids: [{ t: 'box', p: [-24, -3.4, 0], s: [48, 6.8, 1.6], c: '#FFC918', tag: k }, { t: 'box', p: [-3.4, -24, 0], s: [6.8, 48, 1.6], c: '#F0B400', tag: k }, { t: 'cyl', c: [0, 0, -1], r: 4.4, len: 3.6, axis: 'z', col: '#2B323C', tag: k }] }); break;
+      add({ t: 'lathe', c: L(2, -12.6, z0), prof: [[0, 0.3, 1], [13.8, 0.3], [14.4, 1], [14.4, 6, 1]], col: '#1E2228', m: 's' }); add({ t: 'lathe', c: L(2, -12.6, z0), prof: [[15, 5.6, 1], [15, 21], [14, 22.4, 1], [6.2, 22.4, 1], [6.2, 25], [5.4, 25.6, 1], [0, 25.6]], col: '#BFC5CD', metal: 1, m: 'b' }); add({ t: 'cyl', c: L(2, -12.6, z0 + 25), r: 2, len: 9, axis: 'z', col: STEEL, metal: 1, m: 'c' });
+      c.ops.push({ t: 'g', dyn: 'P' + k, pos: L(2, -12.6, z0 + 32), kids: [{ t: 'box', p: [-24, -3.4, 0], s: [48, 6.8, 1.6], c: '#FFC918', rd: 0.7, m: 's', tag: k }, { t: 'box', p: [-3.4, -24, 0], s: [6.8, 48, 1.6], c: '#F0B400', rd: 0.7, m: 's', tag: k }, { t: 'cyl', c: [0, 0, -1], r: 4.4, len: 3.6, axis: 'z', col: '#23272E', m: 's', tag: k }] }); break;
     case 'HEAT':
-      box(-2.4, -15, 6.4, -9.2, z0, 5, '#E6E1D6'); cyl(-1.4, -12.1, 2.6, z0 + 5, 13, BRASS, 1); cyl(5.4, -12.1, 2.6, z0 + 5, 13, BRASS, 1);
+      box(-2.4, -15, 6.4, -9.2, z0, 5, '#E9E4DA', { rd: 1, m: 'd' }); cyl(-1.4, -12.1, 2.6, z0 + 5, 13, BRASS, 1); cyl(5.4, -12.1, 2.6, z0 + 5, 13, BRASS, 1);
       var hp = [], i2, a2; for (i2 = 0; i2 <= 72; i2++) { a2 = i2 / 72 * 9 * 6.2832; var hq = L(-1.4 + 6.8 * i2 / 72, -12.1 + 0.95 * Math.cos(a2), z0 + 16 + 4.6 * Math.sin(a2)); hp.push(hq); }
-      line(hp, 1.6, '#8B8F96'); c.ops.push({ t: 'g', hole: 'N' + k, kids: [{ t: 'line', pts: hp, w: 2, col: '#FF6A1A', tag: k }, { t: 'glow', over: 1, c: L(2, -12.1, z0 + 16), r: 44, col: '#FF7A1A' }] }); break;
+      add({ t: 'line', pts: hp, w: 1.6, col: '#8B8F96', metal: 1, m: 'b' }); c.ops.push({ t: 'g', hole: 'N' + k, kids: [{ t: 'line', pts: hp, w: 2, col: '#FF6A1A', tag: k }, { t: 'glow', over: 1, c: L(2, -12.1, z0 + 16), r: 44, col: '#FF7A1A' }] }); break;
     case 'EM':
-      box(-1.6, -15, 5.6, -9.4, z0, 4, GREY); cyl(2, -12.2, 5, z0 + 4, 27, '#8E9299', 1); cyl(2, -12.2, 7.6, z0 + 31, 2.2, '#A4A8AF', 1); cyl(2, -12.2, 13, z0 + 5, 1.8, '#2B323C'); cyl(2, -12.2, 13, z0 + 24, 1.8, '#2B323C'); cyl(2, -12.2, 11.2, z0 + 6.8, 17.2, '#C8752F');
-      for (i2 = 0; i2 < 5; i2++) cyl(2, -12.2, 11.4, z0 + 8.4 + i2 * 3.3, 0.9, '#9F5A1F'); var eb = L(7, -12.2, z0 + 5.6); c.ops.push({ t: 'g', dyn: 'E' + k, kids: [{ t: 'sph', c: eb, r: 5.6, col: '#DADFE5', tag: k }] }); break;
+      box(-1.6, -15, 5.6, -9.4, z0, 4, '#2F3742', { rd: 1, m: 's' }); cyl(2, -12.2, 5, z0 + 4, 27, '#9A9FA7', 1); add({ t: 'cyl', c: L(2, -12.2, z0 + 31), r: 8.2, len: 2.6, axis: 'z', col: '#A9AEB6', metal: 1, m: 'b', seg: 6 }); cyl(2, -12.2, 13, z0 + 5, 1.8, '#23272E'); cyl(2, -12.2, 13, z0 + 24, 1.8, '#23272E'); cyl(2, -12.2, 10.2, z0 + 6.8, 17.2, '#8F4F1C');
+      add({ t: 'coil', a: L(2, -12.2, z0 + 7.8), b: L(2, -12.2, z0 + 23), r: 11, w: 1.75, n: 9, seg: 14, col: '#C8752F', metal: 1, m: 'b' }); var eb = L(7, -12.2, z0 + 5.6); c.ops.push({ t: 'g', dyn: 'E' + k, kids: [{ t: 'sph', c: eb, r: 5.6, col: '#D4D9DF', metal: 1, m: 'c', tag: k }] }); break;
     case 'GEN':
-      box(-1.6, -15, 5.6, -9.4, z0, 4, GREY); add({ t: 'line', pts: [L(2, -12.2, z0 + 4), L(2, -12.2, z0 + 84)], w: 17, col: '#DCE6EE' }); cyl(2, -12.2, 14.6, z0 + 14, 1.8, '#2B323C'); cyl(2, -12.2, 14.6, z0 + 32, 1.8, '#2B323C'); cyl(2, -12.2, 12.6, z0 + 15.8, 16.2, '#C8752F');
-      for (i2 = 0; i2 < 4; i2++) cyl(2, -12.2, 12.8, z0 + 17.6 + i2 * 3.9, 0.9, '#9F5A1F'); c.ops.push({ t: 'g', dyn: 'M' + k, kids: [{ t: 'sph', c: L(2, -12.2, z0 + 76), r: 6.8, col: '#DADFE5', tag: k }, { t: 'cyl', c: L(2, -12.2, z0 + 75), r: 6.95, len: 1.8, axis: 'z', col: RED, tag: k }] }); break;
+      box(-1.6, -15, 5.6, -9.4, z0, 4, '#2F3742', { rd: 1, m: 's' }); cyl(2, -12.2, 14.6, z0 + 14, 1.8, '#23272E'); cyl(2, -12.2, 14.6, z0 + 32, 1.8, '#23272E'); cyl(2, -12.2, 11.6, z0 + 15.8, 16.2, '#8F4F1C');
+      add({ t: 'coil', a: L(2, -12.2, z0 + 16.8), b: L(2, -12.2, z0 + 31), r: 12.4, w: 1.75, n: 8, seg: 14, col: '#C8752F', metal: 1, m: 'b' }); c.ops.push({ t: 'g', dyn: 'M' + k, kids: [{ t: 'sph', c: L(2, -12.2, z0 + 76), r: 6.8, col: '#D4D9DF', metal: 1, m: 'c', tag: k }, { t: 'cyl', c: L(2, -12.2, z0 + 75), r: 6.95, len: 1.8, axis: 'z', col: RED, m: 'g', tag: k }] });
+      add({ t: 'lathe', c: L(2, -12.2, z0), prof: [[8.5, 4], [8.5, 84]], col: '#B4C4CF', m: 'x', op: 0.2, seg: 28 }); break;      // il tubo di vetro, per ultimo: dentro si vede il magnete
   }
 }
 

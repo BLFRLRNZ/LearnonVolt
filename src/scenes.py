@@ -50,8 +50,18 @@ def earth(sc, pts, sw=2.8):
     sc.line(pts, YG_G, sw, dash='3.5 3.5', cap='butt', track=False)
 
 
-def bulb(sc, c3, r, hole, glowR):
-    """Lampadina: spenta sempre, accesa sopra con opacità legata."""
+def REC(sc):
+    """Vero nel 3D dell'app, dove ci sono i pezzi della libreria, le finiture e i metalli."""
+    return getattr(sc, 'rec', False)
+
+
+def bulb(sc, c3, r, hole, glowR, base=None):
+    """Lampadina: spenta sempre, accesa sopra con opacità legata. base: 'giu' o 'su' dice da che parte ha la virola (nel 3D diventa una lampadina vera, di vetro)."""
+    if REC(sc) and base:
+        k = r / 4.1
+        sc.part('bulb', (c3[0], c3[1], c3[2] - 6.4 * k if base == 'giu' else c3[2] + 6.4 * k), dict(pins=[[-1, 0], [1, 0]], z0=0, lit=hole, glow=round(glowR / sc.s / k, 2)), sc=round(k, 3), flip=base == 'su',
+                track=[(c3[0] - r, c3[1] - r, c3[2] - r), (c3[0] + r, c3[1] + r, c3[2] + r)])
+        return
     sc.sphere(c3, r, '#FFFFFF', '#AEB8C4')
     sc.sphere(c3, r, '#FFFDF0', '#FFC53D', extra=f' opacity="{H(hole)}"')
     sc.glow(c3, glowR, '#FFD45C', extra=f' opacity="{H(hole)}"', inner=0.6)
@@ -288,7 +298,7 @@ def casa(sc, mode='lab'):
     sc.cyl((xN, yLamp, Hh - 2), 3.6, 2, 'z', '#F3F4F6')
     sc.line([(xN, yLamp, Hh - 2), (xN, yLamp, 46)], '#2B3440', 1.8)
     sc.cyl((xN, yLamp, 43), 2.5, 3, 'z', '#C9A227')
-    bulb(sc, (xN, yLamp, 38), 5.6, 'on', 15 * sc.s)
+    bulb(sc, (xN, yLamp, 38), 5.6, 'on', 15 * sc.s, base='su')
     sc.tag()
     sc.close()
 
@@ -753,14 +763,18 @@ def battery9v(sc, x=10, y=32, body=True, terms=True, flip=False):
     """Pila da 9 V. Il polo piccolo è il più. Con flip i due poli sono scambiati: la pila è girata."""
     if body:
         sc.shadow([(x, y, 0), (x + 38, y, 0), (x + 38, y + 20, 0), (x, y + 20, 0)], dz=0, grow=1.6, op=0.1, col='#1B2A3A')
-        sc.box(x, y, 0, 10, 20, 14, '#FF8A3D')
-        sc.box(x + 10, y, 0, 28, 20, 14, '#1F2A38')
+        sc.box(x + 0.05, y, 0, 37.9, 20, 14, '#1F2A38')
+        REC(sc) and sc.fin(rd=1.1, m='s')
+        sc.box(x, y - 0.04, 0.02, 10, 20.08, 14.04, '#FF8A3D')
+        REC(sc) and sc.fin(rd=1.1, m='s')
         if not sc.mini:
             sc.text_plane((x + 14, y + 13.5, 14.05), (1, 0, 0), (0, 1, 0), '9 V', 7.5, '#FFFFFF', 700)
     if terms:
         plus, minus = (y + 15, y + 5) if flip else (y + 5, y + 15)
         sc.cyl((x + 38, plus, 8), 2.6, 2.6, 'x', STEEL)
+        REC(sc) and sc.fin(m='c')
         sc.cyl((x + 38, minus, 8), 3.3, 2.6, 'x', STEEL)
+        REC(sc) and sc.fin(m='c', seg=6)
         if not sc.mini:
             sc.text_plane((x + 39.5, plus - 2.8, 13.6), (0, 1, 0), (0, 0, -1), '+', 5.5, '#FFFFFF', 700, 'middle')
 
@@ -770,26 +784,33 @@ def holder(sc, hole, x=88, y=44, glowR=None, rot=False):
     w, d = (14, 22) if rot else (22, 14)
     sc.shadow([(x, y, 0), (x + w, y, 0), (x + w, y + d, 0), (x, y + d, 0)], dz=0, grow=1.4, op=0.1, col='#1B2A3A')
     sc.box(x, y, 0, w, d, 2.5, '#3A4656')
+    REC(sc) and sc.fin(rd=0.5, m='s')
     for tx, ty in (((x + 7, y + 3), (x + 7, y + 19)) if rot else ((x + 3, y + 7), (x + 19, y + 7))):
         sc.cyl((tx, ty, 2.5), 1.7, 1, 'z', BRASS)
-    sc.cyl((x + w / 2, y + d / 2, 2.5), 4.3, 5, 'z', BRASS)
-    bulb(sc, (x + w / 2, y + d / 2, 14.5), 7.4, hole, glowR or 22 * sc.s)
+    if not REC(sc):
+        sc.cyl((x + w / 2, y + d / 2, 2.5), 4.3, 5, 'z', BRASS)
+    bulb(sc, (x + w / 2, y + d / 2, 14.5), 7.4, hole, glowR or 22 * sc.s, base='giu')
 
 
 def knife(sc, closed_hole, open_hole, x=66, y=63.5):
     sc.shadow([(x, y, 0), (x + 22, y, 0), (x + 22, y + 9, 0), (x, y + 9, 0)], dz=0, grow=1.2, op=0.1, col='#1B2A3A')
     sc.box(x, y, 0, 22, 9, 2, '#3A4656')
+    REC(sc) and sc.fin(rd=0.45, m='s')
     sc.cyl((x + 4, y + 4.5, 2), 1.9, 3, 'z', BRASS)
     sc.cyl((x + 18, y + 4.5, 2), 1.9, 3, 'z', BRASS)
     sc.open(closed_hole)
-    sc.line([(x + 4, y + 4.5, 5.6), (x + 18, y + 4.5, 5.6)], shade(BRASS, 0.6), 5.2)
+    if not REC(sc):
+        sc.line([(x + 4, y + 4.5, 5.6), (x + 18, y + 4.5, 5.6)], shade(BRASS, 0.6), 5.2)
     sc.line([(x + 4, y + 4.5, 5.6), (x + 18, y + 4.5, 5.6)], '#E3BE4A', 3.4)
     sc.sphere((x + 19.5, y + 4.5, 7.6), 2.3, '#FF8A80', '#C62828')
+    REC(sc) and sc.fin(m='g')
     sc.close()
     sc.open(open_hole)
-    sc.line([(x + 4, y + 4.5, 5.6), (x + 13, y + 4.5, 15.5)], shade(BRASS, 0.6), 5.2)
+    if not REC(sc):
+        sc.line([(x + 4, y + 4.5, 5.6), (x + 13, y + 4.5, 15.5)], shade(BRASS, 0.6), 5.2)
     sc.line([(x + 4, y + 4.5, 5.6), (x + 13, y + 4.5, 15.5)], '#E3BE4A', 3.4)
     sc.sphere((x + 14, y + 4.5, 17.4), 2.3, '#FF8A80', '#C62828')
+    REC(sc) and sc.fin(m='g')
     sc.close()
 
 
@@ -801,6 +822,12 @@ BANDS = {  # codice colori: prime due cifre, moltiplicatore
 
 
 def resistor(sc, x0, y, z, length=12, r=2.3, variants=False):
+    if REC(sc):                                            # nel 3D: il corpo a osso di cane, con le fasce che seguono la forma
+        k = r / 2.05
+        var = (variants if isinstance(variants, dict) else BANDS) if variants else None
+        sc.part('resistor', (x0, y, z), dict(pins=[[0, 0], [round(length / k, 3), 0]], h=0, bl=round(length / k, 3), bare=1, bands=list(BANDS['rb1']), **({'variants': {h: list(c) for h, c in var.items()}} if var else {})),
+                sc=round(k, 3), track=[(x0, y - r, z - r), (x0 + length, y + r, z + r)])
+        return
     sc.cyl((x0, y, z), r, length, 'x', '#D9B77E')
     k = length / 12
 
@@ -820,6 +847,10 @@ def resistor(sc, x0, y, z, length=12, r=2.3, variants=False):
 
 def led_head(sc, x, y, z, hole, col='#E53935', glowR=None, light=('#FF5A4D', '#FFE1DC')):
     """La testa di un LED, senza piedini. light: il colore dell'alone e quello della cupola accesa."""
+    if REC(sc):
+        sc.part('led', (x, y, z), dict(pins=[[-1.3, 0], [1.3, 0]], z0=0, bare=1, r=3, col=[col, shade(col, 1.2), light[1], light[0], shade(col, 0.8)], lit=hole, glow=round((glowR or 15 * sc.s) / sc.s, 2)),
+                track=[(x - 3.4, y - 3.4, z), (x + 3.4, y + 3.4, z + 8)])
+        return
     sc.cyl((x, y, z), 3.4, 1, 'z', shade(col, 0.8))
     sc.cyl((x, y, z + 1), 3, 4, 'z', col)
     sc.sphere((x, y, z + 5), 3, shade(col, 1.6), shade(col, 0.75))
@@ -836,6 +867,7 @@ def led(sc, x, y, z, hole, col='#E53935', glowR=None, light=('#FF5A4D', '#FFE1DC
 def meter(sc, x=12, y=60):
     sc.shadow([(x, y, 0), (x + 24, y, 0), (x + 24, y + 20, 0), (x, y + 20, 0)], dz=0, grow=1.4, op=0.1, col='#1B2A3A')
     sc.box(x, y, 0, 24, 20, 5, '#F2B233')
+    REC(sc) and sc.fin(rd=0.9, m='s')
     sc.poly([(x + 2, y + 2, 5), (x + 22, y + 2, 5), (x + 22, y + 18, 5), (x + 2, y + 18, 5)], '#2B3440')
     sc.poly([(x + 4, y + 3.5, 5), (x + 20, y + 3.5, 5), (x + 20, y + 9.5, 5), (x + 4, y + 9.5, 5)], '#C9D4C2')
     sc.disc((x + 12, y + 14, 5), 3.2, '#C9CED6')
@@ -931,6 +963,10 @@ def capacitor(sc, x, y, r=5, h=15, z0=2.4, along='x'):
     ux, uy = (1, 0) if along == 'x' else (0, 1)
     for k in (-2.5, 2.5):
         sc.line([(x + k * ux, y + k * uy, 0.6), (x + k * ux, y + k * uy, z0)], '#9AA3AF', 1.6)
+    if REC(sc):
+        k = r / 3.2
+        sc.part('cap', (x, y, z0), dict(pins=[[-2.5 / k, 0], [2.5 / k, 0]], z0=0, bare=1, r=3.2, hh=round(h / k, 2), col='#234A7D'), along=along, sc=round(k, 3), track=[(x - r, y - r, z0), (x + r, y + r, z0 + h)])
+        return
     sc.cyl((x, y, z0), r, h, 'z', '#234A7D')
     if along == 'x':
         sc.box(x + r * 0.62, y - 1.6, z0 + 1, r * 0.42, 3.2, h - 2, '#C9D3DF')
@@ -948,7 +984,9 @@ def diode(sc, a, b, r=1.7, body=0.36):
     sc.line([a, at(0.5 - body / 2)], '#9AA3AF', 1.5)
     sc.line([at(0.5 + body / 2), b], '#9AA3AF', 1.5)
     sc.rod(at(0.5 - body / 2), at(0.5 + body / 2), r, '#20262E')
+    REC(sc) and sc.fin(m='g')
     sc.rod(at(0.5 + body * 0.2), at(0.5 + body * 0.37), r + 0.1, '#D5DAE1')
+    REC(sc) and sc.fin(metal=0, m='s')
 
 
 def plate(sc, pts, col='#E3E8EE'):
@@ -981,6 +1019,14 @@ def transistor(sc, x, y):
     flat = ' data-up="0"'
     for dx in (-4.5, 0, 4.5):
         sc.line([(x + dx, y, 0.6), (x + dx, y, z0)], '#9AA3AF', 1.6)
+    if REC(sc):                                            # nel 3D: la capsula della libreria, con la faccia piatta verso chi guarda
+        k = r / 3.4
+        sc.part('transistor', (x, y, 0), dict(pins=[[-4.5 / k, 0], [0, 0], [4.5 / k, 0]], bare=1, r=3.4, z0=round(z0 / k, 2), hh=round((z1 - z0) / k, 2)), sc=round(k, 3), track=[(x - r, y - 2.6 - r, z0), (x + r, y + 0.6, z1)])
+        sc.text_plane((x, y + 0.85 * k + 0.08, 9.8), (1, 0, 0), (0, 0, -1), 'NPN', 3, '#C6CCD6', 700, 'middle')
+        plate(sc, [(x - 7.4, y + 3.0), (x + 7.4, y + 3.0), (x + 7.4, y + 8.2), (x - 7.4, y + 8.2)])
+        for dx, name in ((-4.5, 'C'), (0, 'B'), (4.5, 'E')):
+            sc.text_plane((x + dx, y + 6.6, 0.5), (1, 0, 0), (0, 1, 0), name, 3.6, '#3A4656', 700, 'middle')
+        return
     for i in range(n):
         (px, py), (qx, qy) = arc[i], arc[i + 1]
         am = a0 + (2 * math.pi - 2 * a0) * (i + 0.5) / n

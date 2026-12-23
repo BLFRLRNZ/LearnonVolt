@@ -50,6 +50,7 @@ async def main(sizes):
             for size in sizes:
                 w, h = map(int, size.split('x'))
                 ctx = await b.new_context(viewport={'width': w, 'height': h}, has_touch=True, is_mobile=True)
+                if os.environ.get('LOV_FULL'): await ctx.add_init_script('window.__lovFull = true;')      # la resa piena anche senza scheda grafica: più lenta
                 await ctx.add_init_script("try { localStorage.setItem('learnonvolt-v1', %s); } catch (e) {}" % json.dumps(store))
                 pg = await ctx.new_page(); errs = []
                 pg.on('console', lambda m: m.type == 'error' and errs.append(m.text[:160]))

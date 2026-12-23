@@ -7,6 +7,11 @@ import re
 from iso3d import shade
 
 SREF = 2.5          # scala a cui sono pensati gli spessori in pixel: qui diventano unità della scena
+METAL = {'#C9CED6', '#C9A227', '#9AA3AF', '#D5DAE1', '#E3BE4A', '#C8752F', '#C9793A', '#D5D9DE', '#E2C068', '#B79C5E', '#8A929C', '#B9C0CA'}      # i colori che nelle scene sono sempre metallo: acciaio, ottone, rame, stagno
+
+
+def _met(col):
+    return {'metal': 1} if isinstance(col, str) and col.upper() in METAL else {}
 
 
 def _mix(a, b, t=0.5):
@@ -138,7 +143,7 @@ class Rec:
         self._op('poly', pts3 if track else None, pts=[_r(q) for q in pts3], **kw)
 
     def box(self, x, y, z, w, d, h, col, stroke=None, sw=0.8, top=None, front=None, side=None, extra=''):
-        self._op('box', [(x, y, z), (x + w, y + d, z + h)], p=_r((x, y, z)), s=_r((w, d, h)), c=top or shade(col, 1.28), **_extra(extra))
+        self._op('box', [(x, y, z), (x + w, y + d, z + h)], p=_r((x, y, z)), s=_r((w, d, h)), c=col if _met(col) else (top or shade(col, 1.28)), **_met(col), **_extra(extra))
 
     def disc(self, c3, r, fill, extra='', n=28, track=True):
         self._op('disc', c=_r(c3), r=r, fill=fill, **_extra(extra))
@@ -146,12 +151,12 @@ class Rec:
     def cyl(self, c3, r, length, axis, col, cap=None, stroke=None, sw=0.8, extra=''):
         e = {'x': (length, 0, 0), 'y': (0, length, 0), 'z': (0, 0, length)}[axis]
         ends = [(c3[0] - r, c3[1] - r, c3[2] - r), (c3[0] + e[0] + r, c3[1] + e[1] + r, c3[2] + e[2] + r)]
-        self._op('cyl', ends, c=_r(c3), r=r, len=length, axis={'x': 'y', 'y': 'x', 'z': 'z'}[axis], col=col, **_extra(extra))
+        self._op('cyl', ends, c=_r(c3), r=r, len=length, axis={'x': 'y', 'y': 'x', 'z': 'z'}[axis], col=col, **_met(col), **_extra(extra))
 
     def rod(self, a3, b3, r, col, extra=''):
         """Un cilindro pieno da a3 a b3, coi fondi chiusi: per i corpi messi di traverso, dove cyl (che segue solo gli assi) non arriva."""
         lo = tuple(min(a3[i], b3[i]) - r for i in range(3)); hi = tuple(max(a3[i], b3[i]) + r for i in range(3))
-        self._op('rod', [lo, hi], a=_r(a3), b=_r(b3), r=r, col=col, **_extra(extra))
+        self._op('rod', [lo, hi], a=_r(a3), b=_r(b3), r=r, col=col, **_met(col), **_extra(extra))
 
     def sphere(self, c3, r, light, dark, extra=''):
         kw = _extra(extra)
@@ -171,7 +176,7 @@ class Rec:
         kw = _extra(extra)
         if dash:
             kw['dash'] = [float(x) / SREF for x in str(dash).split()]
-        self._op('line', pts3 if track else None, pts=[_r(q) for q in pts3], col=stroke, w=round(sw / SREF, 3), **kw)
+        self._op('line', pts3 if track else None, pts=[_r(q) for q in pts3], col=stroke, w=round(sw / SREF, 3), **(_met(stroke) if sw / SREF >= 0.5 and 'dash' not in kw else {}), **kw)
 
     def cable(self, pts3, col, sw=3.2, extra=''):
         self._op('cable', pts3, pts=[_r(q) for q in pts3], col=col, w=round((sw + 1.6) / SREF, 3), **_extra(extra))
@@ -198,6 +203,22 @@ class Rec:
 
     def circle_pts(self, c3, r, axis, n=40, track=True):
         return []
+
+    # --- solo qui, nel 3D vero ----------------------------------------
+    def part(self, kind, pos3, o, along='x', sc=None, track=None, flip=False):
+        """Un pezzo della libreria (appsrc/parts3d.js): il suo asse x corre lungo `along`; flip lo capovolge (una lampadina appesa)."""
+        kw = dict(k=kind, o=o, pos=_r(pos3))
+        if flip:
+            kw['rot'] = [3.14159265, 0, 1.5707963 if along == 'x' else 0]
+        elif along == 'x':
+            kw['rz'] = 1.5707963
+        if sc:
+            kw['sc'] = sc
+        self._op('part', track, **kw)
+
+    def fin(self, **kw):
+        """Ritocca l'ultimo solido registrato: finitura (m), metallo, spigoli smussati (rd)."""
+        self.stack[-1][-1].update(kw)
 
 
 def export(fn, mini=False):
