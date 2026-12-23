@@ -101,7 +101,8 @@ function morph(live, next) {
   while (b) {
     bn = b.nextSibling;
     if (!a) live.appendChild(b);
-    else if (a.nodeType !== b.nodeType || a.nodeName !== b.nodeName) { live.replaceChild(b, a); a = b.nextSibling; }
+    else if (a.nodeType !== b.nodeType || a.nodeName !== b.nodeName || (a.nodeType === 1 && a.getAttribute('data-keep') !== b.getAttribute('data-keep'))) {      // un contenitore tenuto da altri non si scambia con uno qualunque: si cambia tutto
+      live.replaceChild(b, a); a = b.nextSibling; }
     else {
       if (a.nodeType === 1) {
         var bat = b.attributes, aat = a.attributes, i, nm;
@@ -130,7 +131,7 @@ window.DCLogic = DCLogic;
 
 // ---------------------------------------------------------------- schermate, percorsi, misure
 var ROUTES = { '': 'home', 'circuiti': 'lab-circuiti', 'elettricista': 'lab-elettricista', 'pcb': 'lab-pcb',
-  'elettricista/deviatore': 'deviatore', 'atlante': 'atlante', 'percorso': 'percorso', 'banco': 'banco' };
+  'elettricista/deviatore': 'deviatore', 'atlante': 'atlante', 'percorso': 'percorso', 'banco': 'banco', 'banco/pcb': 'pcb-libera' };
 var app, area, cur = null, handlers = [], H = 844;
 
 // Tre impaginazioni. Telefono: la colonna da 390 punti di sempre. Tablet in piedi: la stessa, più larga e più grande.

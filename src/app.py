@@ -29,7 +29,7 @@ ACT_DESC = {('circuiti', 'interruttore'): 'Apre o chiude l’anello del circuito
             ('elettricista', 'interruttore'): 'Interrompe la fase prima della lampada: a luce spenta al portalampada non arriva tensione.',
             ('elettricista', 'guasto'): 'Il filo che sale alla lampada non è stretto nel suo morsetto: la tensione arriva in scatola e lì si ferma.',
             ('pcb', 'morsetto'): 'Porta sulla scheda i 5 volt dell’alimentazione: da qui partono le piste.'}
-VERSION = '0.9'
+VERSION = '0.10'
 # pezzi in più che hanno una scheda: fili, scatole e parti minori delle scene
 EXTRA = {
  'circuiti': [dict(id='fili', frm=2, quiet=5, max=5, side='b', name='Fili', full='Fili di collegamento', desc='Portano la corrente da un pezzo all’altro: rosso per il lato del +, nero per il ritorno al −.', chips=['rame', 'guaina isolante'])],
@@ -633,37 +633,49 @@ INFO = {
 }
 
 
+svg = lambda icon, px=26: f'<svg width="{px}" height="{px}" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none">{icon}</svg>'
+
+
+def tile(t, i, extra=''):                                # un tasto del pannello: il simbolo, il nome sotto e la spia che si accende quando l'attrezzo è in mano; i è il suo posto nell'elenco tools
+    _, name, icon, _ = next(q for q in TOOLS if q[0] == t)
+    led = f'<span aria-hidden="true" style="position:absolute;right:4px;top:4px;width:5px;height:5px;border-radius:50%;background:{{{{ tools.{i}.led }}}};box-shadow:{{{{ tools.{i}.glow }}}}"></span>'
+    return (f'<button type="button" aria-label="{name}" aria-pressed="{{{{ tools.{i}.pressed }}}}" onClick="{{{{ tools.{i}.pick }}}}" class="key" '
+            f'style="{KEY};position:relative;flex-direction:column;gap:1px;min-width:0;padding:1px 0 0;font:600 var(--fs,11.5px)/13px {FH};{extra}'
+            f'background:{{{{ tools.{i}.bg }}}};box-shadow:{{{{ tools.{i}.sh }}}};color:{{{{ tools.{i}.fg }}}}">{led}{svg(icon, 22)}'
+            + (f'<span class="s">{SHORT[t]}</span><span class="f">{WIDE.get(t, name)}</span>' if t in SHORT else f'<span>{name}</span>') + '</button>')
+
+
+def bench_head(cur, right, ink):                         # le due facce del banco: il circuito e la scheda
+    tab = lambda path, name, on: f'<a href="#/{path}"' + (' aria-current="page"' if on else '') + f' class="key" style="{KEY};border-radius:11px;border-color:transparent;min-width:0;font:600 17px/20px {FH};' + (f'color:#1A1300;background:linear-gradient(180deg,#FFD84A,#F7BB00);box-shadow:inset 0 1px 0 rgba(255,255,255,.6)' if on else 'background:transparent;box-shadow:none;color:#F4F2EC') + f'">{name}</a>'
+    return f"""<header style="position:absolute;left:0;right:0;top:0;display:flex;align-items:center;gap:10px;padding:14px 16px 0">
+<a href="#/" aria-label="Torna ai laboratori" class="key" style="{KEY};width:44px;height:44px;flex:none">{B.ICON_BACK}</a>
+<h1 style="margin:0;flex:1;min-width:0;font:700 26px/28px {FH}">Banco libero</h1>
+<nav class="duo" aria-label="Che cosa vuoi fare sul banco" style="box-sizing:border-box;height:44px;padding:3px;border-radius:14px;border:1px solid rgba(255,255,255,.13);background:#17191D;box-shadow:inset 0 2px 3px rgba(0,0,0,.65)">{tab('banco', 'Circuito', cur == 0)}{tab('banco/pcb', 'PCB', cur == 1)}</nav>
+{right}
+</header>"""
+
+
+GROW = (f'<button type="button" onClick="{{{{ grow }}}}" aria-label="{{{{ sizeAria }}}}" class="key" style="{KEY};height:44px;padding:0 11px;flex:none;gap:6px;white-space:nowrap;font:600 15px/20px {FB};color:@@INK@@">'
+        '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 15v5h-5M4 4l6 6M20 20l-6-6"></path></svg>{{ sizeLabel }}</button>')
+ACTS = (f'<sc-for list="{{{{ acts }}}}" as="a" hint-placeholder-count="2"><button type="button" onClick="{{{{ a.pick }}}}" aria-label="{{{{ a.aria }}}}" class="key" '
+        f'style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;height:48px;padding:{{{{ a.pad }}}};flex:{{{{ a.flex }}}};min-width:0;margin-left:{{{{ a.ml }}}};'
+        f'border:1px solid {{{{ a.bd }}}};border-radius:13px;background:{{{{ a.bg }}}};box-shadow:{{{{ a.sh }}}};color:{{{{ a.fg }}}};cursor:pointer;white-space:nowrap;font:{{{{ a.font }}}} {FH}">{{{{ a.label }}}}</button></sc-for>')
+
+
 def banco_libero():
     w = B.WORLD['mat']                                    # l'altezza del foglio sta nella variabile --sh (vedi .bench nel CSS): 394 con due file di pezzi, 447 con tre
-    svg = lambda icon, px=26: f'<svg width="{px}" height="{px}" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none">{icon}</svg>'
-    led = lambda i: f'<span aria-hidden="true" style="position:absolute;right:4px;top:4px;width:5px;height:5px;border-radius:50%;background:{{{{ tools.{i}.led }}}};box-shadow:{{{{ tools.{i}.glow }}}}"></span>'
-
-    def tile(i, extra=''):                               # un tasto del pannello: il simbolo, il nome sotto e la spia che si accende quando l'attrezzo è in mano
-        t, name, icon, _ = TOOLS[i]
-        return (f'<button type="button" aria-label="{name}" aria-pressed="{{{{ tools.{i}.pressed }}}}" onClick="{{{{ tools.{i}.pick }}}}" class="key" '
-                f'style="{KEY};position:relative;flex-direction:column;gap:1px;min-width:0;padding:1px 0 0;font:600 var(--fs,11.5px)/13px {FH};{extra}'
-                f'background:{{{{ tools.{i}.bg }}}};box-shadow:{{{{ tools.{i}.sh }}}};color:{{{{ tools.{i}.fg }}}}">{led(i)}{svg(icon, 22)}'
-                + (f'<span class="s">{SHORT[t]}</span><span class="f">{WIDE.get(t, name)}</span>' if t in SHORT else f'<span>{name}</span>') + '</button>')
     last = len(TOOLS) - 1
     seat = lambda rows: {t: f'{r + 1}/{c + 1}' for r, row in enumerate(rows) for c, t in enumerate(row)}
     two, three = seat(ROWS), seat(ROWS3)
     assert sorted(two) == sorted(three) == sorted(t for t, *_ in TOOLS[1:last]), 'ogni pezzo ha un posto sia nelle due file sia nelle tre'
-    fixed = tile(0) + tile(last)                         # filo e gomma restano fermi: servono di continuo
-    bay = ''.join(tile(i, f'--p:{two[TOOLS[i][0]]};--q:{three[TOOLS[i][0]]};') for i in range(1, last))
-    act = (f'<sc-for list="{{{{ acts }}}}" as="a" hint-placeholder-count="2"><button type="button" onClick="{{{{ a.pick }}}}" aria-label="{{{{ a.aria }}}}" class="key" '
-           f'style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;height:48px;padding:{{{{ a.pad }}}};flex:{{{{ a.flex }}}};min-width:0;margin-left:{{{{ a.ml }}}};'
-           f'border:1px solid {{{{ a.bd }}}};border-radius:13px;background:{{{{ a.bg }}}};box-shadow:{{{{ a.sh }}}};color:{{{{ a.fg }}}};cursor:pointer;white-space:nowrap;font:{{{{ a.font }}}} {FH}">{{{{ a.label }}}}</button></sc-for>')
+    fixed = tile('W', 0) + tile('X', last)               # filo e gomma restano fermi: servono di continuo
+    bay = ''.join(tile(TOOLS[i][0], i, f'--p:{two[TOOLS[i][0]]};--q:{three[TOOLS[i][0]]};') for i in range(1, last))
     html = f"""
 <div class="bench" style="position:relative;width:390px;height:100%;overflow:hidden;background:{w['bg']};color:{HI};font-family:{FB}">
 {STAGE.replace('@@VB@@px', 'calc(var(--sh) - 24px)')}
 <div aria-hidden="true" style="position:absolute;left:0;right:0;top:0;bottom:calc(var(--sh) - 24px);pointer-events:none;background:radial-gradient(80% 64% at 50% 50%,rgba(0,0,0,0) 56%,{w['edge']} 100%)"></div>
 <div aria-hidden="true" style="position:absolute;left:0;right:0;top:0;height:132px;pointer-events:none;background:linear-gradient(180deg,{w['edge']} 0%,{w['edge']} 60%,{B.rgba0(w['edge'])} 100%)"></div>
-<header style="position:absolute;left:0;right:0;top:0;display:flex;align-items:center;gap:12px;padding:14px 16px 0">
-<a href="#/" aria-label="Torna ai laboratori" class="key" style="{KEY};width:44px;height:44px;flex:none">{B.ICON_BACK}</a>
-<h1 style="margin:0;flex:1;min-width:0;font:700 26px/28px {FH}">Banco libero</h1>
-<button type="button" onClick="{{{{ grow }}}}" aria-label="{{{{ sizeAria }}}}" class="key" style="{KEY};height:44px;padding:0 12px;flex:none;gap:7px;font:600 15px/20px {FB};color:{w['ink']}">
-<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 15v5h-5M4 4l6 6M20 20l-6-6"></path></svg>{{{{ sizeLabel }}}}</button>
-</header>
+{bench_head(0, GROW.replace('@@INK@@', w['ink']), w['ink'])}
 <section class="glass" style="{B.SHEET};height:var(--sh)">
 <sc-if value="{{{{ plain }}}}" hint-placeholder-val="{{{{ true }}}}">{B.METERS}</sc-if>
 <div aria-live="polite" class="say" style="flex:1;min-height:0;display:flex;flex-direction:column;padding-top:14px">
@@ -675,7 +687,7 @@ def banco_libero():
 <sc-if value="{{{{ looking }}}}" hint-placeholder-val="{{{{ false }}}}"><div class="scroll" style="flex:1;min-height:0;overflow-y:auto;margin-top:8px">
 <sc-for list="{{{{ info }}}}" as="p" hint-placeholder-count="4"><p style="margin:0 0 10px;font:400 16px/22px {FB};color:{MID}"><span style="font-weight:600;color:{HI}">{{{{ p.k }}}}</span> {{{{ p.t }}}}</p></sc-for>
 </div></sc-if>
-<div style="margin-top:auto;padding-top:10px;display:flex;gap:8px;min-height:48px">{act}</div>
+<div style="margin-top:auto;padding-top:10px;display:flex;gap:8px;min-height:48px">{ACTS}</div>
 </div>
 <sc-if value="{{{{ plain }}}}" hint-placeholder-val="{{{{ true }}}}"><div role="group" aria-label="Pezzi da appoggiare" class="pal"><div class="fix">{fixed}</div><div class="bay scroll">{bay}</div></div></sc-if>
 </section>
@@ -685,6 +697,103 @@ def banco_libero():
     bench = open(os.path.join(HERE, 'banco', 'bench.js')).read()
     magnet = open(os.path.join(HERE, 'appsrc', 'magnete.js')).read()
     return block('screen', 'banco', html, title='Banco libero', edge=w['edge']), bench + '\n' + magnet + '\n' + js
+
+
+# ---------------------------------------------------------------------------
+# LA SCHEDA: dal circuito al PCB
+# ---------------------------------------------------------------------------
+# I circuiti pronti: nome, una riga, il nome stampato sulla scheda, che cosa fare quando è accesa. I collegamenti stanno in pcb_model.js (LIB).
+KITS = {
+ 'banco': dict(name='Il circuito sul banco', text='', label='IL MIO CIRCUITO'),
+ 'vuota': dict(name='Una scheda vuota', text='Scegli i pezzi uno per uno e collegali come vuoi.', label='LA MIA SCHEDA'),
+ 'led': dict(name='Un LED con l’interruttore', text='Quattro pezzi: perfetta per cominciare.', label='PRIMA SCHEDA', live='Tocca l’interruttore rosso: il LED si spegne e si riaccende.'),
+ 'buio': dict(name='Luce che si accende al buio', text='Una fotoresistenza comanda un transistor.', label='LUCE AL BUIO', live='Tocca la fotoresistenza per scoprirla o coprirla: al buio la lampadina si accende.'),
+ 'tempo': dict(name='Luce a tempo', text='Premi, e il LED si spegne da solo.', label='LUCE A TEMPO', live='Premi il pulsante blu: il LED resta acceso anche dopo, finché il condensatore si svuota.'),
+ 'turno': dict(name='Due luci a turno', text='Due transistor si spengono a vicenda.', label='A TURNO', live='I due LED si danno il cambio da soli. Sul banco, con una pila sola, i fili si sarebbero incrociati: su una scheda no.'),
+ 'caldo': dict(name='Allarme per il caldo', text='Suona quando la temperatura sale.', label='ALLARME CALDO', live='Tocca il termistore: da caldo il cicalino suona, da freddo tace.'),
+ 'rele': dict(name='Lampeggiatore a relè', text='Il relè scatta e rilascia da solo.', label='LAMPEGGIO', live='Il relè scatta, si toglie la corrente da solo, rilascia e ricomincia: la lampadina lampeggia.'),
+ 'ponte': dict(name='Dall’alternata alla continua', text='Quattro diodi raddrizzano la corrente.', label='RADDRIZZATORE', live='La corrente arriva a onde, avanti e indietro, ma il LED resta acceso: i diodi la raddrizzano e il condensatore riempie i vuoti.'),
+ 'solare': dict(name='Lampada solare', text='Di giorno si carica, al buio resta accesa.', label='SOLE E BUIO', live='Tocca la cella per cambiare la luce: anche al buio il condensatore tiene acceso il LED ancora per un po’.'),
+}
+WHY = dict(touch='Tocca i comandi: funzionano come sul banco. ', flow='I puntini chiari sono la corrente: corre nelle piste e torna dal piano di massa. Capovolgi la scheda per vederlo.')
+# Le lavorazioni. t: titolo; d: che cosa è appena successo e perché; go: il tasto che ci porta. {fori}, {ink} e {esito} li riempie la pagina.
+FAB = [
+ dict(t='Pronti a fabbricare', d='La tua scheda nasce come quelle vere: un foglio alla volta, poi luce, acido, vernice e stagno. Sono diciassette passaggi, e si comincia dal basso.', go=''),
+ dict(t='Il piano di massa', d='Un foglio di rame più sottile di un capello: 35 millesimi di millimetro. Sarà la faccia di sotto, la strada larga da cui la corrente torna alla pila.', go='Stendi il piano di massa'),
+ dict(t='L’isolante', d='Tessuto di vetro impregnato di resina: si chiama FR-4. Tiene separate le due facce di rame e dà robustezza alla scheda, che sarà spessa 1,6 millimetri.', go='Appoggia l’isolante'),
+ dict(t='Il rame di sopra', d='Un altro foglio di rame, uguale al primo. Per ora copre tutto: le piste nasceranno togliendo quello che non serve.', go='Appoggia il rame'),
+ dict(t='La pressa', d='A circa 180 gradi la resina si scioglie, riempie ogni vuoto e poi indurisce. I tre fogli diventano un pezzo solo: il laminato.', go='Premi e scalda'),
+ dict(t='I fori', d='Una punta guidata dal computer fa {fori}. Gira a decine di migliaia di giri al minuto: se fosse lenta strapperebbe il vetro.', go='Fora'),
+ dict(t='Il rame nei fori', d='La parete di un foro è isolante: sopra e sotto non si toccherebbero. Un bagno la riveste di rame, e ogni foro diventa un ponte tra le due facce.', go='Metti il rame nei fori'),
+ dict(t='Il film sensibile alla luce', d='Un rullo stende sul rame una pellicola azzurra, il fotoresist. Dove la colpisce la luce ultravioletta, indurisce.', go='Stendi il film'),
+ dict(t='Il disegno', d='Un laser ultravioletto ripassa le tue piste e le tue piazzole. Dove passa, il film indurisce e diventa blu scuro; il resto rimane morbido.', go='Disegna con la luce'),
+ dict(t='Lo sviluppo', d='Un lavaggio porta via il film rimasto morbido. Quello indurito resta al suo posto, e copre il rame da salvare.', go='Lava il film morbido'),
+ dict(t='L’incisione', d='L’acido scioglie tutto il rame scoperto. Sotto il film non arriva: lì restano le piste e, sulla faccia di sotto, il piano di massa.', go='Spruzza l’acido'),
+ dict(t='Le tue piste', d='Il film ha finito il suo lavoro: un altro bagno lo toglie e il rame torna a vista. Questo è il tuo circuito.', go='Togli il film'),
+ dict(t='La vernice', d='Copre le piste, le protegge dall’aria e impedisce allo stagno di unire due piazzole vicine. Dove si salda restano aperte delle finestre.', go='Stendi la vernice'),
+ dict(t='Le scritte', d='Inchiostro {ink}: il contorno di ogni pezzo e la sua sigla, per chi monta e per chi ripara. Dai un nome alla tua scheda.', go='Stampa le scritte'),
+ dict(t='Le piazzole', d='Il rame nudo si ossida, e poi si salda male. Un velo di stagno lo protegge. Con l’oro la piazzola è più piatta e dura di più, ma costa.', go='Copri le piazzole'),
+ dict(t='Il taglio', d='Finora la scheda stava dentro un pannello più grande, che le macchine tengono ben fermo. Una fresa gira attorno al bordo e la libera.', go='Taglia la scheda'),
+ dict(t='Il collaudo', d='Due sonde toccano le piazzole a coppie: ogni collegamento deve condurre, e nessuno deve toccarne un altro. {esito}', go='Collauda'),
+ dict(t='Il montaggio', d='I piedini entrano nei fori, i pezzi più bassi per primi. Poi la scheda passa su un’onda di stagno fuso, che li salda tutti insieme.', go='Monta i pezzi'),
+]
+PCB_ROWS = (['BAT', 'LED', 'LAMP', 'BUZ', 'MOT', 'SOL', 'AC', 'EM', 'HEAT', 'RL', 'FUSE'], ['R', 'SW', 'PB', 'Q', 'C', 'D', 'POT', 'LDR', 'NTC', 'DV', 'X'])      # i pezzi della scheda vuota, su due file o, dove lo schermo è alto, su tre
+PCB_ROWS3 = (['BAT', 'LED', 'LAMP', 'BUZ', 'MOT', 'SOL', 'AC', 'EM'], ['R', 'SW', 'PB', 'Q', 'C', 'D', 'POT', 'RL'], ['LDR', 'NTC', 'DV', 'FUSE', 'HEAT', 'X'])
+
+
+def pcb_libera():
+    w = B.WORLD['cad']
+    order = [t for col in zip(*PCB_ROWS) for t in col]
+    seat = lambda rows: {t: f'{r + 1}/{c + 1}' for r, row in enumerate(rows) for c, t in enumerate(row)}
+    two, three = seat(PCB_ROWS), seat(PCB_ROWS3)
+    assert sorted(two) == sorted(three) == sorted(order), 'ogni pezzo ha un posto sia nelle due file sia nelle tre'
+    bay = ''.join(tile(t, i, f'--p:{two[t]};--q:{three[t]};') for i, t in enumerate(order))
+    flip = (f'<button type="button" onClick="{{{{ flip }}}}" aria-label="Capovolgi la scheda" class="key" style="{KEY};height:44px;padding:0 11px;flex:none;gap:6px;font:600 15px/20px {FB};color:{w["ink"]}">'
+            '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5C5.500 6.300 8.500 4.500 12 4.500c4.500 0 8 3 8 7M20 14.500c-1.500 3.200-4.500 5-8 5-4.500 0-8-3-8-7M20 6.500v5h-5M4 17.500v-5h5"></path></svg>Capovolgi</button>')
+    right = f'<sc-if value="{{{{ hasSize }}}}" hint-placeholder-val="{{{{ true }}}}">{GROW.replace("@@INK@@", w["ink"])}</sc-if><sc-if value="{{{{ hasFlip }}}}" hint-placeholder-val="{{{{ false }}}}">{flip}</sc-if>'
+    tabs = (f'<nav class="fasi" aria-label="Le fasi della scheda"><sc-for list="{{{{ tabs }}}}" as="t" hint-placeholder-count="4"><button type="button" onClick="{{{{ t.pick }}}}" aria-current="{{{{ t.cur }}}}" class="key" '
+            f'style="{KEY};position:relative;height:44px;min-width:0;border-radius:11px;font:600 16px/20px {FH};background:{{{{ t.bg }}}};box-shadow:{{{{ t.sh }}}};color:{{{{ t.fg }}}}">'
+            f'<span aria-hidden="true" style="position:absolute;right:5px;top:5px;width:5px;height:5px;border-radius:50%;background:{{{{ t.led }}}};box-shadow:{{{{ t.glow }}}}"></span>{{{{ t.name }}}}</button></sc-for></nav>')
+    kits = (f'<div class="scroll kits" role="group" aria-label="Circuiti da cui partire"><sc-for list="{{{{ kits }}}}" as="k" hint-placeholder-count="5"><button type="button" onClick="{{{{ k.pick }}}}" aria-pressed="{{{{ k.cur }}}}" class="key" '
+            f'style="box-sizing:border-box;display:flex;align-items:center;gap:12px;width:100%;min-height:54px;padding:7px 12px;border:0;border-radius:12px;text-align:left;cursor:pointer;background:{{{{ k.bg }}}};box-shadow:{{{{ k.sh }}}}">'
+            f'<span aria-hidden="true" style="flex:none;width:8px;height:8px;border-radius:50%;background:{{{{ k.led }}}};box-shadow:{{{{ k.glow }}}}"></span>'
+            f'<span style="min-width:0"><span style="display:block;font:600 17px/21px {FH};color:{{{{ k.fg }}}}">{{{{ k.name }}}}</span><span style="display:block;font:400 14px/19px {FB};color:{MID}">{{{{ k.text }}}}</span></span></button></sc-for></div>')
+    colors = (f'<sc-if value="{{{{ hasColors }}}}" hint-placeholder-val="{{{{ false }}}}"><div role="group" aria-label="Colore della vernice" class="scelte"><sc-for list="{{{{ colors }}}}" as="c" hint-placeholder-count="6"><button type="button" onClick="{{{{ c.pick }}}}" aria-pressed="{{{{ c.cur }}}}" aria-label="{{{{ c.aria }}}}" class="key" '
+              f'style="box-sizing:border-box;flex:1 1 0;min-width:0;height:44px;padding:0;border-radius:12px;border:3px solid {{{{ c.ring }}}};background:{{{{ c.bg }}}};cursor:pointer"></button></sc-for></div></sc-if>')
+    finish = (f'<sc-if value="{{{{ hasFinish }}}}" hint-placeholder-val="{{{{ false }}}}"><div role="group" aria-label="Che cosa copre le piazzole" class="scelte"><sc-for list="{{{{ finishes }}}}" as="c" hint-placeholder-count="2"><button type="button" onClick="{{{{ c.pick }}}}" aria-pressed="{{{{ c.cur }}}}" class="key" '
+              f'style="{KEY};flex:1 1 0;min-width:0;height:44px;gap:9px;font:600 16px/20px {FH};background:{{{{ c.bg }}}};box-shadow:{{{{ c.sh }}}};color:{{{{ c.fg }}}}"><span aria-hidden="true" style="width:14px;height:14px;border-radius:50%;background:{{{{ c.dot }}}}"></span>{{{{ c.name }}}}</button></sc-for></div></sc-if>')
+    name = (f'<sc-if value="{{{{ hasName }}}}" hint-placeholder-val="{{{{ false }}}}"><div class="scelte nome" data-keep="nome"><input type="text" maxlength="18" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="done" aria-label="Il nome da stampare sulla scheda" '
+            f'style="box-sizing:border-box;width:100%;height:44px;padding:0 14px;border-radius:12px;border:1px solid rgba(255,255,255,.22);background:#17191D;box-shadow:inset 0 2px 3px rgba(0,0,0,.65);color:{HI};font:600 18px/24px {FH};-webkit-user-select:text;user-select:text"></div></sc-if>')
+    html = f"""
+<div class="bench pcb {{{{ cls }}}}" style="position:relative;width:390px;height:100%;overflow:hidden;--s0:{{{{ sh }}}}px;background:{w['bg']};color:{HI};font-family:{FB}">
+{STAGE.replace('@@VB@@px', 'calc(var(--sh) - 24px)')}
+<div aria-hidden="true" style="position:absolute;left:0;right:0;top:0;bottom:calc(var(--sh) - 24px);pointer-events:none;background:radial-gradient(84% 70% at 50% 50%,rgba(0,0,0,0) 60%,{w['edge']} 100%)"></div>
+<div aria-hidden="true" style="position:absolute;left:0;right:0;top:0;height:112px;pointer-events:none;background:linear-gradient(180deg,{w['edge']} 0%,{B.rgba0(w['edge'])} 100%)"></div>
+{bench_head(1, right, w['ink'])}
+<section class="glass" style="{B.SHEET};height:var(--sh)">
+<sc-if value="{{{{ working }}}}" hint-placeholder-val="{{{{ true }}}}">{tabs}</sc-if>
+<sc-if value="{{{{ testing }}}}" hint-placeholder-val="{{{{ false }}}}"><div style="flex:none;padding-top:10px">{B.METERS}</div></sc-if>
+<div aria-live="polite" class="say" style="flex:1;min-height:0;display:flex;flex-direction:column;padding-top:10px">
+<div style="display:flex;align-items:center;gap:10px">
+<h2 style="{B.H2};flex:1;min-width:0;font-size:24px;line-height:28px;color:{{{{ titleColor }}}}">{{{{ title }}}}</h2>
+<sc-if value="{{{{ making }}}}" hint-placeholder-val="{{{{ false }}}}"><button type="button" onClick="{{{{ toggle }}}}" aria-label="{{{{ countAria }}}}" aria-expanded="{{{{ listing }}}}" class="key" style="{KEY};flex:none;height:36px;margin:-4px 0;padding:0 10px;gap:6px;border-radius:11px;font:600 15px/20px {FH}">{{{{ count }}}}<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"></path></svg></button></sc-if>
+</div>
+<sc-if value="{{{{ making }}}}" hint-placeholder-val="{{{{ false }}}}"><div aria-hidden="true" style="flex:none;height:4px;margin-top:7px;border-radius:2px;background:#0B0D10;overflow:hidden"><div style="height:100%;width:{{{{ fill }}}};border-radius:2px;background:#FFC918;transition:width .4s ease"></div></div></sc-if>
+<sc-if value="{{{{ picking }}}}" hint-placeholder-val="{{{{ false }}}}">{kits}</sc-if>
+<sc-if value="{{{{ working }}}}" hint-placeholder-val="{{{{ true }}}}"><sc-if value="{{{{ told }}}}" hint-placeholder-val="{{{{ true }}}}"><p style="{B.TXT};margin-top:5px">{{{{ text }}}}</p></sc-if></sc-if>
+{colors}{finish}{name}
+<sc-if value="{{{{ making }}}}" hint-placeholder-val="{{{{ false }}}}"><sc-if value="{{{{ told }}}}" hint-placeholder-val="{{{{ true }}}}"><div class="fetta" data-keep="fetta"></div></sc-if></sc-if>
+<sc-if value="{{{{ listing }}}}" hint-placeholder-val="{{{{ false }}}}"><div class="scroll kits" role="group" aria-label="Tutti i passaggi della fabbrica"><sc-for list="{{{{ steps }}}}" as="s" hint-placeholder-count="6"><button type="button" onClick="{{{{ s.pick }}}}" aria-current="{{{{ s.cur }}}}" class="key" style="box-sizing:border-box;flex:none;display:flex;align-items:center;gap:12px;width:100%;height:44px;padding:0 12px;border:0;border-radius:11px;text-align:left;cursor:pointer;background:{{{{ s.bg }}}};box-shadow:{{{{ s.sh }}}};color:{{{{ s.fg }}}};font:600 17px/21px {FH}"><span style="flex:none;width:20px;text-align:right;color:{MID}">{{{{ s.n }}}}</span>{{{{ s.name }}}}</button></sc-for></div></sc-if>
+<div style="margin-top:auto;padding-top:10px;display:flex;gap:8px;min-height:48px">{ACTS}</div>
+</div>
+<sc-if value="{{{{ bare }}}}" hint-placeholder-val="{{{{ false }}}}"><div role="group" aria-label="Pezzi da mettere sulla scheda" class="pal"><div class="bay scroll">{bay}</div></div></sc-if>
+</section>
+</div>
+"""
+    src = lambda n: open(os.path.join(HERE, 'appsrc', n)).read()
+    nb = lambda t: re.sub(r'(\d) (kΩ|Ω|µF|mm|mA|A|V)(?!\w)', '\\1\u00a0\\2', t)
+    js = (src('pcb_libera.js').replace('@@KITS@@', JS(KITS)).replace('@@FAB@@', JS([{k: nb(v) for k, v in f.items()} for f in FAB])).replace('@@WHY@@', JS(WHY)).replace('@@TOOLS@@', JS(order)))
+    return block('screen', 'pcb-libera', html, title='La tua scheda', edge=w['edge']), src('pcb_model.js') + '\n' + src('pcb_scene.js') + '\n' + js
 
 
 # ---------------------------------------------------------------------------
@@ -769,6 +878,9 @@ def percorso():
 <a href="#/banco" class="key" style="{ROW};padding:11px 12px 12px 14px">
 <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:3px"><span style="font:600 17px/21px {FB}">Banco libero</span>
 <span style="font:400 15px/20px {FB};color:{MID}">Un ripiano vuoto e {len(TOOLS) - 1} pezzi da montare come vuoi: pile, lampadine, motorini, relè, strumenti di misura, una bobina col magnete.</span></span>{ICON_GO}</a>
+<a href="#/banco/pcb" class="key" style="{ROW};margin-top:6px;padding:11px 12px 12px 14px">
+<span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:3px"><span style="font:600 17px/21px {FB}">La tua scheda</span>
+<span style="font:400 15px/20px {FB};color:{MID}">Progetta un PCB: disponi i pezzi, traccia le piste e fabbricalo in {len(FAB) - 1} passaggi, dal piano di massa al montaggio. Poi accendilo.</span></span>{ICON_GO}</a>
 </section>
 <section style="margin-top:28px">
 <button type="button" onClick="{{{{ reset }}}}" class="key" style="{KEY};width:100%;min-height:48px;padding:0 14px;font:600 16px/20px {FB};color:{{{{ resetFg }}}}">{{{{ resetLabel }}}}</button>
@@ -859,6 +971,16 @@ body[data-mode=wide] #strip{display:none}
 #app[data-rows=lato] .pal .f{display:none}
 #app[data-rows=lato] .pal .s{display:inline}
 #app[data-mode=wide] .staged section.glass>.say{flex:1 0 188px!important}
+#app[data-mode=phone] .bench h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);flex:none}
+.duo{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:3px;width:176px}
+#app[data-mode=phone] .duo{flex:1;width:auto}
+.fasi{flex:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.kits{flex:1;min-height:0;overflow-y:auto;margin:6px -6px 0;display:flex;flex-direction:column;gap:2px}
+.scelte{flex:none;display:flex;gap:8px;margin-top:10px}
+.fetta{flex:none;margin-top:10px}
+.pcb .pal .bay{margin-left:-16px;padding-left:16px;border-left:0}
+#app .pcb{--sh:var(--s0)}
+#app[data-rows="3"] .pcb.libera{--sh:calc(var(--s0) + 53px)}
 .pins [data-at]{will-change:transform}
 .scroll{-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:none}
 .scroll::-webkit-scrollbar{display:none}
@@ -891,10 +1013,11 @@ def page():
     atl_block, atl_logic = atlante()
     per_block, per_logic = percorso()
     ban_block, ban_logic = banco_libero()
+    pcb_block, pcb_logic = pcb_libera()
     runtime = open(os.path.join(HERE, 'appsrc', 'runtime.js')).read() + '\n' + open(os.path.join(HERE, 'appsrc', 'lov3d.js')).read()
     import defs3d
     scenes3d = json.dumps(defs3d.defs(), ensure_ascii=False, separators=(',', ':'))
-    boot = ("LOV.data = " + JS(data) + ";\nif (window.LOV3D) LOV3D.defs = " + scenes3d + ";\n" + NO3D + lab_logic + dev_logic + home_logic + atl_logic + per_logic + ban_logic +
+    boot = ("LOV.data = " + JS(data) + ";\nif (window.LOV3D) LOV3D.defs = " + scenes3d + ";\n" + NO3D + lab_logic + dev_logic + home_logic + atl_logic + per_logic + ban_logic + pcb_logic +
             "LOV.boot();\nif ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === '127.0.0.1' || location.hostname === 'localhost') && window.top === window) { window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); }); }\n")
     assert '</script' not in runtime + boot
     html = f"""<!doctype html>
@@ -931,7 +1054,7 @@ def page():
 <div id="strip"></div>
 <div id="frame"><div id="area"><div id="app"></div></div></div>
 <noscript><p>LearnOnVolt ha bisogno di JavaScript per funzionare: attivalo nel browser e ricarica la pagina.</p></noscript>
-{lab_blocks}{dev_block}{home_block}{atl_block}{per_block}{ban_block}<script src="vendor/three.min.js"></script>
+{lab_blocks}{dev_block}{home_block}{atl_block}{per_block}{ban_block}{pcb_block}<script src="vendor/three.min.js"></script>
 <script>
 {runtime}
 {boot}</script>

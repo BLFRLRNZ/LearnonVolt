@@ -73,11 +73,17 @@ const Bench = (() => {
       }
       els.push({ k, it, a: idx(x1, y1), b: idx(x2, y2), s: null });
     }
+    link(B, n, els);
+    B.net.nodes = nodes;
+    return B.net;
+  }
+  // la rete pronta per il calcolo: n nodi e gli elementi tra loro. La usa anche chi il circuito non lo ha su una griglia (la scheda: Pcb.circuit)
+  function link(B, n, els) {
     // periodo della finestra per le statistiche: quello del generatore più lento
     let T = 0.5;
     for (const e of els) if (e.it.t === 'AC') T = Math.max(T, 1 / Math.max(0.05, e.it.f || 1));
     B.win.T = T;
-    B.net = { n, els, nodes, V: new Float64Array(n) };
+    B.net = { n, els, nodes: null, V: new Float64Array(n) };
     for (const e of els) {
       const sid = e.it.id + (e.sub || '');
       if (!B.st[sid]) B.st[sid] = { v: 0, i: 0, p: 0, on: false, vc: 0, il: 0, burnT: 0, burnt: false, g: 0 };
@@ -233,6 +239,6 @@ const Bench = (() => {
     }
   }
 
-  return { NX, NY, TYPES, LEDV, P_LAMP, BETA, R_MOT, R_BUZ, R_LDR, R_NTC, R_HEAT, R_EM, I_EM, SUN, R_RL, I_PULL, I_DROP, I_FUSE, I_LED, G_VM, vonOf, rint, rgen, ends, keyOK, create, prepare, step };
+  return { NX, NY, TYPES, LEDV, P_LAMP, BETA, R_MOT, R_BUZ, R_LDR, R_NTC, R_HEAT, R_EM, I_EM, SUN, R_RL, I_PULL, I_DROP, I_FUSE, I_LED, G_VM, vonOf, rint, rgen, ends, keyOK, create, prepare, link, step };
 })();
 if (typeof module !== 'undefined') module.exports = Bench;

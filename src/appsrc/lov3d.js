@@ -37,6 +37,30 @@ function tube(b, pts, r, seg) {
   seg = seg || 8;
   for (var i = 0; i < pts.length; i++) { knob(b, pts[i], r, seg); if (i) stick(b, pts[i - 1], pts[i], r, seg); }
 }
+// Le forme di una scheda: piste con le estremità tonde, piazzole forate, pareti dei fori. Tutte in piano, da z a z + h.
+function tri(b, a, c, d, n) { b.pos.push(a[0], a[1], a[2], c[0], c[1], c[2], d[0], d[1], d[2]); for (var i = 0; i < 3; i++) b.nor.push(n[0], n[1], n[2]); }
+function quad(b, a, c, d, e, n) { tri(b, a, c, d, n); tri(b, a, d, e, n); }
+function capsule(b, x0, y0, x1, y1, hw, z, h, both) {
+  var an = Math.atan2(y1 - y0, x1 - x0), o = [], i, a, n = 7, t = z + h, j, p, q, m;
+  for (i = 0; i <= n; i++) { a = an + Math.PI / 2 + i / n * Math.PI; o.push([x0 + hw * Math.cos(a), y0 + hw * Math.sin(a), a]); }
+  for (i = 0; i <= n; i++) { a = an - Math.PI / 2 + i / n * Math.PI; o.push([x1 + hw * Math.cos(a), y1 + hw * Math.sin(a), a]); }
+  for (i = 1; i < o.length - 1; i++) { tri(b, [o[0][0], o[0][1], t], [o[i][0], o[i][1], t], [o[i + 1][0], o[i + 1][1], t], [0, 0, 1]); if (both) tri(b, [o[0][0], o[0][1], z], [o[i + 1][0], o[i + 1][1], z], [o[i][0], o[i][1], z], [0, 0, -1]); }
+  for (i = 0; i < o.length; i++) { j = (i + 1) % o.length; p = o[i]; q = o[j]; m = i === n || i === o.length - 1 ? p[2] : (p[2] + q[2]) / 2; quad(b, [p[0], p[1], z], [q[0], q[1], z], [q[0], q[1], t], [p[0], p[1], t], [Math.cos(m), Math.sin(m), 0]); }
+}
+function annulus(b, x, y, r, ri, z, h, n, both) {
+  var i, a, c, t = z + h, k = 6.283185307 / n;
+  for (i = 0; i < n; i++) {
+    a = [Math.cos(i * k), Math.sin(i * k)]; c = [Math.cos((i + 1) * k), Math.sin((i + 1) * k)];
+    quad(b, [x + ri * a[0], y + ri * a[1], t], [x + r * a[0], y + r * a[1], t], [x + r * c[0], y + r * c[1], t], [x + ri * c[0], y + ri * c[1], t], [0, 0, 1]);
+    if (both) quad(b, [x + ri * a[0], y + ri * a[1], z], [x + ri * c[0], y + ri * c[1], z], [x + r * c[0], y + r * c[1], z], [x + r * a[0], y + r * a[1], z], [0, 0, -1]);
+    quad(b, [x + r * a[0], y + r * a[1], z], [x + r * c[0], y + r * c[1], z], [x + r * c[0], y + r * c[1], t], [x + r * a[0], y + r * a[1], t], [(a[0] + c[0]) / 2, (a[1] + c[1]) / 2, 0]);
+    if (ri > 0) quad(b, [x + ri * c[0], y + ri * c[1], z], [x + ri * a[0], y + ri * a[1], z], [x + ri * a[0], y + ri * a[1], t], [x + ri * c[0], y + ri * c[1], t], [-(a[0] + c[0]) / 2, -(a[1] + c[1]) / 2, 0]);
+  }
+}
+function barrel(b, x, y, r, z0, z1, n) {                  // la parete di un foro, vista da dentro
+  var i, a, c, k = 6.283185307 / n;
+  for (i = 0; i < n; i++) { a = [Math.cos(i * k), Math.sin(i * k)]; c = [Math.cos((i + 1) * k), Math.sin((i + 1) * k)]; quad(b, [x + r * c[0], y + r * c[1], z0], [x + r * a[0], y + r * a[1], z0], [x + r * a[0], y + r * a[1], z1], [x + r * c[0], y + r * c[1], z1], [-(a[0] + c[0]) / 2, -(a[1] + c[1]) / 2, 0]); }
+}
 function pathOf(pts) {                                   // lunghezze cumulate di una spezzata
   var acc = [0], i;
   for (i = 1; i < pts.length; i++) acc.push(acc[i - 1] + pts[i - 1].distanceTo(pts[i]));
@@ -90,17 +114,19 @@ function textMesh(op, lift) {
   var px = 64, font = (op.weight || 600) + ' ' + px + "px 'Barlow Semi Condensed', Arial, sans-serif";
   var c = document.createElement('canvas'), g = c.getContext('2d');
   g.font = font;
-  var w = Math.ceil(g.measureText(op.fix || op.txt).width) + 8, asc = Math.ceil(px * 0.86), desc = Math.ceil(px * 0.26);      // op.fix: la scritta più larga che ci dovrà stare, se cambierà (LOV3D.write)
+  var size = op.size, w = Math.ceil(g.measureText(op.fix || op.txt).width) + 8;
+  if (op.fit && w * size / px > op.fit) { if (op.fix) w = Math.ceil(op.fit * px / size); else size = op.fit * px / w; }      // op.fit: la larghezza che c'è; una scritta più lunga si rimpicciolisce
+  var asc = Math.ceil(px * 0.86), desc = Math.ceil(px * 0.26);      // op.fix: la scritta più larga che ci dovrà stare, se cambierà (LOV3D.write)
   c.width = w; c.height = asc + desc;
   g = c.getContext('2d');
   function ink(txt) {
-    g.clearRect(0, 0, w, asc + desc); g.font = font; g.fillStyle = op.col; g.textBaseline = 'alphabetic';
+    g.clearRect(0, 0, w, asc + desc); g.font = font; var tw = g.measureText(txt).width; if (op.fix && op.fit && tw > w - 8) g.font = font.replace(px + 'px', Math.floor(px * (w - 8) / tw) + 'px'); g.fillStyle = op.col; g.textBaseline = 'alphabetic';
     if (op.fix) { g.textAlign = op.anchor === 'middle' ? 'center' : op.anchor === 'end' ? 'right' : 'left'; g.fillText(txt, op.anchor === 'middle' ? w / 2 : op.anchor === 'end' ? w - 4 : 4, asc); }
     else g.fillText(txt, 4, asc);
   }
   ink(op.txt);
   var tex = new T.CanvasTexture(c); tex.anisotropy = 4;
-  var k = op.size / px, W = w * k, o = V(op.o), u = V(op.u).normalize(), v = V(op.v).normalize();
+  var k = size / px, W = w * k, o = V(op.o), u = V(op.u).normalize(), v = V(op.v).normalize();
   var x0 = op.anchor === 'middle' ? -W / 2 : op.anchor === 'end' ? -W : 0;
   var n = new T.Vector3().crossVectors(u, v); if (n.dot(VIEW) < 0) n.negate();
   o.addScaledVector(n, lift);
@@ -123,13 +149,17 @@ function Model(def) {
   this.vals = {}; this.focusTag = null; this.world = null; this.boxes = {}; this.boxesDet = {};
   this.drives = []; this.snap = true;                    // gruppi che salgono o si allungano seguendo un valore: il primo colpo è secco, poi con dolcezza
   this.asleep = [];                                      // gruppi che si costruiscono solo quando servono: i pezzi da isolare, le lezioni più avanti
+  this.shelves = [];                                     // gruppi che si vedono solo da sopra (il piano di una macchina: da sotto coprirebbe tutto)
+  this.clips = {}; this.paints = {}; this.many = {};     // piani che tagliano un gruppo (LOV3D.clip), colori che cambiano (LOV3D.tint), pezzi in serie (LOV3D.sticks, LOV3D.count)
   this.scene.add(new T.HemisphereLight(0xffffff, 0xb9c3d2, 0.74));
   var sun = new T.DirectionalLight(0xffffff, 0.46); sun.position.set(0.55, 0.3, 0.85); this.scene.add(sun);
+  (def.lamps || []).forEach(function (q) { var d = new T.DirectionalLight(q[0], q[1]); d.position.set(q[2], q[3], q[4]); self.scene.add(d); });      // luci in più: il riflesso sul metallo, la faccia di sotto
   var seq = 0;
   function lift() { seq++; return 0.03 + 0.012 * (seq % 48); }
 
   function buildGroup(ops, parent, holeOwner) {
-    var buckets = {}, order = [];
+    var buckets = {}, order = [], cuts = parent.userData.cuts || null, coat = parent.userData.coat || null;
+    function dress(m) { if (cuts) m.clippingPlanes = cuts; if (coat) (self.paints[coat] = self.paints[coat] || []).push(m); return m; }
     function bucket(kind, color, opacity, op) {
       var key = kind + '|' + color + '|' + (opacity == null ? 1 : opacity) + '|' + (op && op.tag || '') + '|' + (op && op.det | 0);
       if (!buckets[key]) { buckets[key] = { kind: kind, color: color, opacity: opacity == null ? 1 : opacity, tag: op && op.tag || null, det: op && op.det | 0, b: new Bucket(), lines: [] }; order.push(key); }
@@ -137,6 +167,9 @@ function Model(def) {
     }
     ops.forEach(function (op) {
       if (op.t === 'g') { var g = new T.Group(); parent.add(g); register(g, op.hole, op.cls); if (op.dyn) self.dyn[op.dyn] = g; if (op.pos) g.position.set(op.pos[0], op.pos[1], op.pos[2]);
+        g.userData.cuts = cuts; g.userData.coat = op.paint || coat;
+        if (op.above != null) self.shelves.push({ g: g, z: op.above });
+        if (op.clip) { var pn = new T.Plane(new T.Vector3(op.keep || 1, 0, 0), 1e6); (self.clips[op.clip] = self.clips[op.clip] || []).push(pn); g.userData.cuts = (cuts || []).concat([pn]); }      // op.keep: 1 resta quello che sta dalla parte delle x più grandi, -1 l'altro
         if (op.lift || op.grow) self.drives.push({ g: g, lift: op.lift || null, grow: op.grow || null, z: 0, k: 1, tau: op.ease || 0 });
         if (op.lazy) { g.userData.todo = op.kids; if (op.lazy === 'det') self.asleep.push(g); return; }   // più tardi: quando il suo valore lo accende, o quando si isola un pezzo
         buildGroup(op.kids, g, g); return; }
@@ -146,17 +179,41 @@ function Model(def) {
         case 'floor': self.world = op; break;
         case 'box':
           M4.makeTranslation(op.p[0] + op.s[0] / 2, op.p[1] + op.s[1] / 2, op.p[2] + op.s[2] / 2);
-          pushGeom(bucket(op.unlit ? 'F' : 'L', op.c, op.op, op).b, new T.BoxGeometry(op.s[0], op.s[1], op.s[2]), M4); break;
+          pushGeom(bucket(op.unlit ? 'F' : op.metal ? 'M' : 'L', op.c, op.op, op).b, new T.BoxGeometry(op.s[0], op.s[1], op.s[2]), M4); break;
+        case 'slab':                                     // una lastra coi suoi fori: pts il contorno, holes [x, y, raggio]; op.cut: un vuoto con un altro contorno
+          var sh = new T.Shape(op.pts.map(function (q) { return new T.Vector2(q[0], q[1]); }));
+          (op.holes || []).forEach(function (q) { var hp = new T.Path(), hn = 14, hi; for (hi = 0; hi < hn; hi++) hp[hi ? 'lineTo' : 'moveTo'](q[0] + q[2] * Math.cos(-hi / hn * 6.283185), q[1] + q[2] * Math.sin(-hi / hn * 6.283185)); hp.closePath(); sh.holes.push(hp); });
+          if (op.cut) { var cp = new T.Path(op.cut.map(function (q) { return new T.Vector2(q[0], q[1]); })); cp.closePath(); sh.holes.push(cp); }
+          M4.makeTranslation(0, 0, op.z);
+          pushGeom(bucket(op.metal ? 'M' : 'L', op.c, op.op, op).b, new T.ExtrudeGeometry(sh, { depth: op.h, bevelEnabled: false, steps: 1 }), M4); break;
+        case 'track': B = bucket(op.metal ? 'M' : 'L', op.c, op.op, op).b; for (i = 1; i < op.pts.length; i++) capsule(B, op.pts[i - 1][0], op.pts[i - 1][1], op.pts[i][0], op.pts[i][1], op.w / 2, op.z, op.h, op.both); break;
+        case 'pad': annulus(bucket(op.metal ? 'M' : 'L', op.c, op.op, op).b, op.at[0], op.at[1], op.r, op.ri || 0, op.z, op.h, op.n || 22, op.both); break;
+        case 'barrel': barrel(bucket('M', op.c, op.op, op).b, op.at[0], op.at[1], op.r, op.z, op.z + op.h, 14); break;
+        case 'tex':                                      // un'immagine stesa in piano: q sono i quattro angoli, in senso orario da quello in alto a sinistra; col la tinge
+          var tq = op.q, tg = new T.BufferGeometry(), tt = op.img.__tex || (op.img.__tex = new T.CanvasTexture(op.img)); tt.anisotropy = 4;      // se il disegno serve ancora dopo che il modello è stato buttato, la scheda grafica lo ricarica da sola
+          tg.setAttribute('position', new T.Float32BufferAttribute([].concat(tq[3], tq[2], tq[1], tq[3], tq[1], tq[0]), 3));
+          tg.setAttribute('uv', new T.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1], 2)); tg.computeVertexNormals();
+          var tmt = op.metal ? new T.MeshPhongMaterial({ map: tt, color: op.col || '#FFFFFF', specular: '#8A7560', shininess: 26, transparent: true, side: T.DoubleSide, depthWrite: false }) : new T.MeshLambertMaterial({ map: tt, color: op.col || '#FFFFFF', transparent: true, side: T.DoubleSide, depthWrite: false });
+          var tms = new T.Mesh(tg, dress(tmt)); tms.renderOrder = op.over || 1; tms.userData.tag = op.tag || null; tms.userData.base = 1; tms.userData.alpha = true; parent.add(tms); self.tagged.push(tms); break;
+        case 'sticks':                                   // tanti bastoncini uguali che si spostano di continuo (i collegamenti da fare, la pista che segue il dito)
+          var sg = op.flat ? new T.BoxGeometry(1, 1, 1) : new T.CylinderGeometry(1, 1, 1, 7, 1, true); if (!op.flat) sg.rotateZ(Math.PI / 2);
+          var sm = new T.InstancedMesh(sg, dress(new T.MeshBasicMaterial({ color: op.col, transparent: op.op != null, opacity: op.op == null ? 1 : op.op, depthTest: !op.over })), op.max || 64);
+          sm.count = 0; sm.frustumCulled = false; if (op.over) sm.renderOrder = 4; sm.userData.tag = op.tag || null; sm.userData.r = op.r; sm.userData.flat = op.flat || 0; parent.add(sm); self.tagged.push(sm); self.many[op.id] = sm; break;
+        case 'dots':                                     // tanti dischetti o tappi in fila: LOV3D.count dice quanti se ne vedono (spariscono dal primo); list: [x, y, raggio]
+          var dg = new T.CylinderGeometry(1, 1, 1, op.n || 16); dg.rotateX(Math.PI / 2);
+          var dm = new T.InstancedMesh(dg, dress(op.metal ? new T.MeshPhongMaterial({ color: op.c, specular: '#8A7560', shininess: 26 }) : op.unlit ? new T.MeshBasicMaterial({ color: op.c, transparent: op.op != null, opacity: op.op == null ? 1 : op.op }) : new T.MeshLambertMaterial({ color: op.c })), Math.max(1, op.list.length));
+          op.list.forEach(function (q, di) { M4.makeScale(q[2], q[2], op.h); M4.setPosition(q[0], q[1], op.z + op.h / 2); dm.setMatrixAt(op.list.length - 1 - di, M4); });
+          dm.count = op.list.length; dm.frustumCulled = false; dm.userData.tag = op.tag || null; dm.userData.all = op.list.length; parent.add(dm); self.tagged.push(dm); if (op.id) self.many[op.id] = dm; break;
         case 'cyl':
           var g2 = new T.CylinderGeometry(op.r, op.r, op.len, 22);
           if (op.axis === 'z') g2.rotateX(Math.PI / 2); else if (op.axis === 'x') g2.rotateZ(-Math.PI / 2);
           var e = op.axis === 'x' ? [op.len / 2, 0, 0] : op.axis === 'y' ? [0, op.len / 2, 0] : [0, 0, op.len / 2];
           M4.makeTranslation(op.c[0] + e[0], op.c[1] + e[1], op.c[2] + e[2]);
-          pushGeom(bucket('L', op.col, op.op, op).b, g2, M4); break;
+          pushGeom(bucket(op.metal ? 'M' : 'L', op.col, op.op, op).b, g2, M4); break;
         case 'rod':                                      // un cilindro pieno tra due punti qualsiasi, coi fondi chiusi: il corpo di un diodo messo di traverso
           var ra = V(op.a), rb = V(op.b), rl = ra.distanceTo(rb);
           if (rl > 1e-3) { D3.subVectors(rb, ra).normalize(); Q.setFromUnitVectors(YAX, D3); M4.makeRotationFromQuaternion(Q); M4.setPosition((ra.x + rb.x) / 2, (ra.y + rb.y) / 2, (ra.z + rb.z) / 2);
-            pushGeom(bucket('L', op.col, op.op, op).b, new T.CylinderGeometry(op.r, op.r, rl, 20, 1, false), M4); }
+            pushGeom(bucket(op.metal ? 'M' : 'L', op.col, op.op, op).b, new T.CylinderGeometry(op.r2 == null ? op.r : op.r2, op.r, rl, 20, 1, false), M4); }
           break;
         case 'sph':
           M4.makeTranslation(op.c[0], op.c[1], op.c[2]);
@@ -222,7 +279,7 @@ function Model(def) {
             for (i = 0; i < 6; i++) B.nor.push(0, 0, 1);
           }
           break;
-        case 'text': var tm = textMesh(op, lift()); tm.userData.tag = op.tag || null; tm.userData.det = op.det | 0; parent.add(tm); self.tagged.push(tm); if (op.id) self.texts[op.id] = tm; break;
+        case 'text': var tm = textMesh(op, op.up != null ? op.up : lift()); dress(tm.material); tm.renderOrder = op.order || 0; tm.userData.tag = op.tag || null; tm.userData.det = op.det | 0; parent.add(tm); self.tagged.push(tm); if (op.id) self.texts[op.id] = tm; break;
         case 'glow':
           var sp = new T.Sprite(new T.SpriteMaterial({ map: radialTex(op.col, 0.6), transparent: true, depthWrite: false, depthTest: !op.over }));      // op.over: l'alone passa davanti a tutto, come nell'occhio; se no il ripiano lo taglia di netto
           sp.position.set(op.c[0], op.c[1], op.c[2]); sp.scale.set(op.r * 2.3, op.r * 2.3, 1); sp.userData.tag = op.tag || null; sp.userData.det = op.det | 0; parent.add(sp); self.tagged.push(sp); break;
@@ -238,10 +295,11 @@ function Model(def) {
         geo.setAttribute('position', new T.Float32BufferAttribute(q.b.pos, 3));
         geo.setAttribute('normal', new T.Float32BufferAttribute(q.b.nor, 3));
         var tr = q.opacity < 1;
-        if (q.kind === 'L') mat = new T.MeshLambertMaterial({ color: q.color, transparent: tr, opacity: q.opacity, depthWrite: !tr });
+        if (q.kind === 'M') mat = new T.MeshPhongMaterial({ color: q.color, specular: '#8A7560', shininess: 26, transparent: tr, opacity: q.opacity, depthWrite: !tr });      // metallo: un riflesso che si sposta mentre giri la scena
+        else if (q.kind === 'L') mat = new T.MeshLambertMaterial({ color: q.color, transparent: tr, opacity: q.opacity, depthWrite: !tr });
         else if (q.kind === 'H') mat = new T.MeshBasicMaterial({ color: q.color, transparent: true, opacity: q.opacity, depthWrite: false });
         else mat = new T.MeshBasicMaterial({ color: q.color, transparent: tr, opacity: q.opacity, depthWrite: !tr, side: T.DoubleSide });
-        mesh = new T.Mesh(geo, mat);
+        mesh = new T.Mesh(geo, dress(mat));
         if (q.kind === 'H') mesh.renderOrder = 3; else if (tr) mesh.renderOrder = 2;
         mesh.userData.tag = q.tag; mesh.userData.det = q.det; mesh.userData.base = q.opacity;
         parent.add(mesh); self.tagged.push(mesh);
@@ -255,7 +313,7 @@ function Model(def) {
       }
       if (q.lines.length) {
         geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(q.lines, 3));
-        mesh = new T.LineSegments(geo, new T.LineBasicMaterial({ color: q.color, transparent: q.opacity < 1, opacity: q.opacity }));
+        mesh = new T.LineSegments(geo, dress(new T.LineBasicMaterial({ color: q.color, transparent: q.opacity < 1, opacity: q.opacity })));
         mesh.userData.tag = q.tag; mesh.userData.det = q.det; mesh.userData.base = q.opacity;
         parent.add(mesh); self.tagged.push(mesh);
       }
@@ -331,7 +389,7 @@ Model.prototype.set = function (vals) {
 function fadeTo(g, v) {                                  // un'opacità a metà vale solo per i pezzi che stanno da soli nel loro gruppo
   // da opaco a trasparente (e ritorno) il materiale cambia programma: va detto, o il pezzo resterebbe pieno anche a opacità bassa
   if (v <= 0.001) return;
-  g.children.forEach(function (m) { if (m.material && m.userData.base != null && !m.isInstancedMesh) { var o = m.userData.base * Math.min(1, v); if (m.material.opacity !== o) { m.material.opacity = o; if (m.material.transparent !== (o < 1)) { m.material.transparent = o < 1; m.material.needsUpdate = true; } } } else if (m.isSprite) m.material.opacity = Math.min(1, v); });
+  g.children.forEach(function (m) { if (m.material && m.userData.base != null && !m.isInstancedMesh) { var o = m.userData.base * Math.min(1, v); if (m.material.opacity !== o) { m.material.opacity = o; if (!m.userData.alpha && m.material.transparent !== (o < 1)) { m.material.transparent = o < 1; m.material.needsUpdate = true; } } } else if (m.isSprite) m.material.opacity = Math.min(1, v); });
 }
 Model.prototype.tick = function (now, dt) {
   var i, f, k, moving = false, p = new T.Vector3();
@@ -381,6 +439,7 @@ Model.prototype.boxOf = function (tag) {
 };
 Model.prototype.walls = function (cam) {                 // un muro tra te e la stanza si fa quasi trasparente
   var ws = this.def.walls, i, j, o, hide;
+  for (i = 0; i < this.shelves.length; i++) this.shelves[i].g.visible = cam.z > this.shelves[i].z;
   if (!ws || this.focusTag) return;
   for (i = 0; i < ws.length; i++) {
     hide = cam.getComponent(ws[i].axis) < ws[i].at;
@@ -400,6 +459,7 @@ function ensure() {
     canvas.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%;display:block;touch-action:none;outline:none';
     renderer = new T.WebGLRenderer({ canvas: canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
     renderer.setClearColor(0x000000, 0);
+    renderer.localClippingEnabled = true;                // i gruppi con op.clip mostrano solo quello che sta da una parte del loro piano
     camera = new T.PerspectiveCamera(30, 1, 8, 6000);
     wire();
     L3.ok = true;
@@ -437,7 +497,7 @@ function resize() {
   pr = Math.min(pr, Math.sqrt(4e6 / Math.max(1, r.width * r.height))) * QUAL;      // su schermi grandi mai più di quattro milioni di pixel, meno se il dispositivo fatica
   var w = Math.max(1, c.host.clientWidth), h = Math.max(1, c.host.clientHeight);
   var bw = Math.max(1, Math.round(r.width * pr)), bh = Math.max(1, Math.round(r.height * pr));
-  if (canvas.width !== bw || canvas.height !== bh) renderer.setSize(bw, bh, false);
+  if (canvas.width !== bw || canvas.height !== bh) { renderer.setSize(bw, bh, false); c.dirty = true; }      // cambiare misura svuota il canvas: va ridisegnato, anche se niente si muove
   if (c.w !== w || c.h !== h) { c.w = w; c.h = h; refit(false); }
 }
 function home(def, fx, k) { return fx && fx[k] != null ? fx[k] : def[k] != null ? def[k] : k === 'az' ? 45 : 54.74; }   // l'angolo da cui si guarda: quello dell'inquadratura, o quello della scena
@@ -498,10 +558,18 @@ function onDown(e) {
   ptr[e.pointerId] = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t: performance.now(), pan: e.pointerType === 'mouse' && (e.button === 2 || e.button === 1 || e.shiftKey) };
   cur.down = true; cur.touched = performance.now();
   try { canvas.setPointerCapture(e.pointerId); } catch (x) {}
+  var ids = Object.keys(ptr), o = cur.opts, a, id;
+  if (ids.length > 1) { for (id in ptr) letGo(ptr[id], null, true); return; }                          // un secondo dito: non si trascina più, si avvicina
+  if (o.onGrab && !ptr[e.pointerId].pan) { a = aim(e); ptr[e.pointerId].grab = o.onGrab(a.tag, a.pt, a.ray, e.pointerType) || null; }
 }
+function letGo(p, pt, off) { var g = p && p.grab; if (!g) return false; p.grab = null; if (p.live && cur && cur.opts.onDrop) cur.opts.onDrop(g, pt, !!off); return !!p.live; }
 function onMove(e) {
   var p = ptr[e.pointerId]; if (!p || !cur) return;
   var ids = Object.keys(ptr), c = cur, sc = c.host.getBoundingClientRect().width / c.w || 1;
+  if (p.grab) {
+    if (!p.live && Math.hypot(e.clientX - p.x0, e.clientY - p.y0) < 6) return;                          // finché non si muove davvero è un tocco
+    p.live = true; c.touched = performance.now(); c.opts.onDrag(p.grab, aim(e, true).pt, e); return;
+  }
   if (ids.length === 1 && p.pan) panBy((e.clientX - p.x) / sc, (e.clientY - p.y) / sc);
   else if (ids.length === 1) {
     c.gaz -= (e.clientX - p.x) / sc * 0.0085; c.gpol = Math.max(c.polMin, Math.min(c.polMax, c.gpol - (e.clientY - p.y) / sc * 0.0065));
@@ -517,17 +585,17 @@ function onUp(e) {
   var p = ptr[e.pointerId]; delete ptr[e.pointerId];
   if (!cur) return;
   cur.down = Object.keys(ptr).length > 0;
+  if (p && p.grab && letGo(p, e.type === 'pointerup' ? aim(e, true).pt : null, e.type !== 'pointerup')) return;
   if (p && !p.pan && e.type === 'pointerup' && Math.hypot(e.clientX - p.x0, e.clientY - p.y0) < 7 && performance.now() - p.t < 450) tap(e);
 }
 function zoomBy(f) { var c = cur; c.zoom = Math.max(0.3, Math.min(1.7, (c.zoom || 1) * f)); c.gdist = c.fit * c.zoom; c.dirty = true; c.touched = performance.now(); }
 function onWheel(e) { if (!cur) return; e.preventDefault(); zoomBy(Math.exp(e.deltaY * 0.0012)); }
 var RC = new T.Raycaster(), NDC = new T.Vector2();
-function tap(e) {
+function aim(e, flat) {                                  // che cosa c'è sotto il dito: il pezzo, il punto sul piano d'appoggio, il raggio; flat: solo il punto
   var c = cur, r = canvas.getBoundingClientRect();
-  if (!c.opts.onPick && !c.opts.onTap) return;
   NDC.set((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
   RC.setFromCamera(NDC, camera);
-  var hits = RC.intersectObject(c.model.root, true), i, o, picked = null;
+  var hits = flat ? [] : RC.intersectObject(c.model.root, true), i, o, picked = null;
   for (i = 0; i < hits.length; i++) {
     o = hits[i].object;
     if (o.isSprite || o.isLine || o.isLineSegments || o.isInstancedMesh || !shown(o) || o.userData.ghost || (o.material && o.material.opacity < 0.5)) continue;
@@ -535,11 +603,15 @@ function tap(e) {
     if (o.userData.tag.charAt(0) !== '~') picked = o.userData.tag;
     break;                                               // un muro davanti ferma il tocco
   }
-  if (picked && c.opts.onPick) c.opts.onPick(picked);
-  if (c.opts.onTap) {
-    var z = c.opts.planeZ || 0, d = RC.ray.direction, o3 = RC.ray.origin, t = Math.abs(d.z) > 1e-6 ? (z - o3.z) / d.z : -1;
-    c.opts.onTap(picked, t > 0 ? { x: o3.x + d.x * t, y: o3.y + d.y * t } : null, { o: [o3.x, o3.y, o3.z], d: [d.x, d.y, d.z] });
-  }
+  var z = c.opts.planeZ || 0, d = RC.ray.direction, o3 = RC.ray.origin, t = Math.abs(d.z) > 1e-6 ? (z - o3.z) / d.z : -1;
+  return { tag: picked, pt: t > 0 ? { x: o3.x + d.x * t, y: o3.y + d.y * t } : null, ray: { o: [o3.x, o3.y, o3.z], d: [d.x, d.y, d.z] } };
+}
+function tap(e) {
+  var c = cur, a;
+  if (!c.opts.onPick && !c.opts.onTap) return;
+  a = aim(e);
+  if (a.tag && c.opts.onPick) c.opts.onPick(a.tag);
+  if (c.opts.onTap) c.opts.onTap(a.tag, a.pt, a.ray);
 }
 
 // ------------------------------------------------------------------ quello che usano le schermate
@@ -555,7 +627,7 @@ L3.mount = function (host, name, pinsEl, opts) {
     var keep = cur && cur.model === model ? cur : null;
     cur = { host: host, model: model, opts: opts, w: 0, h: 0, top: opts.top || 0, bottom: opts.bottom || 0, left: (L3.pad || {}).left || 0, right: (L3.pad || {}).right || 0, zoom: 1, down: false, touched: 0, dirty: true,
       az: keep ? keep.az : A0, pol: keep ? keep.pol : P0, gaz: keep ? keep.gaz : A0, gpol: keep ? keep.gpol : P0,
-      dist: 400, gdist: 400, tgt: new T.Vector3(), gtgt: new T.Vector3(), polMin: 12 * DEG, polMax: 86 * DEG, fit: 400 };
+      dist: 400, gdist: 400, tgt: new T.Vector3(), gtgt: new T.Vector3(), polMin: (opts.polMin || 12) * DEG, polMax: (opts.polMax || 86) * DEG, fit: 400 };
     if (canvas.parentNode !== host) host.appendChild(canvas);
     model.snap = true; cur.fresh = true;
     cur.w = Math.max(1, host.clientWidth); cur.h = Math.max(1, host.clientHeight);
@@ -568,6 +640,7 @@ L3.mount = function (host, name, pinsEl, opts) {
 function scrap(model) {
   model.scene.traverse(function (o) {
     if (o.geometry && o.geometry !== model.beadGeo) o.geometry.dispose();
+    if (o.isInstancedMesh) o.dispose();                  // le posizioni dei pezzi in serie stanno in una memoria a parte
     var m = o.material;
     if (m) { if (m.map && !m.map.userData.shared) m.map.dispose(); m.dispose(); }
   });
@@ -579,7 +652,7 @@ L3.show = function (host, def, pinsEl, opts) {
   var model = new Model(def);
   if (old) {
     var was = old.model.def, grew = was.hi[2] !== def.hi[2] || was.lo[2] !== def.lo[2] || was.hi[0] !== def.hi[0] || was.hi[1] !== def.hi[1];
-    scrap(old.model); old.model = model; old.opts = opts || {}; old.pins = pinsEl || null; old.dirty = true;
+    scrap(old.model); old.model = model; old.opts = opts || {}; if (!model.focusTag) { old.polMin = (old.opts.polMin || 12) * DEG; old.polMax = (old.opts.polMax || 86) * DEG; } old.pins = pinsEl || null; old.dirty = true;
     if (grew) { refit(false); old.gpol = Math.max(old.polMin, Math.min(old.polMax, (def.pol == null ? 54.74 : def.pol) * DEG)); }   // il banco è diventato più alto o più basso: la camera si riadatta piano
     return true;
   }
@@ -592,7 +665,7 @@ L3.focus = function (tag) {
   if (!cur || !cur.model.focus(tag)) return;
   var c = cur;
   c.zoom = 1;
-  if (tag) { c.polMin = 4 * DEG; c.polMax = 176 * DEG; } else { c.polMin = 12 * DEG; c.polMax = 86 * DEG; c.gpol = Math.max(c.polMin, Math.min(c.polMax, c.gpol)); }
+  if (tag) { c.polMin = 4 * DEG; c.polMax = 176 * DEG; } else { c.polMin = (c.opts.polMin || 12) * DEG; c.polMax = (c.opts.polMax || 86) * DEG; c.gpol = Math.max(c.polMin, Math.min(c.polMax, c.gpol)); }
   refit(false); c.dirty = true;
 };
 L3.fit = function (name) {                               // cambia l'inquadratura: una di quelle con nome della scena, o quella di sempre
@@ -611,6 +684,27 @@ L3.move = function (name, x, y, z) { var g = cur && cur.model.dyn[name]; if (g &
 L3.repad = function () { if (cur) { var p = L3.pad || {}, l = p.left || 0, r = p.right || 0; if (cur.left !== l || cur.right !== r) { cur.left = l; cur.right = r; refit(true); cur.dirty = true; } } };
 L3.write = function (name, txt) { var m = cur && cur.model.texts[name]; if (m && m.userData.write && m.userData.said !== txt) { m.userData.said = txt; m.userData.write(txt); cur.dirty = true; } };   // cambia una scritta senza ridisegnare il resto (il numero su uno strumento)
 L3.turn = function (name, a) { var g = cur && cur.model.dyn[name]; if (g && g.rotation.z !== a) { g.rotation.z = a; cur.dirty = true; } };   // fa girare un gruppo attorno al suo perno
+L3.clip = function (name, x) { var l = cur && cur.model.clips[name], i; if (l) { for (i = 0; i < l.length; i++) l[i].constant = x == null ? 1e6 : -l[i].normal.x * x; cur.dirty = true; } };   // il gruppo si vede solo da una parte di x; senza x, tutto
+L3.tint = function (name, col) { var l = cur && cur.model.paints[name], i; if (l) { for (i = 0; i < l.length; i++) l[i].color.set(col); cur.dirty = true; } };   // cambia colore a un gruppo con op.paint
+L3.count = function (name, n) { var m = cur && cur.model.many[name]; if (m && m.count !== n) { m.count = Math.max(0, Math.min(m.userData.all, n)); m.visible = m.count > 0; cur.dirty = true; } };
+L3.sticks = function (name, segs, rad) {                      // segs: [x0, y0, z0, x1, y1, z1]
+  var m = cur && cur.model.many[name], i, q, r, n, d = new T.Vector3(), X = new T.Vector3(1, 0, 0), k, mt = new T.Matrix4(), sc = new T.Vector3(), ps = new T.Vector3(), qt = new T.Quaternion();
+  if (!m) return;
+  r = rad || m.userData.r; n = Math.min(segs.length, m.instanceMatrix.count);
+  for (i = 0; i < n; i++) {
+    q = segs[i]; d.set(q[3] - q[0], q[4] - q[1], q[5] - q[2]); k = Math.max(1e-4, d.length()); qt.setFromUnitVectors(X, d.divideScalar(k));
+    mt.compose(ps.set((q[0] + q[3]) / 2, (q[1] + q[4]) / 2, (q[2] + q[5]) / 2), qt, m.userData.flat ? sc.set(k, 2 * r, m.userData.flat) : sc.set(k, r, r)); m.setMatrixAt(i, mt);
+  }
+  m.count = n; m.instanceMatrix.needsUpdate = true; cur.dirty = true;
+};
+L3.goTo = function (az, pol, zoom) {                     // gira piano fino a un punto di vista
+  if (!cur) return; var c = cur, a;
+  if (az != null) { a = az * DEG; c.gaz = a + Math.round((c.az - a) / (2 * Math.PI)) * 2 * Math.PI; }
+  if (pol != null) c.gpol = Math.max(c.polMin, Math.min(c.polMax, pol * DEG));
+  if (zoom) { c.zoom = zoom; c.gdist = c.fit * zoom; }
+  c.dirty = true;
+};
+L3.pose = function () { return cur ? { az: cur.gaz / DEG, pol: cur.gpol / DEG, zoom: cur.zoom || 1 } : null; };
 L3.bands = function (top, bottom) { if (cur && (cur.top !== top || cur.bottom !== bottom)) { cur.top = top; cur.bottom = bottom; refit(false); cur.dirty = true; } };   // cambia le fasce coperte sopra e sotto
 L3.sync = function () { if (cur) { place(); pins(); cur.dirty = true; } };
 L3.reset = function () { if (cur) { var d = cur.model.def, fx = (d.fits || {})[cur.fitName], a0 = home(d, fx, 'az') * DEG; cur.gaz = a0 + Math.round((cur.az - a0) / (2 * Math.PI)) * 2 * Math.PI; cur.gpol = home(d, fx, 'pol') * DEG; cur.zoom = 1; refit(false); cur.dirty = true; } };
@@ -623,6 +717,7 @@ L3.project = function (x, y, z) {                        // dove cade sullo sche
   var r = canvas.getBoundingClientRect();
   return { x: r.left + (PV.x * 0.5 + 0.5) * r.width, y: r.top + (-PV.y * 0.5 + 0.5) * r.height };
 };
+L3.memory = function () { return renderer ? { geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures } : null; };      // per le prove: quanto occupa la scheda grafica
 L3.debug = function () {
   if (!cur) return null;
   var said = {}, k; for (k in cur.model.texts) said[k] = cur.model.texts[k].userData.said;      // le scritte che cambiano (i numeri sugli strumenti), per le prove

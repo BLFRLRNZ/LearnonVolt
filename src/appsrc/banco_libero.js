@@ -403,6 +403,9 @@ function lights(B, now, warm) {
   }
   return v;
 }
+// le cifre di un display a sette segmenti
+var SEG = { '0': 'abcdef', '1': 'bc', '2': 'abdeg', '3': 'abcdg', '4': 'bcfg', '5': 'acdfg', '6': 'acdefg', '7': 'abc', '8': 'abcdefg', '9': 'abcdfg' };
+function lcd(txt) { var out = [], q, ch, d, on; for (q = 0; q < txt.length; q++) { ch = txt.charAt(q); if (ch === '.') { if (out.length) out[out.length - 1].p = 1; continue; } on = SEG[ch] || ''; d = { p: 0.08 }; 'abcdefg'.split('').forEach(function (g) { d[g] = on.indexOf(g) >= 0 ? 1 : 0.08; }); out.push(d); } return out; }
 function sounding(it, st) { return (st.v || 0) * it.dir >= 2.5; }
 
 // Capire che cosa si sta montando: i fili e gli interruttori chiusi uniscono i punti in un solo nodo; due pezzi sono
@@ -517,6 +520,41 @@ document.addEventListener('visibilitychange', function () { if (document.hidden)
 function load() { try { var d = JSON.parse(localStorage.getItem(SAVE)); if (d && d.items && typeof d.items === 'object') return d; } catch (e) {} return { items: {}, n: 1 }; }
 var STILL = false; try { STILL = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
 var ON = 'linear-gradient(180deg,#1B1D22,#24272D)', OFF = 'linear-gradient(180deg,#30343B,#23262C)', SHON = 'inset 0 2px 3px rgba(0,0,0,.65)', SHOFF = 'inset 0 1px 0 rgba(255,255,255,.1),0 2px 0 rgba(0,0,0,.55)';
+// la caduta di un magnete nella bobina `id` del circuito B, passo passo insieme alla corrente che nasce: la usano il banco e la scheda
+function fallIn(B, id, n, dir, flash) {
+  var H = 1 / 8000, gs = B.st[id], f = { s: Magnete.start(), n: n, pv: 0, pi: 0, acc: 0, bounce: false, dc: Math.abs(gs.i || 0) };      // dc: la corrente che una pila fa già girare nella bobina
+  f.run = function (budget) {                          // fa avanzare caduta e circuito insieme, a passi di 1/8000 di secondo
+    var guard = 0, q, x;
+    f.acc += budget;
+    while (f.acc >= H && !f.s.end && guard++ < 20000) {
+      gs.e = Magnete.emf(f.s, n);
+      Bench.step(B, H);
+      Magnete.push(f.s, n, dir * gs.i, H);
+      f.acc -= H;
+      if (f.s.v > 0.05) f.bounce = true;               // risale: una corrente continua nella bobina lo sta respingendo
+      if (Math.abs(gs.v) > f.pv) f.pv = Math.abs(gs.v);
+      if (Math.abs(gs.i) > f.pi) f.pi = Math.abs(gs.i);
+      for (q in B.items) { x = B.items[q]; if (x.t === 'LED' || x.t === 'LAMP') { if (Math.abs(B.st[x.id || q].i) > (flash[x.id || q] || 0)) flash[x.id || q] = Math.abs(B.st[x.id || q].i); } }
+    }
+  };
+  f.settle = function () {                             // il magnete balla sospeso: lo porto alla quiete senza mostrarlo
+    var guard = 0;
+    while (!f.s.end && guard++ < 8000) { gs.e = Magnete.emf(f.s, n); Bench.step(B, 2 * H); Magnete.push(f.s, n, dir * gs.i, 2 * H, 0.4); }
+    if (!f.s.end) f.s.end = 'sospeso';
+  };
+  f.fruit = function () { return { v: f.pv, i: f.pi, t: f.s.t, end: f.s.end, x: f.s.x, dc: f.dc }; };
+  return f;
+}
+function fallSay(pk, n, falling) {                     // che cosa è successo nell'ultima caduta, a parole
+  var late = pk ? (pk.t - Magnete.FREE) * 1000 : 0;
+  if (falling) return 'Al rallentatore. Mentre il magnete attraversa le spire il suo campo cambia, e questo spinge la corrente nel filo.';
+  if (pk && pk.end === 'sospeso') return 'Il magnete non arriva in fondo: la corrente che la pila fa girare nella bobina lo ' + (pk.x > Magnete.LEN / 2 ? 'respinge e lo tiene sospeso.' : 'trattiene tra le spire.');
+  if (pk && pk.dc > 0.001) return 'Con la pila la bobina fa anche da elettrocalamita. Stavolta il magnete passa e arriva ' + (late >= 1 ? Math.round(late) + ' millesimi di secondo dopo' : late <= -1 ? Math.round(-late) + ' millesimi di secondo prima di' : 'insieme a') + ' una caduta libera.';
+  if (pk && pk.v < 0.3 && pk.i > 0.003) return 'I due capi sono uniti da un filo: ' + Math.round(pk.i * 1000) + ' mA girano solo nella bobina e frenano il magnete, che arriva ' + (late >= 1 ? Math.round(late) + ' millesimi di secondo dopo' : 'un soffio più tardi di') + ' una caduta libera.';
+  if (pk && pk.i < 0.0005) return 'Picco di ' + num(pk.v, 1) + ' V, ma il percorso è aperto: niente corrente, e il magnete cade libero in ' + num(pk.t, 2) + ' s.';
+  if (pk) return 'Picco di ' + num(pk.v, 1) + ' V e ' + Math.round(pk.i * 1000) + ' mA. La corrente frena il magnete: arriva ' + (late >= 1 ? Math.round(late) + ' millesimi di secondo dopo' : 'un soffio più tardi di') + ' una caduta libera.';
+  return 'Un magnete in cima a un tubo avvolto da ' + n + ' spire di rame. Lascialo cadere: mentre attraversa le spire spinge la corrente nel circuito.';
+}
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -564,6 +602,7 @@ class Component extends DCLogic {
     this.solve();
   }
   // ---------------------------------------------------------------- il tempo che scorre
+  count() { var n = 0, k, it = this.B.items; for (k in it) if (!/^(W|A|V|X2)$/.test(it[k].t)) n++; return n; }      // i pezzi veri, senza fili e strumenti: quelli che possono finire su una scheda
   burnt() { var B = this.B, n = 0, k; for (k in B.items) if ((B.st[B.items[k].id] || {}).burnt) n++; return n; }
   busy() {                                               // c'è qualcosa che si muove o sta per cambiare?
     var B = this.B, k, it, st;
@@ -671,42 +710,22 @@ class Component extends DCLogic {
     if (this.fall) { cancelAnimationFrame(this.raf); this.fall = null; }
     this.live = false; cancelAnimationFrame(this.raf);
     if (!B.net) Bench.prepare(B);
-    var f = this.fall = { k: k, s: Magnete.start(), n: turns(it), pv: 0, pi: 0, acc: 0, last: 0, shown: 0 }, H = 1 / 8000, gs = B.st[it.id];
-    delete this.rest[k]; delete this.peak[k]; this.flash = {};
-    function run(budget) {                               // fa avanzare caduta e circuito insieme, a passi di 1/8000 di secondo
-      var guard = 0, id, q, x;
-      f.acc += budget;
-      while (f.acc >= H && !f.s.end && guard++ < 20000) {
-        gs.e = Magnete.emf(f.s, f.n);
-        Bench.step(B, H);
-        Magnete.push(f.s, f.n, it.dir * gs.i, H);
-        f.acc -= H;
-        if (f.s.v > 0.05) f.bounce = true;               // risale: una corrente continua nella bobina lo sta respingendo
-        if (Math.abs(gs.v) > f.pv) f.pv = Math.abs(gs.v);
-        if (Math.abs(gs.i) > f.pi) f.pi = Math.abs(gs.i);
-        for (q in B.items) { x = B.items[q]; if (x.t === 'LED' || x.t === 'LAMP') { id = x.id; if (Math.abs(B.st[id].i) > (self.flash[id] || 0)) self.flash[id] = Math.abs(B.st[id].i); } }
-      }
-    }
-    function settle() {                                  // il magnete balla sospeso: lo porto alla quiete senza mostrarlo
-      var guard = 0;
-      while (!f.s.end && guard++ < 8000) { gs.e = Magnete.emf(f.s, f.n); Bench.step(B, 2 * H); Magnete.push(f.s, f.n, it.dir * gs.i, 2 * H, 0.4); }
-      if (!f.s.end) f.s.end = 'sospeso';
-    }
+    var f = this.fall = fallIn(B, it.id, turns(it), it.dir, this.flash = {}), gs = B.st[it.id]; f.k = k; f.last = 0; f.shown = 0;
+    delete this.rest[k]; delete this.peak[k];
     function done() {
-      self.rest[k] = f.s.x; self.peak[k] = { v: f.pv, i: f.pi, t: f.s.t, end: f.s.end, x: f.s.x, dc: f.dc };
+      self.rest[k] = f.s.x; self.peak[k] = f.fruit();
       self.fall = null; gs.e = 0; self.solve();
       self.setState({ tick: self.state.tick + 1, rev: self.state.rev + 1 });
     }
-    f.dc = Math.abs(gs.i || 0);                          // la corrente che una pila fa già girare nella bobina
-    if (STILL) { while (!f.s.end && !f.bounce) run(0.05); settle(); done(); return; }      // chi ha chiesto meno movimento vede subito il risultato
+    if (STILL) { while (!f.s.end && !f.bounce) f.run(0.05); f.settle(); done(); return; }      // chi ha chiesto meno movimento vede subito il risultato
     function frame(now) {
       if (self.fall !== f) return;
       if (!self.__host || !self.__host.isConnected) { self.fall = null; return; }
       if (window.__lovNow != null) now = window.__lovNow;                       // per filmare la caduta un fotogramma alla volta
       var dt = f.last ? Math.max(0, Math.min(34, now - f.last)) : 16; f.last = now;
-      run(dt / 1000 * (f.bounce ? 1 / 7 : Magnete.pace(f.s.x)));
+      f.run(dt / 1000 * (f.bounce ? 1 / 7 : Magnete.pace(f.s.x)));
       if (f.bounce && !f.b0) f.b0 = now;
-      if (f.b0 && now - f.b0 > 2400) settle();           // dopo qualche rimbalzo basta: si ferma dov'è l'equilibrio
+      if (f.b0 && now - f.b0 > 2400) f.settle();           // dopo qualche rimbalzo basta: si ferma dov'è l'equilibrio
       if (f.s.end) { done(); return; }
       self.paint(now);
       if (now - f.shown > 90) { f.shown = now; self.setState({ tick: self.state.tick + 1 }); }
@@ -794,8 +813,6 @@ class Component extends DCLogic {
     this.alt = false;
     for (k in B.items) { if (B.items[k].t === 'AC') this.alt = true; if ((B.items[k].t === 'BAT' || B.items[k].t === 'AC') && !bat) bat = B.items[k]; if (B.items[k].t === 'GEN' && !gen) gen = k; if (B.items[k].t === 'SOL' && !sol) sol = B.items[k]; }
     var w = it ? this.wave(it) : null, upto = w ? 'fino a ' : '';
-    var SEG = { '0': 'abcdef', '1': 'bc', '2': 'abdeg', '3': 'abcdg', '4': 'bcfg', '5': 'acdfg', '6': 'acdefg', '7': 'abc', '8': 'abcdefg', '9': 'abcdfg' };
-    var lcd = function (txt) { var out = [], q, ch, d, on; for (q = 0; q < txt.length; q++) { ch = txt.charAt(q); if (ch === '.') { if (out.length) out[out.length - 1].p = 1; continue; } on = SEG[ch] || ''; d = { p: 0.08 }; 'abcdefg'.split('').forEach(function (g) { d[g] = on.indexOf(g) >= 0 ? 1 : 0.08; }); out.push(d); } return out; };
     var coil = function (q) {                            // quello che segnano gli strumenti per una bobina: dal vivo se sta cadendo, altrimenti i picchi dell'ultima caduta
       var g = B.st[B.items[q].id] || {}, pk = self.peak[q];
       return fall && fall.k === q ? [Math.abs(g.v || 0), Math.abs(g.i || 0) * 1000] : pk ? [pk.v, pk.i * 1000] : [Math.abs(g.v || 0), Math.abs(g.i || 0) * 1000];
@@ -846,14 +863,7 @@ class Component extends DCLogic {
           v.text = 'Scambia il + e il − una volta al secondo: la corrente va avanti e indietro. Un LED si accende solo per metà del tempo.';
           act(fmt('AC', it.v), cycle(VALS.AC, it.v, function (x, q) { x.v = q; }), { aria: 'Cambia la tensione' }); break;
         case 'GEN':
-          var pk = this.peak[sel], falling = !!(fall && fall.k === sel), late = pk ? (pk.t - Magnete.FREE) * 1000 : 0;
-          if (falling) v.text = 'Al rallentatore. Mentre il magnete attraversa le spire il suo campo cambia, e questo spinge la corrente nel filo.';
-          else if (pk && pk.end === 'sospeso') v.text = 'Il magnete non arriva in fondo: la corrente che la pila fa girare nella bobina lo ' + (pk.x > Magnete.LEN / 2 ? 'respinge e lo tiene sospeso.' : 'trattiene tra le spire.');
-          else if (pk && pk.dc > 0.001) v.text = 'Con la pila la bobina fa anche da elettrocalamita. Stavolta il magnete passa e arriva ' + (late >= 1 ? Math.round(late) + ' millesimi di secondo dopo' : late <= -1 ? Math.round(-late) + ' millesimi di secondo prima di' : 'insieme a') + ' una caduta libera.';
-          else if (pk && pk.v < 0.3 && pk.i > 0.003) v.text = 'I due capi sono uniti da un filo: ' + Math.round(pk.i * 1000) + ' mA girano solo nella bobina e frenano il magnete, che arriva ' + (late >= 1 ? Math.round(late) + ' millesimi di secondo dopo' : 'un soffio più tardi di') + ' una caduta libera.';
-          else if (pk && pk.i < 0.0005) v.text = 'Picco di ' + num(pk.v, 1) + ' V, ma il percorso è aperto: niente corrente, e il magnete cade libero in ' + num(pk.t, 2) + ' s.';
-          else if (pk) v.text = 'Picco di ' + num(pk.v, 1) + ' V e ' + Math.round(pk.i * 1000) + ' mA. La corrente frena il magnete: arriva ' + (late >= 1 ? Math.round(late) + ' millesimi di secondo dopo' : 'un soffio più tardi di') + ' una caduta libera.';
-          else v.text = 'Un magnete in cima a un tubo avvolto da ' + turns(it) + ' spire di rame. Lascialo cadere: mentre attraversa le spire spinge la corrente nel circuito.';
+          var pk = this.peak[sel], falling = !!(fall && fall.k === sel); v.text = fallSay(pk, turns(it), falling);
           act(falling ? 'Sta cadendo' : pk ? 'Di nuovo' : 'Lascia cadere', function () { self.drop(sel); }, { main: true });
           act(turns(it) + ' spire', cycle(VALS.GEN, turns(it), function (x, q) { x.v = q; }), { aria: 'Cambia il numero di spire' }); act('Gira', flip); break;
         case 'R':
@@ -951,6 +961,7 @@ class Component extends DCLogic {
         if (o.size > self.size) { self.size = o.size; setSize(o.size); }
         self.change(function (m) { for (q in o.items) m[q] = o.items[q]; }); self.setState({ sel: null, tool: null, rev: self.state.rev + 1 });
       }, { right: true, aria: 'Rimetti i pezzi com’erano prima di svuotare il banco' });
+      if (!tool && !fall && this.count() > 1) act('Fanne una scheda', function () { LOV.daBanco = true; location.hash = '#/banco/pcb'; }, { aria: 'Trasforma questo circuito in una scheda PCB' });
       if (n) act('Svuota il banco', function () { self.old = { items: JSON.parse(JSON.stringify(B.items)), size: self.size }; self.change(function (m) { for (var q in m) delete m[q]; }); self.B.st = {}; self.B.warn = {}; self.rest = {}; self.note = null; self.setState({ sel: null, tool: null, rev: st.rev + 1 }); }, { right: true });
     }
     v.titleColor = v.warn ? '#FF9B85' : '#F4F2EC';
@@ -985,4 +996,5 @@ class Component extends DCLogic {
   }
 }
 LOV.logic['banco'] = Component;
+LOV.banco = { SAVE: SAVE, TOOLS: TOOLS, NAME: NAME, VALS: VALS, LCOL: LCOL, SUNS: SUNS, LHEX: LHEX, BAND: BAND, num: num, fmt: fmt, make: make, lights: lights, sounding: sounding, lcd: lcd, audio: audio, beep: beep, turns: turns, fallIn: fallIn, fallSay: fallSay, STILL: STILL, ON: ON, OFF: OFF, SHON: SHON, SHOFF: SHOFF };      // la sezione PCB lavora con gli stessi pezzi
 })();

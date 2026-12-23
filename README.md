@@ -10,7 +10,17 @@ Un'app per imparare l'elettricità facendo. Ci sono tre laboratori, ognuno parte
 
 L'alone arancione dice dove c'è tensione, i trattini che scorrono dicono dove passa corrente, e i due display in basso le misurano.
 
-## Cosa c'è nella versione 0.9
+## Cosa c'è nella versione 0.10
+
+- **Dal circuito alla scheda**: il banco ha due facce, Circuito e PCB. Prendi il circuito che hai montato, uno degli otto già pronti o una scheda vuota, e ne fai un circuito stampato.
+- **La progetti tu**: trascini i pezzi col dito, li giri, allarghi o stringi la scheda. Poi tracci le piste, toccando due piazzole o tirandole col dito. L'app rispetta le distanze, rifiuta un collegamento che sarebbe un cortocircuito e, se sopra non c'è posto, scende sotto con un foro di passaggio. Se preferisci, dispone e traccia da sola.
+- **Il piano di massa** occupa la faccia di sotto. Si apre attorno a tutto quello che non è massa e raccoglie la corrente che torna alla pila: lo vedi in trasparenza mentre disegni, e capovolgendo la scheda quando è finita.
+- **La fabbrica, in diciassette passaggi**: piano di massa, isolante, rame, pressa, fori, rame nei fori, film sensibile alla luce, laser, sviluppo, incisione, pulizia, vernice, scritte, stagno o oro, taglio, collaudo, montaggio. Le macchine passano sulla tua scheda, con le tue piste, e un disegno di taglio mostra ogni volta lo strato in più.
+- **Le ultime scelte sono tue**: sei colori di vernice, piazzole in stagno o in oro, il nome stampato sulla scheda. Gli strati si aprono a ventaglio con un tocco.
+- **Alla fine si accende**: la corrente passa per le piste che hai disegnato, e interruttori, pulsanti e sensori funzionano come sul banco. Se hai dimenticato una pista il collaudo la trova, e il circuito non va.
+- **Corretto**: su un dispositivo lento la scena in 3D poteva restare vuota finché non la si toccava.
+
+Dalle versioni precedenti:
 
 - **Banco libero, tutti i pezzi sempre a portata**: al posto della striscia e del cassetto da aprire e chiudere c'è un pannello fisso. Su tablet e computer i pezzi si vedono tutti insieme; sul telefono il pannello scorre con un dito, e filo e gomma restano fermi al loro posto.
 - **Sette pezzi nuovi, venticinque in tutto**: voltmetro, amperometro, relè, cella solare, elettrocalamita, termistore, filo caldo. Ognuno ha il suo simbolo, il modello da rigirare e la scheda.
@@ -51,7 +61,7 @@ L'alone arancione dice dove c'è tensione, i trattini che scorrono dicono dove p
 - **Scene in 3D vero**: un dito gira, due dita avvicinano e spostano; col mouse trascini, usi la rotella e il doppio clic riporta alla vista iniziale.
 - **Si adatta allo schermo**: telefono, tablet in piedi, tablet sdraiato e computer hanno ciascuno la sua impaginazione.
 - Con le lezioni ci sono l'**Atlante**, che raccoglie i pezzi incontrati, e il **Percorso**, che le mette tutte in fila.
-- I progressi e il circuito del banco restano salvati nel browser del dispositivo. Non c'è nessun server e nessun dato lascia il telefono.
+- I progressi, il circuito del banco e la tua scheda restano salvati nel browser del dispositivo. Non c'è nessun server e nessun dato lascia il telefono.
 
 ## Aprirla e installarla sul telefono
 
@@ -78,6 +88,7 @@ L'alone arancione dice dove c'è tensione, i trattini che scorrono dicono dove p
 python3 src/app.py --senza-immagini     # riscrive index.html, manifest e sw.js
 python3 src/app.py                      # rifà anche icone e anteprima (servono Playwright e Chrome)
 python3 src/appsweep.py 390x844 360x640 # passa tutti gli stati dell'app e segnala testo tagliato o errori
+python3 src/appscheda.py 390x844        # progetta, fabbrica e accende una scheda come farebbe una persona
 python3 src/appwalk.py                  # percorre le lezioni dei tre laboratori, legge i display e controlla progressi, Percorso e Atlante
 ```
 
@@ -85,9 +96,12 @@ python3 src/appwalk.py                  # percorre le lezioni dei tre laboratori
 - `src/rec3d.py`, `src/defs3d.py`: trasformano le scene in elenchi di solidi per il 3D.
 - `src/appsrc/lov3d.js`: il motore 3D (modelli, camera, gesti, punti toccabili, gruppi che si muovono, inquadrature).
 - `src/appsrc/banco_libero.js`: il banco libero; il circuito lo risolve `src/banco/bench.js`.
+- `src/appsrc/pcb_model.js`: la scheda come la vede un programma di progetto (collegamenti, impronte dei pezzi, disposizione, tracciatura delle piste su due facce, piano di massa, distanze).
+- `src/appsrc/pcb_scene.js`: la scheda in 3D (pezzi montati, strati, macchine della fabbrica); `src/appsrc/pcb_libera.js`: la schermata.
 - `src/appsrc/magnete.js`: il magnete che cade nella bobina (flusso, tensione indotta, frenata).
 - `src/appsrc/runtime.js`: il motore dell'app (modelli delle schermate, navigazione, progressi salvati).
 - `src/build.py`: i modelli delle schermate, i testi delle lezioni e le schede dei pezzi.
 - `src/iso3d.py`: il disegno in assonometria usato per le tavole di progetto.
 - `src/logo.py`, `src/brand.py`: icona e scritta.
-- `src/appsrc/test_magnete.js`, `src/banco/test_bench.js`, `src/banco/test_tre.js`, `src/banco/test_nuovi.js`: le prove dei modelli (`node src/banco/test_tre.js` per deviatore e transistor, `node src/banco/test_nuovi.js` per relè, strumenti, cella solare e gli altri pezzi della 0.9).
+- `src/appsrc/test_magnete.js`, `src/banco/test_bench.js`, `src/banco/test_tre.js`, `src/banco/test_nuovi.js`: le prove dei modelli (`node src/banco/test_tre.js` per deviatore e transistor, `node src/banco/test_nuovi.js` per relè, strumenti, cella solare e gli altri pezzi della 0.9, `node src/banco/test_pcb.js` per la scheda).
+- `src/banco/progetti.js`: undici circuiti già disposti sulla griglia del banco, provati col motore; servono anche alle prove della scheda.

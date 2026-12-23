@@ -3,10 +3,11 @@ import asyncio, json, os, subprocess, sys, time
 APP = os.environ.get('LOV_APP', os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 from playwright.async_api import async_playwright
 PORT = int(os.environ.get('LOV_PORT', 8768))
-SOLO = os.environ.get('LOV_SOLO', '')      # un laboratorio soltanto (circuiti, elettricista, pcb) oppure solo il banco libero (banco): per riprovare in fretta
+SOLO = os.environ.get('LOV_SOLO', '')      # un laboratorio soltanto (circuiti, elettricista, pcb) oppure solo il banco libero (banco) o la sezione PCB del banco (scheda): per riprovare in fretta
 CHECK = """() => { const app = document.getElementById('app'), s = app.querySelector('.screen'), out = [];
   const A = app.getBoundingClientRect();
   s.querySelectorAll('*').forEach(e => { if (e.closest('svg') || e.closest('.scroll')) return; const cs = getComputedStyle(e);
+    if (e.clientWidth <= 1) return;                      // un titolo che c'è solo per chi ascolta la pagina
     if (cs.overflow !== 'visible' && (e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1) && e !== s.firstElementChild) out.push('ESCE ' + e.tagName + ' ' + (e.textContent || '').trim().slice(0, 26)); });
   const sh = s.querySelector('section.glass');
   if (sh) { const b = sh.getBoundingClientRect(); sh.querySelectorAll('*').forEach(e => { if (e.parentElement && e.parentElement.closest('.scroll')) return; const q = e.getBoundingClientRect(); if (q.width && (q.bottom > b.bottom + 0.6 || q.right > b.right + 0.6 || q.left < b.left - 0.6)) out.push('FUORI DAL FOGLIO ' + e.tagName + ' ' + (e.textContent || '').trim().slice(0, 22)); });
@@ -33,7 +34,7 @@ CHECK = """() => { const app = document.getElementById('app'), s = app.querySele
     pal.querySelectorAll('.fix button').forEach(e => { const q = e.getBoundingClientRect(); if (q.left < sb.left - 0.6 || q.right > sb.right + 0.6 || q.bottom > sb.bottom + 0.6 || q.top < sb.top - 0.6) out.push('FERMO FUORI DAL FOGLIO ' + e.getAttribute('aria-label')); });
     const bb = bay.getBoundingClientRect(); if (bb.bottom > sb.bottom + 0.6 || bb.right > sb.right + 0.6 || bb.height / k < 46) out.push('PANNELLO FUORI POSTO');
     if (mode === 'wide' ? bay.scrollWidth > bay.clientWidth + 1 : bay.scrollHeight > bay.clientHeight + 1) out.push('IL PANNELLO SCORRE NEL VERSO SBAGLIATO');
-    if (pal.querySelectorAll('button').length !== 26) out.push('PEZZI NEL PANNELLO ' + pal.querySelectorAll('button').length); }
+    if (pal.querySelectorAll('button').length !== (s.querySelector('.pcb') ? 22 : 26)) out.push('PEZZI NEL PANNELLO ' + pal.querySelectorAll('button').length); }
   if (mode !== want) out.push('IMPAGINAZIONE ' + mode + ' invece di ' + want);
   if (Math.abs(A.width - innerWidth) > 1.5 && mode !== 'phone') out.push('NON RIEMPIE LA LARGHEZZA ' + A.width.toFixed(0));
   return out.slice(0, 6); }"""
@@ -68,6 +69,14 @@ async def main(sizes):
                         bad += 1; n += 1; print(size, label, 'TOCCO FALLITO', a, type(e).__name__); return
                     r = await pg.evaluate(CHECK); n += 1
                     if r or errs: bad += 1; print(size, label, r, errs[:2]); errs.clear()
+                async def many(label, url, items):            # più stati di fila senza ricaricare la pagina: [(nome, codice)]
+                    nonlocal bad, n
+                    await pg.goto(f'http://127.0.0.1:{PORT}/{url}'); await pg.evaluate("() => localStorage.removeItem('learnonvolt-pcb-v1')"); await pg.reload(); await pg.wait_for_timeout(400)
+                    for name, js in items:
+                        try: await pg.evaluate(js)
+                        except Exception as e: bad += 1; n += 1; print(size, label, name, 'CODICE FALLITO', str(e)[:200]); continue
+                        await pg.wait_for_timeout(140); r = await pg.evaluate(CHECK); n += 1
+                        if r or errs: bad += 1; print(size, label, name, r, errs[:2]); errs.clear()
                 for lab, last_lesson in (('circuiti', 12), ('elettricista', 10), ('pcb', 10)):
                     if SOLO and lab != SOLO: continue
                     for s in range(last_lesson + 1):
@@ -118,6 +127,22 @@ async def main(sizes):
                     await case('elettricista L6 manda al deviatore', '#/elettricista?lezione=6')
                     await case('deviatore già fatto: avanti', '#/elettricista/deviatore', ['section.glass button:has-text("Avanti")'])
                     await case('elettricista L7 indietro: deviatore', '#/elettricista?lezione=7', ['button[aria-label="Lezione precedente"]'])
+                if SOLO in ('', 'scheda'):                    # dal circuito al PCB: scelta, pezzi, piste, fabbrica, prova
+                    P = 'const P = LOV.__pcb, S = P.S, D = S && S.D, R = { rev: P.state.rev + 1 };'; J = lambda c: '() => { %s %s }' % (P, c); LIB = ['led', 'buio', 'tempo', 'turno', 'caldo', 'rele', 'ponte', 'solare']
+                    await many('scheda scelta', '#/banco/pcb', [(k, J(f"P.setState(Object.assign(R, {{ pick: '{k}' }}));")) for k in ['banco', 'vuota'] + LIB])
+                    for kit in ('turno', 'ponte', 'rele'):
+                        parts = {'turno': 11, 'ponte': 8, 'rele': 4}[kit]
+                        await many(f'scheda pezzi {kit}', '#/banco/pcb', [('avvio', J(f"P.start('{kit}');")), ('larga', J('P.grow();')), ('più larga', J('P.grow();'))] + [(f'pezzo {i}', J(f"P.setState(Object.assign(R, {{ sel: D.parts[{i}].id, note: null }}));")) for i in range(parts)] +
+                                   [('piste', J("P.go('piste');"))] + [(f'piazzola {i}', J(f"const q = P.L.pads[{i}]; if (q) P.setState(Object.assign(R, {{ pin: q.p.id + '.' + q.i }}));")) for i in range(0, 24, 2)] + [('tracciate', J('Pcb.auto(D); P.done({ pin: null });')), ('pista', J('P.setState(Object.assign(R, { track: 0 }));')), ('pista larga', J('P.redo(0, { w: 1.2 });')), ('pista sotto', J('P.redo(P.state.track == null ? 0 : P.state.track, { side: 1 });')), ('due collegamenti', J("P.setState(Object.assign(R, { track: null, note: null }));"))])
+                    notes = ['Tra queste due piazzole non c’è più spazio: togli o sposta una pista vicina.', 'Sopra non c’era posto: la pista scende sotto in un foro di passaggio, una via, e poi risale.', 'Sopra non c’era posto: questa pista passa sotto, da un piedino all’altro. Il piano di massa le si apre attorno.', 'SW1 (piedino 1) e Q1 (collettore) appartengono a due collegamenti diversi: unirli sarebbe un cortocircuito.', 'Prima finisci la fabbrica: la scheda si accende quando i pezzi sono saldati.', 'Qui non c’è posto per girarlo: spostalo, o allarga la scheda.', 'Di qui non si passa: gira al largo, o togli una pista che dà fastidio.', 'Le prossime piste saranno larghe 1,2 mm: per correnti fino a 2,7 ampere.']
+                    await many('scheda avvisi', '#/banco/pcb', [('avvio', J("P.start('tempo'); P.go('piste');"))] + [(q[:24], J('P.mark(); P.setState(Object.assign(R, { note: %s }));' % json.dumps(q))) for q in notes])
+                    TP = ['BAT', 'LED', 'LAMP', 'BUZ', 'MOT', 'SOL', 'AC', 'EM', 'HEAT', 'RL', 'FUSE', 'R', 'SW', 'PB', 'Q', 'C', 'D', 'POT', 'LDR', 'NTC', 'DV', 'X']
+                    await many('scheda vuota', '#/banco/pcb', [('avvio', J("P.start('vuota');"))] + [(f'attrezzo {t}', J(f"P.setState(Object.assign(R, {{ tool: '{t}', sel: null }}));")) for t in TP] + [(f'pezzo {t}', J(f"D.parts = []; D.tracks = []; const z = Pcb.add(D, LOV.banco.make('{t}', 'x'), 8, 10, 0); P.mark(); P.setState(Object.assign(R, {{ tool: null, sel: z.id }}));")) for t in TP[:-1]] + [('piste', J("P.go('piste');")), ('piazzola libera', J("P.setState(Object.assign(R, { pin: D.parts[0].id + '.0' }));"))])
+                    await many('scheda fabbrica', '#/banco/pcb', [('avvio', J("P.start('turno'); Pcb.auto(P.S.D); P.go('fabbrica');"))] + [(f'passaggio {k}', J(f"S.n = {k}; P.at = {0.5 if k % 2 else 1}; P.setState(R);")) for k in range(18)] + [('strati', J('S.n = 14; P.at = 1; P.fan = 1; P.setState(Object.assign(R, { open: true }));')), ('elenco', J('P.setState(Object.assign(R, { open: false, list: true }));'))])
+                    on = lambda k: J(f"P.start('{k}'); Pcb.auto(P.S.D); P.go('fabbrica'); P.S.n = 17; P.at = 1; P.go('prova');")
+                    for kit in LIB: await many(f'scheda accesa {kit}', '#/banco/pcb', [('avvio', on(kit)), ('ferma', J('P.setState(R);'))] + [(f'pezzo {i}', J(f"if (D.parts[{i}]) P.setState(Object.assign(R, {{ sel: D.parts[{i}].id }}));")) for i in range(0, 11, 1 if kit != 'turno' else 3)])
+                    await many('scheda che non va', '#/banco/pcb', [('avvio', on('tempo')), ('bruciato', J("const z = D.parts.find((p) => p.t === 'LED'); P.C.B.st[z.id].burnt = true; P.setState(Object.assign(R, { sel: z.id }));")), ('manca', J("D.tracks.splice(0, 1); S.made = P.sign(); P.go('prova');")), ('mancano', J("D.tracks.splice(0, 3); S.made = P.sign(); P.go('prova');")), ('collaudo', J("P.go('fabbrica'); P.S.n = 16; P.at = 1; P.setState(R);"))])
+                    await pg.evaluate("() => localStorage.removeItem('learnonvolt-pcb-v1')")
                 if SOLO and SOLO != 'banco': await ctx.close(); continue
                 if not SOLO:
                     await case('home 0', '#/'); await case('home 1', '#/', ['.key >> nth=1']); await case('home 2', '#/', ['.key >> nth=2'])
