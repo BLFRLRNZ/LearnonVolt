@@ -4,9 +4,9 @@
    La bobina col magnete è una sorgente che dà tensione solo mentre il magnete cade (Magnete). */
 (function () {
 'use strict';
-var S = 20, X0 = 13, Y0 = 12, NX = 5, NY = 4, W = 0, D = 0;
-var SIZES = [[5, 4], [7, 5], [9, 7], [12, 9]];           // le grandezze del banco, in punti
-function setSize(i) { NX = SIZES[i][0]; NY = SIZES[i][1]; W = 2 * X0 + (NX - 1) * S; D = 2 * Y0 + (NY - 1) * S; }
+var S = 20, U = 10, X0 = 13, Y0 = 12, NX = 9, NY = 7, W = 0, D = 0;      // S: la lunghezza di un pezzo, da morsetto a morsetto; U: il passo dei fori, la metà
+var SIZES = [[9, 7], [13, 9], [17, 13], [23, 17]];       // le grandezze del banco, in fori
+function setSize(i) { NX = SIZES[i][0]; NY = SIZES[i][1]; W = 2 * X0 + (NX - 1) * U; D = 2 * Y0 + (NY - 1) * U; }
 setSize(0);
 var SAVE = 'learnonvolt-banco-v1';
 var DARK = '#39424F', RED = '#D93A2B', BRASS = '#C9A227', STEEL = '#C9CED6';
@@ -30,11 +30,33 @@ function make(t, id) {
   }
 }
 
-function ends(k) { var q = k.split(','), x = +q[1], y = +q[2]; return q[0] === 'h' ? [[x, y], [x + 1, y]] : [[x, y], [x, y + 1]]; }
-// i pezzi a tre piedini (deviatore, transistor) occupano un lato e quello dopo; il relè, con quattro piedini, ne occupa tre.
+// I fori stanno su una griglia fitta. Un filo unisce due fori vicini, anche in diagonale (lati h, v, d, u); un pezzo è lungo due passi (lati H, V).
+var ends = Bench.ends;
+function horiz(k) { var c = k.charAt(0); return c === 'h' || c === 'H'; }
+// i pezzi a tre piedini (deviatore, transistor) occupano un lato lungo e quello dopo; il relè, con quattro piedini, ne occupa tre.
 // Sui lati in più sta un segnaposto X2 che rimanda al primo.
-function next(k) { var q = k.split(','); return q[0] === 'h' ? 'h,' + (+q[1] + 1) + ',' + q[2] : 'v,' + q[1] + ',' + (+q[2] + 1); }
-function prev(k) { var q = k.split(','); return q[0] === 'h' ? (+q[1] > 0 ? 'h,' + (+q[1] - 1) + ',' + q[2] : null) : (+q[2] > 0 ? 'v,' + q[1] + ',' + (+q[2] - 1) : null); }
+function next(k) { var q = k.split(','), o = q[0], n = o === 'H' || o === 'V' ? 2 : 1; return o === 'h' || o === 'H' ? o + ',' + (+q[1] + n) + ',' + q[2] : o === 'v' || o === 'V' ? o + ',' + q[1] + ',' + (+q[2] + n) : null; }
+function prev(k) { var q = k.split(','), o = q[0], n = o === 'H' || o === 'V' ? 2 : 1; return o === 'h' || o === 'H' ? (+q[1] >= n ? o + ',' + (+q[1] - n) + ',' + q[2] : null) : o === 'v' || o === 'V' ? (+q[2] >= n ? o + ',' + q[1] + ',' + (+q[2] - n) : null) : null; }
+// Due cose non stanno nello stesso posto: i tratti di griglia che un lato copre, i fori che un pezzo scavalca, i fori dove arriva.
+function cells(k) { var q = k.split(','), x = +q[1], y = +q[2]; switch (q[0]) { case 'h': return ['h' + x + ',' + y]; case 'v': return ['v' + x + ',' + y]; case 'H': return ['h' + x + ',' + y, 'h' + (x + 1) + ',' + y]; case 'V': return ['v' + x + ',' + y, 'v' + x + ',' + (y + 1)]; default: return ['c' + x + ',' + y]; } }
+function inner(k) { var q = k.split(','), x = +q[1], y = +q[2]; return q[0] === 'H' ? [(x + 1) + ',' + y] : q[0] === 'V' ? [x + ',' + (y + 1)] : []; }
+function taken(m, skip) {                                // che cosa è già occupato, senza contare i lati in skip
+  var T = { cell: {}, over: {}, tip: {} }, k, e;
+  for (k in m) { if (skip && skip[k]) continue; cells(k).forEach(function (c) { T.cell[c] = k; }); inner(k).forEach(function (h) { T.over[h] = k; }); e = ends(k); T.tip[e[0][0] + ',' + e[0][1]] = k; T.tip[e[1][0] + ',' + e[1][1]] = k; }
+  return T;
+}
+function free(T, k) { var e = ends(k); return !cells(k).some(function (c) { return T.cell[c]; }) && !inner(k).some(function (h) { return T.tip[h]; }) && !T.over[e[0][0] + ',' + e[0][1]] && !T.over[e[1][0] + ',' + e[1][1]]; }
+function upgrade(d) {                                    // un circuito salvato quando i fori erano radi: ogni pezzo resta dov'era, ogni filo diventa due fili in fila
+  if (d.fine) return d;
+  var m = {}, k, q, it, x, y;
+  for (k in d.items) {
+    it = d.items[k]; q = k.split(','); x = 2 * q[1]; y = 2 * q[2];
+    if (!it || it.t === 'X2' || !/^[hv]$/.test(q[0]) || !(x >= 0) || !(y >= 0)) continue;
+    if (it.t === 'W') { m[q[0] + ',' + x + ',' + y] = it; m[q[0] === 'h' ? 'h,' + (x + 1) + ',' + y : 'v,' + x + ',' + (y + 1)] = { id: it.id + 'w', t: 'W' }; }
+    else m[q[0].toUpperCase() + ',' + x + ',' + y] = it;
+  }
+  return { items: m, n: d.n, size: d.size, fine: 1 };
+}
 function span(it) { return !it ? 1 : it.t === 'RL' ? 3 : it.t === 'DV' || it.t === 'Q' ? 2 : 1; }      // quanti lati occupa
 function wide(it) { return span(it) > 1; }
 function nextN(k, n) { while (k && n-- > 0) k = next(k); return k; }
@@ -62,21 +84,46 @@ function reading(it, st) {
   return sg + num(a, 2) + ' A';
 }
 function fits(k, i) { var e = ends(k)[1]; return e[0] < SIZES[i][0] && e[1] < SIZES[i][1]; }
-function pos(n, z) { return [X0 + n[0] * S, Y0 + n[1] * S, z]; }
+function pos(n, z) { return [X0 + n[0] * U, Y0 + n[1] * U, z]; }
 var EMX = 7.4, EMZ = 10.3;                               // la sferetta dell'elettrocalamita: quanto sta di lato a riposo, e quanto sale quando viene attratta
 function shut(B, k) { var it = B.items[k]; return !!it && (!!(B.st[it.id] || {}).on) !== !!it.nc; }      // il contatto di un relè è chiuso?
 var UNIT = 225, ZC = 16, TUBE = 47;                      // unità di disegno per metro, quota del centro della bobina, cima del tubo
 function zOf(x) { return ZC + x * UNIT; }                // la quota a cui disegnare il magnete che sta a x metri dal centro della bobina
-function mid(k) { var e = ends(k); return [X0 + (e[0][0] + e[1][0]) / 2 * S, Y0 + (e[0][1] + e[1][1]) / 2 * S]; }
+function mid(k) { var e = ends(k); return [X0 + (e[0][0] + e[1][0]) / 2 * U, Y0 + (e[0][1] + e[1][1]) / 2 * U]; }
 function turns(it) { return VALS.GEN.indexOf(it.v) >= 0 ? it.v : 1500; }
-function nearest(pt) {                                   // il lato della griglia più vicino a un punto del ripiano
+function hole(pt, r) {                                   // il foro sotto il dito, se ce n'è uno entro r passi
   if (!pt) return null;
-  var gx = (pt.x - X0) / S, gy = (pt.y - Y0) / S, best = null, d;
-  var ry = Math.round(gy), fx = Math.floor(gx);
-  if (ry >= 0 && ry < NY && fx >= 0 && fx < NX - 1) { d = Math.abs(gy - ry); if (d < 0.42) best = { k: 'h,' + fx + ',' + ry, d: d }; }
-  var rx = Math.round(gx), fy = Math.floor(gy);
-  if (rx >= 0 && rx < NX && fy >= 0 && fy < NY - 1) { d = Math.abs(gx - rx); if (d < 0.42 && (!best || d < best.d)) best = { k: 'v,' + rx + ',' + fy, d: d }; }
-  return best ? best.k : null;
+  var gx = (pt.x - X0) / U, gy = (pt.y - Y0) / U, x = Math.round(gx), y = Math.round(gy);
+  return x >= 0 && y >= 0 && x < NX && y < NY && Math.hypot(gx - x, gy - y) <= r ? [x, y] : null;
+}
+function between(a, b) {                                 // il lato corto che unisce due fori vicini, anche in diagonale
+  var dx = b[0] - a[0], dy = b[1] - a[1], x = Math.min(a[0], b[0]), y = Math.min(a[1], b[1]);
+  if (Math.abs(dx) + Math.abs(dy) === 1) return (dx ? 'h,' : 'v,') + x + ',' + y;
+  if (Math.abs(dx) === 1 && Math.abs(dy) === 1) return (dx === dy ? 'd,' : 'u,') + x + ',' + y;
+  return null;
+}
+function segDist(px, py, a, b) { var vx = b[0] - a[0], vy = b[1] - a[1], t = Math.max(0, Math.min(1, ((px - a[0]) * vx + (py - a[1]) * vy) / (vx * vx + vy * vy))); return Math.hypot(px - a[0] - vx * t, py - a[1] - vy * t); }
+function pick(m, pt, r) {                                // il pezzo o il filo più vicino al dito, tra quelli che ci sono, entro r passi
+  if (!pt) return null;
+  var gx = (pt.x - X0) / U, gy = (pt.y - Y0) / U, best = null, bd = r || 0.45, k, e, d;
+  for (k in m) { e = ends(k); d = segDist(gx, gy, e[0], e[1]); if (d < bd) { bd = d; best = k; } }
+  return best;
+}
+function spot(pt, t) {                                   // dove andrebbe un pezzo nuovo: un filo sul lato corto più vicino (anche in diagonale), un pezzo sul lato lungo che ha il dito al centro
+  if (!pt) return null;
+  var gx = (pt.x - X0) / U, gy = (pt.y - Y0) / U, fx = Math.floor(gx), fy = Math.floor(gy), rx = Math.round(gx), ry = Math.round(gy), best = null, bd = 1e9, d, k;
+  var tryK = function (key, lim) { if (!Bench.keyOK(key)) return; var e = ends(key); if (Math.max(e[0][0], e[1][0]) >= NX || Math.max(e[0][1], e[1][1]) >= NY) return; d = segDist(gx, gy, e[0], e[1]); if (d < lim && d < bd) { bd = d; best = key; } };
+  if (t === 'W') {
+    if (fx < 0 || fy < 0) return null;
+    tryK('h,' + fx + ',' + ry, 0.3); tryK('v,' + rx + ',' + fy, 0.3);
+    if (!best) { tryK('d,' + fx + ',' + fy, 0.36); tryK('u,' + fx + ',' + fy, 0.36); }      // lontano dalle righe e dalle colonne: una diagonale
+    return best;
+  }
+  var sx = Math.round(gx - 1), sy = Math.round(gy - 1), n = span({ t: t });      // il lato lungo che ha il dito in mezzo; i pezzi a più piedini partono un po' prima
+  if (n > 1) { sx = Math.round(gx - n); sy = Math.round(gy - n); }
+  if (Math.abs(gy - ry) <= Math.abs(gx - rx) + 0.12) { if (ry >= 0 && ry < NY) best = 'H,' + Math.max(0, sx) + ',' + ry; }      // su un foro, o lungo una riga: in orizzontale; lungo una colonna, tra due fori: in verticale
+  else if (rx >= 0 && rx < NX) best = 'V,' + rx + ',' + Math.max(0, sy);
+  return best && Math.min(Math.abs(gy - ry), Math.abs(gx - rx)) < 0.46 ? best : null;
 }
 
 // ------------------------------------------------------------------ il disegno del banco come elenco di solidi
@@ -88,13 +135,13 @@ function drawing(B, sel) {
   add({ t: 'box', p: [0, 0, -5], s: [W, D, 5], c: '#FFFFFF', rd: 0.7, m: 's' });
   add({ t: 'poly', pts: [[3, 3, 0], [W - 3, 3, 0], [W - 3, D - 3, 0], [3, D - 3, 0]], fill: '#F4F6F9', stroke: '#D9DFE7', sw: 0.3, up: 0.02 });
   var x, y, eye = [];
+  for (y = 0; y < NY; y++) add({ t: 'line', pts: [pos([0, y], 0.05), pos([NX - 1, y], 0.05)], col: y % 2 ? '#E3E8EE' : '#D2DAE3', w: 0.2 });      // le righe pari, più scure, sono quelle di una volta: due fori di passo, la lunghezza di un pezzo
+  for (x = 0; x < NX; x++) add({ t: 'line', pts: [pos([x, 0], 0.05), pos([x, NY - 1], 0.05)], col: x % 2 ? '#E3E8EE' : '#D2DAE3', w: 0.2 });
   for (y = 0; y < NY; y++) for (x = 0; x < NX; x++) {
-    if (x < NX - 1) add({ t: 'line', pts: [pos([x, y], 0.05), pos([x + 1, y], 0.05)], col: '#C9D2DC', w: 0.2, dash: [1.2, 1.6] });
-    if (y < NY - 1) add({ t: 'line', pts: [pos([x, y], 0.05), pos([x, y + 1], 0.05)], col: '#C9D2DC', w: 0.2, dash: [1.2, 1.6] });
-    eye.push([pos([x, y], 0)[0], pos([x, y], 0)[1], 1.75]);
-    add({ t: 'disc', c: pos([x, y], 0), r: 0.85, fill: '#2B323C', up: 0.47 });      // quote fisse: lasciate al caso, ogni tanto un punto finiva sotto il ripiano
+    eye.push([pos([x, y], 0)[0], pos([x, y], 0)[1], 1.3]);
+    add({ t: 'disc', c: pos([x, y], 0), r: 0.62, fill: '#2B323C', up: 0.47 });      // quote fisse: lasciate al caso, ogni tanto un punto finiva sotto il ripiano
   }
-  add({ t: 'dots', list: eye, z: 0, h: 0.45, c: '#C9CED6', metal: 1, m: 'b', n: 18 });      // gli occhielli dove si infilano i reofori
+  add({ t: 'dots', list: eye, z: 0, h: 0.45, c: '#C9CED6', metal: 1, m: 'b', n: 14 });      // gli occhielli dove si infilano i reofori
   var V = B.net ? B.net.V : null, i, tall = false, isl = {}, low = {}, fed = {};
   // la tensione si misura dentro ogni isola di pezzi collegati, a partire dal suo punto più basso; senza una pila, niente alone
   function root(q) { while (isl[q] !== q) { isl[q] = isl[isl[q]]; q = isl[q]; } return q; }
@@ -112,7 +159,7 @@ function drawing(B, sel) {
   for (k in B.items) {
     it = B.items[k];
     if (it.t === 'X2') continue;
-    var e = ends(k), a = e[0], b = e[1], hor = k.charAt(0) === 'h', st = B.st[it.id] || { i: 0, p: 0 }, far = ends(nextN(k, span(it) - 1))[1], ux = hor ? 1 : 0, uy = hor ? 0 : 1, px = hor ? 0 : 1, py = hor ? 1 : 0;      // ux,uy: lungo il lato; px,py: di traverso
+    var e = ends(k), a = e[0], b = e[1], hor = horiz(k), st = B.st[it.id] || { i: 0, p: 0 }, far = ends(nextN(k, span(it) - 1))[1], ux = hor ? 1 : 0, uy = hor ? 0 : 1, px = hor ? 0 : 1, py = hor ? 1 : 0;      // ux,uy: lungo il lato; px,py: di traverso
     var A = pos(a, 1.2), Bp = pos(b, 1.2), ax = hor ? 0 : 1, axn = hor ? 'x' : 'y';
     var at = function (t, z) { var p = [A[0] + (Bp[0] - A[0]) * t, A[1] + (Bp[1] - A[1]) * t, z]; return p; };
     var box = function (t0, t1, half, z0, h, c, extra) {   // un blocco lungo il lato, da t0 a t1
@@ -121,7 +168,10 @@ function drawing(B, sel) {
       add(o, k);
     };
     var Z = pos(far, 1.2);
-    if (sel === k) add({ t: 'poly', pts: hor ? [[A[0] - 2, A[1] - 5, 0], [Z[0] + 2, A[1] - 5, 0], [Z[0] + 2, A[1] + 5, 0], [A[0] - 2, A[1] + 5, 0]] : [[A[0] - 5, A[1] - 2, 0], [A[0] + 5, A[1] - 2, 0], [A[0] + 5, Z[1] + 2, 0], [A[0] - 5, Z[1] + 2, 0]], fill: '#FFC918', fo: 0.5 });
+    if (sel === k) {                                       // il pezzo scelto: una striscia gialla sotto, lungo il suo lato qualunque sia la direzione
+      var hu = [Z[0] - A[0], Z[1] - A[1]], hl = Math.hypot(hu[0], hu[1]) || 1, hw = it.t === 'W' ? 2.8 : 5; hu = [hu[0] / hl * 2, hu[1] / hl * 2]; var hn = [-hu[1] / 2 * hw, hu[0] / 2 * hw];
+      add({ t: 'poly', pts: [[A[0] - hu[0] - hn[0], A[1] - hu[1] - hn[1], 0], [Z[0] + hu[0] - hn[0], Z[1] + hu[1] - hn[1], 0], [Z[0] + hu[0] + hn[0], Z[1] + hu[1] + hn[1], 0], [A[0] - hu[0] + hn[0], A[1] - hu[1] + hn[1], 0]], fill: '#FFC918', fo: 0.5 });
+    }
     var live = Math.max(volt(a), volt(b)) > 0.3;
     var n = span(it), pins = [], G = [], P = Parts, O = function (extra) { var o = { pins: pins, run: 1.3 }, q; for (q in (extra || {})) o[q] = extra[q]; return o; };      // i pezzi si modellano nel loro sistema: x lungo il lato, dal primo morsetto
     for (i = 0; i <= n; i++) pins.push([i * S, 0]);
@@ -137,7 +187,9 @@ function drawing(B, sel) {
     var TXT = function (t, z, txt, size, col) { add({ t: 'text', o: at(t, z), u: hor ? [-1, 0, 0] : [0, 1, 0], v: hor ? [0, 1, 0] : [1, 0, 0], txt: txt, size: size, col: col || '#F4F2EC', weight: 700, anchor: 'middle' }, k); };
     var mine = function (l) { P.stamp(l, k).forEach(function (q) { ops.push(q); }); };      // solidi già in coordinate del banco
     switch (it.t) {
-      case 'W': if (live && Math.min(volt(a), volt(b)) > 0.3) add({ t: 'halo', pts: [at(0, 1.3), at(1, 1.3)], col: '#FF7A1A', w: 1.5 }); part(P.hookup(O({ col: DARK }))); break;
+      case 'W':                                            // un filo: in orizzontale, in verticale o in diagonale
+        if (live && Math.min(volt(a), volt(b)) > 0.3) add({ t: 'halo', pts: [at(0, 1.3), at(1, 1.3)], col: '#FF7A1A', w: 1.5 });
+        ops.push(P.group(P.hookup({ pins: [[0, 0], [Math.hypot(Bp[0] - A[0], Bp[1] - A[1]), 0]], col: DARK }), [A[0], A[1], 0], Math.atan2(Bp[1] - A[1], Bp[0] - A[0]), 0, k)); break;
       case 'BAT':
         hal(0, 0.2, a); hal(0.8, 1, b);
         var plusFirst = hor ? it.dir > 0 : it.dir < 0;      // sui lati orizzontali la scritta corre da b verso a
@@ -436,7 +488,7 @@ function fallSay(pk, n, falling) {                     // che cosa è successo n
 class Component extends DCLogic {
   constructor(props) {
     super(props);
-    var d = load(), k, sz = d.size | 0;
+    var d = upgrade(load()), k, sz = d.size | 0;
     this.B = Bench.create();
     for (k in d.items) if (Bench.keyOK(k) && NAME[d.items[k].t] != null) { this.B.items[k] = d.items[k]; if (d.items[k].t === 'PB') d.items[k].on = false; }
     repair(this.B.items);
@@ -458,7 +510,7 @@ class Component extends DCLogic {
     LOV.__banco = this;                                  // per le prove
     this.solve();
   }
-  save() { try { localStorage.setItem(SAVE, JSON.stringify({ items: this.B.items, n: this.n, size: this.size })); } catch (e) {} }
+  save() { try { localStorage.setItem(SAVE, JSON.stringify({ items: this.B.items, n: this.n, size: this.size, fine: 1 })); } catch (e) {} }
   solve() {                                              // il circuito è cambiato: si riparte da qui e il tempo riprende a scorrere
     var B = this.B, i, k;
     B.warn = {};
@@ -546,32 +598,40 @@ class Component extends DCLogic {
     }
     return best;
   }
+  grab(pt) { var st = this.state, h; if (st.tool !== 'W' || st.look) return null; h = hole(pt, 0.42); return h ? { at: h } : null; }      // col filo in mano, un dito che parte da un foro lo stende
+  drag(g, pt) {
+    var h = hole(pt, 0.4), B = this.B, self = this, guard = 0, laid = false, nx, k;
+    if (!h) return;
+    while ((h[0] !== g.at[0] || h[1] !== g.at[1]) && guard++ < 40) {                                    // un passo alla volta verso il foro sotto il dito, anche in diagonale
+      nx = [g.at[0] + Math.sign(h[0] - g.at[0]), g.at[1] + Math.sign(h[1] - g.at[1])]; k = between(g.at, nx);
+      if (!k || !Bench.keyOK(k) || !fits(k, this.size)) break;
+      if (!B.items[k]) { if (!free(taken(B.items), k)) break; B.items[k] = make('W', 'e' + (this.n++)); laid = true; }
+      else if (B.items[k].t !== 'W') break;                // un pezzo sulla strada: il filo si ferma lì
+      g.at = nx;
+    }
+    if (laid) { this.note = null; this.change(function () {}); this.setState({ sel: null, rev: this.state.rev + 1 }); }
+  }
   push(k) { var it = this.B.items[k]; if (!it || it.t !== 'PB') return; it.on = true; this.press[k] = 1500; this.kick(); this.setState({ sel: k, rev: this.state.rev + 1 }); }
   tap(tag, pt, ray) {
     var st = this.state, B = this.B, self = this;
     audio(true);                                         // il primo tocco dà il permesso di suonare
     if (st.look) return;
-    var k = (tag && B.items[tag] ? tag : null) || (st.tool ? null : this.tubeAt(ray)) || nearest(pt);      // con un attrezzo in mano il tubo trasparente non copre i lati che gli stanno dietro
-    if (!k) { if (st.sel) this.setState({ sel: null }); return; }
-    if (B.items[k] && B.items[k].t === 'X2') k = B.items[k].of;      // la seconda metà di un pezzo a tre piedini
-    var it = B.items[k];
+    var k = (tag && B.items[tag] ? tag : null) || (st.tool ? null : this.tubeAt(ray)) || pick(B.items, pt, st.tool && st.tool !== 'X' ? 0.45 : 0.75);      // quello che c'è sotto il dito (a mani vuote o con la gomma basta arrivarci vicino); con un attrezzo in mano il tubo trasparente non copre i lati che gli stanno dietro
+    if (k && B.items[k].t === 'X2') k = B.items[k].of;     // la seconda metà di un pezzo a tre piedini
+    var it = k ? B.items[k] : null;
     if (st.tool === 'X') { if (it) { this.change(function (m) { wipe(m, k); }); this.setState({ sel: null, rev: st.rev + 1 }); } return; }
     if (st.tool && (!it || it.t !== st.tool)) {
-      var t = st.tool, id = 'e' + (this.n++), k0 = k;
-      var len = span({ t: t }), j;
-      if (len > 1) {                                       // servono tre punti in fila (quattro per il relè): da questo lato in avanti, oppure arrivando qui da prima
-        var mine = {}; for (j = 0; j < span(it); j++) mine[nextN(k, j)] = 1;      // i lati che si liberano togliendo quello che c'è sotto il dito
-        var room = function (q) { var z, e2; if (!q) return false; for (z = 0; z < len; z++) { e2 = nextN(q, z); if (!e2 || !Bench.keyOK(e2) || !fits(e2, self.size) || (B.items[e2] && !mine[e2])) return false; } return true; };
-        k0 = null;
-        if (!(it && it.t === 'X2')) for (j = 0; j < (wide(it) ? 1 : len) && !k0; j++) if (room(prevN(k, j))) k0 = prevN(k, j);      // al posto di un altro pezzo lungo si parte dallo stesso lato
-        if (!k0) { this.note = 'A questo pezzo servono ' + (len > 2 ? 'quattro' : 'tre') + ' punti in fila liberi: prova più in là, o allarga il banco.'; this.setState({ sel: null, tick: st.tick + 1 }); return; }
-        this.note = null;
-        this.change(function (m) { wipe(m, k); m[k0] = make(t, id); for (j = 1; j < len; j++) m[nextN(k0, j)] = { id: hold(id, j), t: 'X2', of: k0 }; });
-        this.setState({ sel: k0, rev: st.rev + 1 });
-        return;
-      }
-      this.change(function (m) { wipe(m, k); m[k] = make(t, id); });
-      this.setState({ sel: t === 'W' ? null : k, rev: st.rev + 1 });
+      var t = st.tool, id = 'e' + (this.n++), len = span({ t: t }), j, mine = {}, k0 = null, c = spot(pt, t), cand = [], T;
+      if (it) for (j = 0; j < span(it); j++) mine[nextN(k, j)] = 1;      // i lati che si liberano togliendo quello che c'è sotto il dito
+      T = taken(B.items, mine);
+      var room = function (q) { var z, e2; if (!q) return false; for (z = 0; z < len; z++) { e2 = nextN(q, z); if (!e2 || !Bench.keyOK(e2) || !fits(e2, self.size) || !free(T, e2)) return false; } return true; };
+      if (it && it.t !== 'W' && t !== 'W') cand.push(k);   // al posto del pezzo che c'è sotto il dito, partendo dallo stesso morsetto
+      if (c) { cand.push(c); if (t !== 'W') { var q0 = c.split(','), sh = function (n) { return q0[0] === 'H' ? 'H,' + (+q0[1] + n) + ',' + q0[2] : 'V,' + q0[1] + ',' + (+q0[2] + n); }; for (j = 1; j < 2 * len; j++) { cand.push(sh(-j)); cand.push(sh(j)); } } }      // se lì non c'è posto, il posto libero più vicino lungo la stessa riga
+      for (j = 0; j < cand.length && !k0; j++) if (cand[j] && cand[j].indexOf('-') < 0 && room(cand[j])) k0 = cand[j];
+      if (!k0) { this.note = !c && !it ? null : len > 1 ? 'A questo pezzo servono ' + (len > 2 ? 'quattro' : 'tre') + ' morsetti in fila liberi: prova più in là, o allarga il banco.' : t === 'W' ? 'Qui un filo non ci sta: incrocerebbe quello che c’è già.' : 'Qui non c’è posto: prova più in là, o allarga il banco.'; this.setState({ sel: null, tick: st.tick + 1 }); return; }
+      this.note = null;
+      this.change(function (m) { if (it) wipe(m, k); m[k0] = make(t, id); for (j = 1; j < len; j++) m[nextN(k0, j)] = { id: hold(id, j), t: 'X2', of: k0 }; });
+      this.setState({ sel: t === 'W' ? null : k0, rev: st.rev + 1 });
       return;
     }
     if (!it) { if (st.sel) this.setState({ sel: null }); return; }
@@ -622,7 +682,7 @@ class Component extends DCLogic {
     for (k in B.items) {
       if (B.items[k].t === 'GEN') { x = this.fall && this.fall.k === k ? this.fall.s.x : (this.rest[k] == null ? Magnete.TOP : this.rest[k]); LOV3D.move('M' + k, 0, 0, (x - Magnete.TOP) * UNIT); }
       if (B.items[k].t === 'MOT') LOV3D.turn('P' + k, this.ang[k] || 0);
-      if (B.items[k].t === 'EM') { x = this.pull[k] || 0; var hz = k.charAt(0) === 'h'; LOV3D.move('E' + k, (hz ? 0 : -EMX) * x, (hz ? -EMX : 0) * x, EMZ * x + 2.6 * Math.sin(Math.PI * x)); }      // la sferetta sale ad arco fin sopra il bullone
+      if (B.items[k].t === 'EM') { x = this.pull[k] || 0; var hz = horiz(k); LOV3D.move('E' + k, (hz ? 0 : -EMX) * x, (hz ? -EMX : 0) * x, EMZ * x + 2.6 * Math.sin(Math.PI * x)); }      // la sferetta sale ad arco fin sopra il bullone
       if ((B.items[k].t === 'V' || B.items[k].t === 'A') && ((now || 0) - (this.wrote[k] || 0) > 110 || !now)) { this.wrote[k] = now || 0; LOV3D.write('W' + k, reading(B.items[k], B.st[B.items[k].id] || {})); }      // il numero cambia al più nove volte al secondo: si deve poter leggere
     }
   }
@@ -707,7 +767,7 @@ class Component extends DCLogic {
     v.vDigits = lcd((vt.length < 4 ? ' ' : '') + vt); v.aDigits = lcd(('   ' + at).slice(-3));
     v.aUnit = 'mA';
     v.vAria = 'Tensione: ' + vt.replace('.', ',') + ' volt'; v.aAria = 'Corrente: ' + at + ' milliampere';
-    v.sizeLabel = NX + ' × ' + NY; v.sizeAria = 'Banco da ' + NX + ' per ' + NY + ' punti. Tocca per cambiare grandezza';
+    v.sizeLabel = NX + ' × ' + NY; v.sizeUnit = ''; v.sizeAria = 'Banco da ' + NX + ' per ' + NY + ' punti. Tocca per cambiare grandezza';
     v.grow = function () {
       var i = (self.size + 1) % SIZES.length, q, okk;
       for (;;) { okk = true; for (q in B.items) if (!fits(q, i)) okk = false; if (okk) break; i = (i + 1) % SIZES.length; }
@@ -830,8 +890,8 @@ class Component extends DCLogic {
     else {
       var tool = st.tool ? TOOLS.filter(function (t) { return t.t === st.tool; })[0] : null, dg;
       if (this.note) { v.title = 'Banco libero'; v.text = this.note; }
-      else if (tool) { v.title = tool.name; v.text = tool.t === 'X' ? 'Tocca un pezzo sul banco per toglierlo.' : tool.hint + ' Tocca il banco tra due punti vicini per appoggiarlo.'; }
-      else if (!n) { v.title = 'Un banco vuoto'; v.text = 'Scegli un pezzo qui sotto e tocca il banco tra due punti. Per far scorrere la corrente il percorso deve chiudersi ad anello.'; }
+      else if (tool) { v.title = tool.name; v.text = tool.t === 'X' ? 'Tocca un pezzo sul banco per toglierlo.' : tool.hint + (tool.t === 'W' ? ' Tocca tra due fori vicini, oppure trascina il dito da un foro all’altro per stenderlo: va anche in diagonale.' : ' Tocca il banco dove lo vuoi: i suoi morsetti prendono due fori.'); }
+      else if (!n) { v.title = 'Un banco vuoto'; v.text = 'Scegli un pezzo qui sotto e tocca il banco dove lo vuoi. Per far scorrere la corrente il percorso deve chiudersi ad anello.'; }
       else if (fall) { v.title = 'Il magnete cade'; v.text = 'Al rallentatore. La corrente scorre solo mentre il magnete attraversa le spire.'; }
       else { dg = this.diagnose(ma); v.title = dg.title; v.text = dg.text; v.warn = !!dg.warn; }
       if (!n && this.old) act('Rimetti com’era', function () {
@@ -865,7 +925,7 @@ class Component extends DCLogic {
     }
     if (!window.LOV3D) { no3d(host); return; }
     if (this.__drawn !== key || !this.__ok) {
-      this.__ok = LOV3D.show(host.querySelector('.stage3d'), drawing(this.B, this.__look ? null : this.__sel), null, { top: 84, bottom: 30, planeZ: 0, onTap: function (tag, pt, ray) { self.tap(tag, pt, ray); } });
+      this.__ok = LOV3D.show(host.querySelector('.stage3d'), drawing(this.B, this.__look ? null : this.__sel), null, { top: 84, bottom: 30, planeZ: 0, onTap: function (tag, pt, ray) { self.tap(tag, pt, ray); }, onGrab: function (tag, pt) { return self.grab(pt); }, onDrag: function (g, pt) { self.drag(g, pt); }, onDrop: function () {} });
       this.__drawn = key;
       if (!this.__ok) { no3d(host); return; }
     }

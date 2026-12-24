@@ -3,7 +3,7 @@ import asyncio, json, os, subprocess, sys, time
 APP = os.environ.get('LOV_APP', os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 from playwright.async_api import async_playwright
 PORT = int(os.environ.get('LOV_PORT', 8768))
-SOLO = os.environ.get('LOV_SOLO', '')      # un laboratorio soltanto (circuiti, elettricista, pcb) oppure solo il banco libero (banco) o la sezione PCB del banco (scheda): per riprovare in fretta
+SOLO = os.environ.get('LOV_SOLO', '')      # un laboratorio soltanto (circuiti, elettricista, pcb) oppure solo il banco libero (banco), la sezione PCB del banco (scheda) o la breadboard (bread): per riprovare in fretta
 CHECK = """() => { const app = document.getElementById('app'), s = app.querySelector('.screen'), out = [];
   const A = app.getBoundingClientRect();
   s.querySelectorAll('*').forEach(e => { if (e.closest('svg') || e.closest('.scroll')) return; const cs = getComputedStyle(e);
@@ -34,7 +34,7 @@ CHECK = """() => { const app = document.getElementById('app'), s = app.querySele
     pal.querySelectorAll('.fix button').forEach(e => { const q = e.getBoundingClientRect(); if (q.left < sb.left - 0.6 || q.right > sb.right + 0.6 || q.bottom > sb.bottom + 0.6 || q.top < sb.top - 0.6) out.push('FERMO FUORI DAL FOGLIO ' + e.getAttribute('aria-label')); });
     const bb = bay.getBoundingClientRect(); if (bb.bottom > sb.bottom + 0.6 || bb.right > sb.right + 0.6 || bb.height / k < 46) out.push('PANNELLO FUORI POSTO');
     if (mode === 'wide' ? bay.scrollWidth > bay.clientWidth + 1 : bay.scrollHeight > bay.clientHeight + 1) out.push('IL PANNELLO SCORRE NEL VERSO SBAGLIATO');
-    if (pal.querySelectorAll('button').length !== (s.querySelector('.pcb') ? 22 : 26)) out.push('PEZZI NEL PANNELLO ' + pal.querySelectorAll('button').length); }
+    if (pal.querySelectorAll('button').length !== (s.querySelector('.pcb') ? 22 : s.querySelector('.bread') ? 10 : 26)) out.push('PEZZI NEL PANNELLO ' + pal.querySelectorAll('button').length); }
   if (mode !== want) out.push('IMPAGINAZIONE ' + mode + ' invece di ' + want);
   if (Math.abs(A.width - innerWidth) > 1.5 && mode !== 'phone') out.push('NON RIEMPIE LA LARGHEZZA ' + A.width.toFixed(0));
   return out.slice(0, 6); }"""
@@ -144,6 +144,43 @@ async def main(sizes):
                     for kit in LIB: await many(f'scheda accesa {kit}', '#/banco/pcb', [('avvio', on(kit)), ('ferma', J('P.setState(R);'))] + [(f'pezzo {i}', J(f"if (D.parts[{i}]) P.setState(Object.assign(R, {{ sel: D.parts[{i}].id }}));")) for i in range(0, 11, 1 if kit != 'turno' else 3)])
                     await many('scheda che non va', '#/banco/pcb', [('avvio', on('tempo')), ('bruciato', J("const z = D.parts.find((p) => p.t === 'LED'); P.C.B.st[z.id].burnt = true; P.setState(Object.assign(R, { sel: z.id }));")), ('manca', J("D.tracks.splice(0, 1); S.made = P.sign(); P.go('prova');")), ('mancano', J("D.tracks.splice(0, 3); S.made = P.sign(); P.go('prova');")), ('collaudo', J("P.go('fabbrica'); P.S.n = 16; P.at = 1; P.setState(R);"))])
                     await pg.evaluate("() => localStorage.removeItem('learnonvolt-pcb-v1')")
+                if SOLO in ('', 'bread'):                     # la breadboard: l'invito, la guida, gli attrezzi, i pezzi scelti, quello che dice quando qualcosa non va
+                    ROW = 'abcdefghij'
+                    def H(name):
+                        if name[0] in '+-': return [{'+1': 0, '-1': 1, '+2': 12, '-2': 13}[name[:2]], int(name[3:]) - 1]
+                        return [2 + ROW.index(name[0]), int(name[1:]) - 1]
+                    Wr = lambda i, a, b: {'id': 'b%d' % i, 't': 'W', 'a': H(a), 'b': H(b)}
+                    It = lambda i, t, a, b, **kw: dict({'id': 'b%d' % i, 't': t, 'a': H(a), 'b': H(b)}, **kw)
+                    C = "const c = LOV.__bread, R = () => ({ rev: c.state.rev + 1, sel: null, probe: null, pend: null, hover: null, tool: null, guide: null }); const put = (o) => { for (const k in c.B.items) c.drop(k); Object.assign(c.B.items, o); c.note = null; c.solve(); for (let i = 0; i < 40; i++) Bench.step(c.B, 1 / 240); c.setState(R()); };"
+                    JB = lambda code: '() => { %s %s }' % (C, code); PUT = lambda o, more='': JB('put(%s); %s' % (json.dumps(o), more))
+                    loop = {'b1': Wr(1, '+1:3', 'a3'), 'b2': It(2, 'R', 'c3', 'c7', v=470), 'b3': It(3, 'LED', 'd7', 'd9', col='verde', dir=1), 'b4': Wr(4, 'a9', '-1:9')}
+                    swap = lambda o, k, **kw: {q: (dict(v, **kw) if q == k else v) for q, v in o.items()}
+                    less = lambda o, *ks: {q: v for q, v in o.items() if q not in ks}
+                    await pg.goto(f'http://127.0.0.1:{PORT}/#/banco/breadboard'); await pg.evaluate("() => localStorage.removeItem('learnonvolt-breadboard-v1')")
+                    items = [('invito', '() => {}')]
+                    items += [(f'guida {i}', JB(f"c.stepDone = () => false; c.setState(Object.assign(R(), {{ guide: {i} }}));")) for i in range(7)]
+                    items += [(f'guida {i} fatta', JB(f"c.stepDone = () => true; c.setState(Object.assign(R(), {{ guide: {i} }}));")) for i in range(7)]
+                    items += [('guida, LED girato', JB("delete c.stepDone; put(%s); c.setState(Object.assign(R(), { guide: 5 }));" % json.dumps(swap(less(loop, 'b4'), 'b3', a=H('d9'), b=H('d7'))))),
+                              ('guida, prima gamba', JB("c.setState(Object.assign(R(), { guide: 4, tool: 'R', pend: [3, 2] }));")), ('guida, seconda gamba', JB("c.setState(Object.assign(R(), { guide: 4, tool: 'R', pend: [3, 2], hover: [3, 9] }));"))]
+                    items += [('vuota', PUT({})), ('acceso', PUT(loop)), ('in trasparenza', PUT(loop, 'c.setState(Object.assign(R(), { xray: true }));')), ('opaca', JB('c.setState(Object.assign(R(), { xray: false }));'))]
+                    items += [(f'attrezzo {t}', JB(f"c.setState(Object.assign(R(), {{ tool: '{t}' }}));")) for t in ['W', 'R', 'LED', 'PB', 'BUZ', 'C', 'D', 'LDR', 'Q', 'X']]
+                    items += [('prima gamba', JB("c.setState(Object.assign(R(), { tool: 'W', pend: [13, 16] }));")), ('seconda gamba', JB("c.setState(Object.assign(R(), { tool: 'W', pend: [13, 16], hover: [12, 16] }));"))]
+                    items += [('avviso: foro occupato', JB("c.setState(Object.assign(R(), { tool: 'LED' })); c.tap(null, { x: LOV.bread.hx(2), y: LOV.bread.hy(2) });")), ('avviso: troppo vicino', JB("c.setState(Object.assign(R(), { tool: 'R' })); c.place('R', [9, 12], [9, 13]);")),
+                              ('avviso: troppo lontano', JB("c.setState(Object.assign(R(), { tool: 'LED' })); c.place('LED', [9, 2], [9, 14]);")), ('avviso: transistor nel binario', JB("c.setState(Object.assign(R(), { tool: 'Q' })); c.placeAt('Q', [0, 8]);")),
+                              ('avviso: niente posto', JB("c.setState(Object.assign(R(), { tool: 'Q' })); c.placeAt('Q', [5, 5]);")), ('avviso: gomma a vuoto', JB("c.note = null; c.setState(Object.assign(R(), { tool: 'X' })); c.tap(null, { x: LOV.bread.hx(14), y: LOV.bread.hy(9) });")),
+                              ('avviso: gomma sulla pila', JB("c.note = null; c.setState(Object.assign(R(), { tool: 'X' })); c.tap('bat', { x: -20, y: -20 });"))]
+                    items += [('foro', JB("c.note = null; c.setState(Object.assign(R(), { probe: [6, 4] }));")), ('foro sotto tensione', JB("c.setState(Object.assign(R(), { probe: [6, 2] }));")), ('binario +', JB("c.setState(Object.assign(R(), { probe: [0, 4] }));")),
+                              ('binario − in basso', JB("c.setState(Object.assign(R(), { probe: [13, 4] }));")), ('pila', JB("c.setState(Object.assign(R(), { sel: 'bat' }));"))]
+                    every = dict(loop, b5={'id': 'b5', 't': 'PB', 'on': False, 'a': [6, 11]}, b6=It(6, 'BUZ', 'g3', 'g6', dir=1), b7=It(7, 'C', 'h8', 'h9', v=4700), b8=It(8, 'D', 'i2', 'i6', dir=1), b9=It(9, 'LDR', 'b13', 'b15', dark=True), b10={'id': 'b10', 't': 'Q', 'dir': 1, 'a': H('j14')})
+                    items += [('tutti i pezzi', PUT(every))] + [(f'scelto {k}', JB(f"c.setState(Object.assign(R(), {{ sel: '{k}' }}));")) for k in every] + [('pulsante premuto', JB("c.push('b5');"))]
+                    items += [('LED sulla stessa lamella', PUT(swap(loop, 'b3', a=H('d7'), b=H('e7')))), ('cavetto sulla stessa lamella', PUT(dict(loop, b5=Wr(5, 'f16', 'j16')))), ('LED al contrario', PUT(swap(loop, 'b3', a=H('d9'), b=H('d7')))),
+                              ('cortocircuito', PUT(dict(loop, b5=Wr(5, '+1:13', '-1:13')))), ('binari in basso senza pila', PUT(swap(loop, 'b4', b=H('-2:9')))), ('manca il +', PUT(less(loop, 'b1'))), ('manca il ritorno', PUT(less(loop, 'b4', 'b3'))),
+                              ('gamba sola', PUT(swap(loop, 'b3', a=H('d8'), b=H('d10')))), ('giro aperto', PUT(dict(less(loop, 'b3'), b5=It(5, 'LED', 'g7', 'g9', col='blu', dir=1), b6=Wr(6, 'd7', 'h12'), b7=Wr(7, 'i9', 'e9'), b8=Wr(8, 'j7', 'j12')))),
+                              ('cicalino che suona', PUT({'b1': Wr(1, '+1:3', 'a3'), 'b2': It(2, 'BUZ', 'c3', 'c6', dir=1), 'b3': Wr(3, 'a6', '-1:7')})), ('corrente che gira', PUT({'b1': Wr(1, '+1:3', 'a3'), 'b2': It(2, 'R', 'c3', 'c7', v=1000), 'b3': Wr(3, 'a7', '-1:7')})),
+                              ('troppa corrente', PUT(swap(loop, 'b2', v=100))), ('LED bruciato', JB("c.B.st.b3.burnt = true; c.B.warn.burnt = true; c.setState(R());")), ('LED bruciato, scelto', JB("c.setState(Object.assign(R(), { sel: 'b3' }));"))]
+                    items += [('basetta media', JB('c.renderVals().grow();')), ('basetta lunga', JB('c.renderVals().grow();')), ('svuotata', PUT({}))]
+                    await many('breadboard', '#/banco/breadboard', items)
+                    await pg.evaluate("() => localStorage.removeItem('learnonvolt-breadboard-v1')")
                 if SOLO and SOLO != 'banco': await ctx.close(); continue
                 if not SOLO:
                     await case('home 0', '#/'); await case('home 1', '#/', ['.key >> nth=1']); await case('home 2', '#/', ['.key >> nth=2'])

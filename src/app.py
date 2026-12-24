@@ -29,7 +29,7 @@ ACT_DESC = {('circuiti', 'interruttore'): 'Apre o chiude l’anello del circuito
             ('elettricista', 'interruttore'): 'Interrompe la fase prima della lampada: a luce spenta al portalampada non arriva tensione.',
             ('elettricista', 'guasto'): 'Il filo che sale alla lampada non è stretto nel suo morsetto: la tensione arriva in scatola e lì si ferma.',
             ('pcb', 'morsetto'): 'Porta sulla scheda i 5 volt dell’alimentazione: da qui partono le piste.'}
-VERSION = '0.11'
+VERSION = '0.12'
 # pezzi in più che hanno una scheda: fili, scatole e parti minori delle scene
 EXTRA = {
  'circuiti': [dict(id='fili', frm=2, quiet=5, max=5, side='b', name='Fili', full='Fili di collegamento', desc='Portano la corrente da un pezzo all’altro: rosso per il lato del +, nero per il ritorno al −.', chips=['rame', 'guaina isolante'])],
@@ -645,18 +645,18 @@ def tile(t, i, extra=''):                                # un tasto del pannello
             + (f'<span class="s">{SHORT[t]}</span><span class="f">{WIDE.get(t, name)}</span>' if t in SHORT else f'<span>{name}</span>') + '</button>')
 
 
-def bench_head(cur, right, ink):                         # le due facce del banco: il circuito e la scheda
-    tab = lambda path, name, on: f'<a href="#/{path}"' + (' aria-current="page"' if on else '') + f' class="key" style="{KEY};border-radius:11px;border-color:transparent;min-width:0;font:600 17px/20px {FH};' + (f'color:#1A1300;background:linear-gradient(180deg,#FFD84A,#F7BB00);box-shadow:inset 0 1px 0 rgba(255,255,255,.6)' if on else 'background:transparent;box-shadow:none;color:#F4F2EC') + f'">{name}</a>'
+def bench_head(cur, right, ink):                         # le tre facce del banco: il circuito, la breadboard e la scheda
+    tab = lambda path, name, on: f'<a href="#/{path}"' + (' aria-current="page"' if on else '') + f' class="key" style="{KEY};border-radius:11px;border-color:transparent;min-width:0;padding:0 7px;font:600 var(--tf,17px)/20px {FH};' + (f'color:#1A1300;background:linear-gradient(180deg,#FFD84A,#F7BB00);box-shadow:inset 0 1px 0 rgba(255,255,255,.6)' if on else 'background:transparent;box-shadow:none;color:#F4F2EC') + f'">{name}</a>'
     return f"""<header style="position:absolute;left:0;right:0;top:0;display:flex;align-items:center;gap:10px;padding:14px 16px 0">
 <a href="#/" aria-label="Torna ai laboratori" class="key" style="{KEY};width:44px;height:44px;flex:none">{B.ICON_BACK}</a>
 <h1 style="margin:0;flex:1;min-width:0;font:700 26px/28px {FH}">Banco libero</h1>
-<nav class="duo" aria-label="Che cosa vuoi fare sul banco" style="box-sizing:border-box;height:44px;padding:3px;border-radius:14px;border:1px solid rgba(255,255,255,.13);background:#17191D;box-shadow:inset 0 2px 3px rgba(0,0,0,.65)">{tab('banco', 'Circuito', cur == 0)}{tab('banco/pcb', 'PCB', cur == 1)}</nav>
+<nav class="duo" aria-label="Che cosa vuoi fare sul banco" style="box-sizing:border-box;height:44px;padding:3px;border-radius:14px;border:1px solid rgba(255,255,255,.13);background:#17191D;box-shadow:inset 0 2px 3px rgba(0,0,0,.65)">{tab('banco', 'Circuito', cur == 0)}{tab('banco/breadboard', 'Breadboard', cur == 1)}{tab('banco/pcb', 'PCB', cur == 2)}</nav>
 {right}
 </header>"""
 
 
 GROW = (f'<button type="button" onClick="{{{{ grow }}}}" aria-label="{{{{ sizeAria }}}}" class="key" style="{KEY};height:44px;padding:0 11px;flex:none;gap:6px;white-space:nowrap;font:600 15px/20px {FB};color:@@INK@@">'
-        '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 15v5h-5M4 4l6 6M20 20l-6-6"></path></svg>{{ sizeLabel }}</button>')
+        '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 15v5h-5M4 4l6 6M20 20l-6-6"></path></svg>{{ sizeLabel }}<span class="wd">{{ sizeUnit }}</span></button>')
 ACTS = (f'<sc-for list="{{{{ acts }}}}" as="a" hint-placeholder-count="2"><button type="button" onClick="{{{{ a.pick }}}}" aria-label="{{{{ a.aria }}}}" class="key" '
         f'style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;height:48px;padding:{{{{ a.pad }}}};flex:{{{{ a.flex }}}};min-width:0;margin-left:{{{{ a.ml }}}};'
         f'border:1px solid {{{{ a.bd }}}};border-radius:13px;background:{{{{ a.bg }}}};box-shadow:{{{{ a.sh }}}};color:{{{{ a.fg }}}};cursor:pointer;white-space:nowrap;font:{{{{ a.font }}}} {FH}">{{{{ a.label }}}}</button></sc-for>')
@@ -741,6 +741,76 @@ PCB_ROWS = (['BAT', 'LED', 'LAMP', 'BUZ', 'MOT', 'SOL', 'AC', 'EM', 'HEAT', 'RL'
 PCB_ROWS3 = (['BAT', 'LED', 'LAMP', 'BUZ', 'MOT', 'SOL', 'AC', 'EM'], ['R', 'SW', 'PB', 'Q', 'C', 'D', 'POT', 'RL'], ['LDR', 'NTC', 'DV', 'FUSE', 'HEAT', 'X'])
 
 
+# ---------------------------------------------------------------- la breadboard
+BB_TOOLS = ['W', 'R', 'LED', 'PB', 'BUZ', 'C', 'D', 'LDR', 'Q', 'X']
+BB_NAME = {'W': 'Cavetto'}
+BB_HINT = {
+    'W': 'Tocca il foro di partenza e poi quello d’arrivo, oppure trascina il dito dall’uno all’altro.',
+    'R': 'Tocca il foro per la prima gamba, poi quello per la seconda: in due colonne diverse.',
+    'LED': 'Tocca prima il foro per la gamba + (quella lunga, col segno rosso), poi quello per la gamba −.',
+    'PB': 'Tocca una colonna: il pulsante si mette a cavallo del solco e prende anche la colonna due posti più in là.',
+    'BUZ': 'Tocca prima il foro per la gamba +, poi quello per la gamba −.',
+    'C': 'Tocca prima il foro per la gamba +, poi quello per la gamba − (dal lato della fascia chiara).',
+    'D': 'Tocca il foro da cui la corrente entra, poi quello da cui esce.',
+    'LDR': 'Tocca il foro per la prima gamba, poi quello per la seconda.',
+    'Q': 'Tocca un foro: le tre zampe entrano in quella colonna e nelle due accanto.',
+    'X': 'Tocca un pezzo o un cavetto per toglierlo.',
+}
+BB_GUIDE = [
+    dict(k='strisce', name='Le colonne', xray=1,
+         text='Sotto la plastica ogni mezza colonna di cinque fori è unita da una lamella di metallo: guarda, te la mostro in trasparenza. Tocca un foro qualsiasi delle colonne.',
+         done='I cinque fori della lamella gialla sono un punto solo: due gambe infilate lì si toccano, come se le avessi attorcigliate.'),
+    dict(k='binari', name='I binari', xray=1,
+         text='Le file lunghe in alto e in basso sono i binari: portano la pila lungo tutta la basetta. Tocca un foro di un binario.',
+         done='Tutta la fila è una sola lamella. I binari in alto sono già attaccati alla pila: filo rosso al +, filo nero al −. Quelli in basso no, finché non li unisci tu.'),
+    dict(k='solco', name='Il solco', xray=1,
+         text='Il solco al centro divide la basetta: la mezza colonna sopra non tocca quella sotto. Prendi il Cavetto e uniscile: tocca un foro sopra il solco, poi uno sotto.',
+         done='Ora quelle due mezze colonne sono un punto solo. A cavallo del solco si mettono i pulsanti e i circuiti integrati, con le zampe metà di qua e metà di là.'),
+    dict(k='piu', name='Porta il +',
+         text='Adesso un circuito vero: un LED acceso. Con il Cavetto unisci il binario + in alto a una colonna qualsiasi.',
+         done='In quella colonna adesso c’è il + della pila: l’alone arancione mostra fin dove arriva la tensione.'),
+    dict(k='res', name='La resistenza',
+         text='Il LED da solo si brucerebbe: prima ci vuole una resistenza. Infila una gamba nella colonna dove arriva il + e l’altra in una colonna libera.',
+         done='La corrente dovrà passare dalla resistenza, che la tiene bassa. Le gambe stanno in due colonne diverse: nella stessa colonna la resistenza verrebbe saltata.'),
+    dict(k='led', name='Il LED',
+         text='Ora il LED: prima la gamba + (quella lunga, col segno rosso) nella colonna dove finisce la resistenza, poi l’altra in una colonna libera.',
+         done='Il LED è al suo posto, ma resta spento: alla corrente manca ancora la strada per tornare alla pila.'),
+    dict(k='meno', name='Chiudi il giro',
+         text='Con un Cavetto unisci la colonna della gamba − del LED al binario − in alto.',
+         done='Acceso! La corrente esce dal +, passa nel cavetto, nella resistenza, nel LED e torna al −. Su una breadboard ogni circuito nasce così: una colonna per ogni punto dove due pezzi si incontrano.'),
+]
+
+
+def breadboard():
+    w = B.WORLD['mat']
+    seat = lambda rows: {t: f'{r + 1}/{c + 1}' for r, row in enumerate(rows) for c, t in enumerate(row)}
+    mid = BB_TOOLS[1:-1]
+    two, three = seat([mid[:4], mid[4:]]), seat([mid[:3], mid[3:6], mid[6:]])
+    fixed = (tile('W', 0) + tile('X', len(BB_TOOLS) - 1)).replace('aria-label="Filo"', 'aria-label="Cavetto"').replace('<span>Filo</span>', '<span>Cavetto</span>')
+    bay = ''.join(tile(t, i + 1, f'--p:{two[t]};--q:{three[t]};') for i, t in enumerate(mid))
+    html = f"""
+<div class="bench bread" style="position:relative;width:390px;height:100%;overflow:hidden;background:{w['bg']};color:{HI};font-family:{FB}">
+{STAGE.replace('@@VB@@px', 'calc(var(--sh) - 24px)')}
+<div aria-hidden="true" style="position:absolute;left:0;right:0;top:0;bottom:calc(var(--sh) - 24px);pointer-events:none;background:radial-gradient(80% 64% at 50% 50%,rgba(0,0,0,0) 56%,{w['edge']} 100%)"></div>
+<div aria-hidden="true" style="position:absolute;left:0;right:0;top:0;height:132px;pointer-events:none;background:linear-gradient(180deg,{w['edge']} 0%,{w['edge']} 60%,{B.rgba0(w['edge'])} 100%)"></div>
+{bench_head(1, GROW.replace('@@INK@@', w['ink']), w['ink'])}
+<section class="glass" style="{B.SHEET};height:var(--sh)">
+<sc-if value="{{{{ plain }}}}" hint-placeholder-val="{{{{ true }}}}">{B.METERS}</sc-if>
+<div aria-live="polite" class="say" style="flex:1;min-height:0;display:flex;flex-direction:column;padding-top:14px">
+<h2 style="{B.H2};color:{{{{ titleColor }}}}">{{{{ title }}}}</h2>
+<p style="{B.TXT}">{{{{ text }}}}</p>
+<div style="margin-top:auto;padding-top:10px;display:flex;gap:8px;min-height:48px">{ACTS}</div>
+</div>
+<div role="group" aria-label="Pezzi da infilare" class="pal"><div class="fix">{fixed}</div><div class="bay scroll">{bay}</div></div>
+</section>
+</div>
+"""
+    names = {t: n for t, n, *_ in TOOLS}
+    tools = [dict(t=t, name=BB_NAME.get(t, names[t]), hint=BB_HINT[t]) for t in BB_TOOLS]
+    js = open(os.path.join(HERE, 'appsrc', 'breadboard.js')).read().replace('@@TOOLS@@', JS(tools)).replace('@@GUIDE@@', JS(BB_GUIDE))
+    return block('screen', 'breadboard', html, title='Breadboard', edge=w['edge']), js
+
+
 def pcb_libera():
     w = B.WORLD['cad']
     order = [t for col in zip(*PCB_ROWS) for t in col]
@@ -749,7 +819,7 @@ def pcb_libera():
     assert sorted(two) == sorted(three) == sorted(order), 'ogni pezzo ha un posto sia nelle due file sia nelle tre'
     bay = ''.join(tile(t, i, f'--p:{two[t]};--q:{three[t]};') for i, t in enumerate(order))
     flip = (f'<button type="button" onClick="{{{{ flip }}}}" aria-label="Capovolgi la scheda" class="key" style="{KEY};height:44px;padding:0 11px;flex:none;gap:6px;font:600 15px/20px {FB};color:{w["ink"]}">'
-            '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5C5.500 6.300 8.500 4.500 12 4.500c4.500 0 8 3 8 7M20 14.500c-1.500 3.200-4.500 5-8 5-4.500 0-8-3-8-7M20 6.500v5h-5M4 17.500v-5h5"></path></svg>Capovolgi</button>')
+            '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5C5.500 6.300 8.500 4.500 12 4.500c4.500 0 8 3 8 7M20 14.500c-1.500 3.200-4.500 5-8 5-4.500 0-8-3-8-7M20 6.500v5h-5M4 17.500v-5h5"></path></svg><span class="wd">Capovolgi</span></button>')
     right = f'<sc-if value="{{{{ hasSize }}}}" hint-placeholder-val="{{{{ true }}}}">{GROW.replace("@@INK@@", w["ink"])}</sc-if><sc-if value="{{{{ hasFlip }}}}" hint-placeholder-val="{{{{ false }}}}">{flip}</sc-if>'
     tabs = (f'<nav class="fasi" aria-label="Le fasi della scheda"><sc-for list="{{{{ tabs }}}}" as="t" hint-placeholder-count="4"><button type="button" onClick="{{{{ t.pick }}}}" aria-current="{{{{ t.cur }}}}" class="key" '
             f'style="{KEY};position:relative;height:44px;min-width:0;border-radius:11px;font:600 16px/20px {FH};background:{{{{ t.bg }}}};box-shadow:{{{{ t.sh }}}};color:{{{{ t.fg }}}}">'
@@ -769,7 +839,7 @@ def pcb_libera():
 {STAGE.replace('@@VB@@px', 'calc(var(--sh) - 24px)')}
 <div aria-hidden="true" style="position:absolute;left:0;right:0;top:0;bottom:calc(var(--sh) - 24px);pointer-events:none;background:radial-gradient(84% 70% at 50% 50%,rgba(0,0,0,0) 60%,{w['edge']} 100%)"></div>
 <div aria-hidden="true" style="position:absolute;left:0;right:0;top:0;height:112px;pointer-events:none;background:linear-gradient(180deg,{w['edge']} 0%,{B.rgba0(w['edge'])} 100%)"></div>
-{bench_head(1, right, w['ink'])}
+{bench_head(2, right, w['ink'])}
 <section class="glass" style="{B.SHEET};height:var(--sh)">
 <sc-if value="{{{{ working }}}}" hint-placeholder-val="{{{{ true }}}}">{tabs}</sc-if>
 <sc-if value="{{{{ testing }}}}" hint-placeholder-val="{{{{ false }}}}"><div style="flex:none;padding-top:10px">{B.METERS}</div></sc-if>
@@ -878,6 +948,9 @@ def percorso():
 <a href="#/banco" class="key" style="{ROW};padding:11px 12px 12px 14px">
 <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:3px"><span style="font:600 17px/21px {FB}">Banco libero</span>
 <span style="font:400 15px/20px {FB};color:{MID}">Un ripiano vuoto e {len(TOOLS) - 1} pezzi da montare come vuoi: pile, lampadine, motorini, relè, strumenti di misura, una bobina col magnete.</span></span>{ICON_GO}</a>
+<a href="#/banco/breadboard" class="key" style="{ROW};margin-top:6px;padding:11px 12px 12px 14px">
+<span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:3px"><span style="font:600 17px/21px {FB}">Breadboard</span>
+<span style="font:400 15px/20px {FB};color:{MID}">La basetta coi fori dove i pezzi si infilano senza saldare: impara a usarla passo passo, guardando le lamelle che ci sono sotto.</span></span>{ICON_GO}</a>
 <a href="#/banco/pcb" class="key" style="{ROW};margin-top:6px;padding:11px 12px 12px 14px">
 <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:3px"><span style="font:600 17px/21px {FB}">La tua scheda</span>
 <span style="font:400 15px/20px {FB};color:{MID}">Progetta un PCB: disponi i pezzi, traccia le piste e fabbricalo in {len(FAB) - 1} passaggi, dal piano di massa al montaggio. Poi accendilo.</span></span>{ICON_GO}</a>
@@ -972,8 +1045,12 @@ body[data-mode=wide] #strip{display:none}
 #app[data-rows=lato] .pal .s{display:inline}
 #app[data-mode=wide] .staged section.glass>.say{flex:1 0 188px!important}
 #app[data-mode=phone] .bench h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);flex:none}
-.duo{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:3px;width:176px}
-#app[data-mode=phone] .duo{flex:1;width:auto}
+.duo{flex:none;display:flex;gap:3px}
+.duo>a{flex:1 1 auto}
+#app[data-mode=phone] .duo{flex:1;--tf:15px}
+#app[data-mode=phone] .duo>a{padding:0 3px!important}
+.bench header .wd:empty{display:none}
+#app[data-mode=phone] .bench header .wd{display:none}
 .fasi{flex:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 .kits{flex:1;min-height:0;overflow-y:auto;margin:6px -6px 0;display:flex;flex-direction:column;gap:2px}
 .scelte{flex:none;display:flex;gap:8px;margin-top:10px}
@@ -1014,10 +1091,11 @@ def page():
     per_block, per_logic = percorso()
     ban_block, ban_logic = banco_libero()
     pcb_block, pcb_logic = pcb_libera()
+    bb_block, bb_logic = breadboard()
     runtime = open(os.path.join(HERE, 'appsrc', 'runtime.js')).read() + '\n' + open(os.path.join(HERE, 'appsrc', 'lov3d.js')).read() + '\n' + open(os.path.join(HERE, 'appsrc', 'parts3d.js')).read()
     import defs3d
     scenes3d = json.dumps(defs3d.defs(), ensure_ascii=False, separators=(',', ':'))
-    boot = ("LOV.data = " + JS(data) + ";\nif (window.LOV3D) LOV3D.defs = " + scenes3d + ";\n" + NO3D + lab_logic + dev_logic + home_logic + atl_logic + per_logic + ban_logic + pcb_logic +
+    boot = ("LOV.data = " + JS(data) + ";\nif (window.LOV3D) LOV3D.defs = " + scenes3d + ";\n" + NO3D + lab_logic + dev_logic + home_logic + atl_logic + per_logic + ban_logic + bb_logic + pcb_logic +
             "LOV.boot();\nif ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === '127.0.0.1' || location.hostname === 'localhost') && window.top === window) { window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); }); }\n")
     assert '</script' not in runtime + boot
     html = f"""<!doctype html>
@@ -1054,7 +1132,7 @@ def page():
 <div id="strip"></div>
 <div id="frame"><div id="area"><div id="app"></div></div></div>
 <noscript><p>LearnOnVolt ha bisogno di JavaScript per funzionare: attivalo nel browser e ricarica la pagina.</p></noscript>
-{lab_blocks}{dev_block}{home_block}{atl_block}{per_block}{ban_block}{pcb_block}<script src="vendor/three.min.js"></script>
+{lab_blocks}{dev_block}{home_block}{atl_block}{per_block}{ban_block}{bb_block}{pcb_block}<script src="vendor/three.min.js"></script>
 <script>
 {runtime}
 {boot}</script>

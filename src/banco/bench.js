@@ -4,7 +4,7 @@
    Condensatori e induttori con Eulero implicito, diodi e LED lineari a tratti. */
 const Bench = (() => {
   'use strict';
-  const NX = 12, NY = 9;
+  const NX = 23, NY = 17;           // i fori del banco più grande
   const TYPES = {
     W: { name: 'Filo' },
     R: { name: 'Resistenza', unit: 'Ω', def: 220, min: 1, max: 1e5, log: true },
@@ -46,8 +46,13 @@ const Bench = (() => {
   const R_RL = 150, I_PULL = 0.02, I_DROP = 0.01, T_RL = 0.05;   // relè: resistenza della bobina, corrente che lo fa scattare e che lo fa rilasciare, tempo che l'ancora ci mette a muoversi
   const BETA = 100, R_BE = 50, V_BE = 0.65, G_SAT = 0.5;   // transistor NPN: guadagno, resistenza e soglia della base, conduttanza massima tra collettore ed emettitore
   const rgen = (it) => 0.055 * (it.v || 1500);   // filo da 0,15 mm su un raggio medio di 9 mm: 0,055 Ω per spira
-  const ends = (k) => { const [o, x, y] = k.split(','); const X = +x, Y = +y; return o === 'h' ? [[X, Y], [X + 1, Y]] : [[X, Y], [X, Y + 1]]; };
-  const keyOK = (k) => { const m = /^([hv]),(\d+),(\d+)$/.exec(k); if (!m) return false; const x = +m[2], y = +m[3]; return m[1] === 'h' ? x < NX - 1 && y < NY : x < NX && y < NY - 1; };
+  // Un lato della griglia dei fori: h e v uniscono due fori vicini (i fili), H e V due fori a distanza doppia (i pezzi, che sono lunghi due passi),
+  // d e u le due diagonali di un quadretto (ancora fili).
+  const ends = (k) => {
+    const [o, x, y] = k.split(','); const X = +x, Y = +y;
+    switch (o) { case 'h': return [[X, Y], [X + 1, Y]]; case 'v': return [[X, Y], [X, Y + 1]]; case 'H': return [[X, Y], [X + 2, Y]]; case 'V': return [[X, Y], [X, Y + 2]]; case 'd': return [[X, Y], [X + 1, Y + 1]]; default: return [[X, Y + 1], [X + 1, Y]]; }
+  };
+  const keyOK = (k) => { const m = /^([hvHVdu]),(\d+),(\d+)$/.exec(k); if (!m) return false; const [, b] = ends(k), a = ends(k)[0]; return Math.max(a[0], b[0]) < NX && Math.max(a[1], b[1]) < NY; };
 
   function create() { return { items: {}, t: 0, st: {}, net: null, warn: {}, win: { start: 0, T: 1, cur: {}, last: {} } }; }
 
@@ -112,7 +117,7 @@ const Bench = (() => {
       case 'SOL': { const q = SUN[it.sun | 0] || SUN[0], g = 1 / q[1]; addG(g); addI(g * q[0] * it.dir); break; }
       case 'W': addG(G_W); break;
       case 'R': addG(1 / it.v); break;
-      case 'LAMP': addG(s.burnt ? G_OFF : P_LAMP / (it.v * it.v)); break;
+      case 'LAMP': addG(s.burnt ? G_OFF : P_LAMP / ((it.v || 9) * (it.v || 9))); break;
       case 'SW': case 'PB': addG(it.on ? G_ON : G_OFF); break;
       case 'POT': addG(1 / Math.max(1, it.v)); break;
       case 'LDR': addG(1 / R_LDR[it.dark ? 1 : 0]); break;
@@ -148,7 +153,7 @@ const Bench = (() => {
       case 'SOL': { const q = SUN[it.sun | 0] || SUN[0]; return (v + q[0] * it.dir) / q[1]; }
       case 'W': return G_W * v;
       case 'R': return v / it.v;
-      case 'LAMP': return s.burnt ? G_OFF * v : v * P_LAMP / (it.v * it.v);
+      case 'LAMP': return s.burnt ? G_OFF * v : v * P_LAMP / ((it.v || 9) * (it.v || 9));
       case 'SW': case 'PB': return (it.on ? G_ON : G_OFF) * v;
       case 'POT': return v / Math.max(1, it.v);
       case 'LDR': return v / R_LDR[it.dark ? 1 : 0];

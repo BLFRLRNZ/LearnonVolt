@@ -42,7 +42,7 @@ const Pcb = (() => {
   function free(D, p, but) { if (!inside(D, p)) return false; const b = box(p); for (const q of D.parts) if (q !== p && q !== but && hit(b, box(q))) return false; return true; }      // il pezzo sta dentro la scheda e non pesta gli altri?
 
   // ---------------------------------------------------------------- dal circuito ai collegamenti
-  const ends = (k) => { const [o, x, y] = k.split(','); return o === 'h' ? [[+x, +y], [+x + 1, +y]] : [[+x, +y], [+x, +y + 1]]; };
+  const ends = (k) => { const [o, x, y] = k.split(','), X = +x, Y = +y; switch (o) { case 'h': return [[X, Y], [X + 1, Y]]; case 'v': return [[X, Y], [X, Y + 1]]; case 'H': return [[X, Y], [X + 2, Y]]; case 'V': return [[X, Y], [X, Y + 2]]; case 'd': return [[X, Y], [X + 1, Y + 1]]; default: return [[X, Y + 1], [X + 1, Y]]; } };      // i lati del banco: corti, lunghi, diagonali (vedi bench.js)
   function fromBench(items) {
     const par = {}, key = (p) => { const k = p[0] + ',' + p[1]; if (par[k] == null) par[k] = k; return k; };
     const find = (k) => { while (par[k] !== k) { par[k] = par[par[k]]; k = par[k]; } return k; };

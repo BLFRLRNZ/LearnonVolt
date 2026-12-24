@@ -131,7 +131,7 @@ window.DCLogic = DCLogic;
 
 // ---------------------------------------------------------------- schermate, percorsi, misure
 var ROUTES = { '': 'home', 'circuiti': 'lab-circuiti', 'elettricista': 'lab-elettricista', 'pcb': 'lab-pcb',
-  'elettricista/deviatore': 'deviatore', 'atlante': 'atlante', 'percorso': 'percorso', 'banco': 'banco', 'banco/pcb': 'pcb-libera' };
+  'elettricista/deviatore': 'deviatore', 'atlante': 'atlante', 'percorso': 'percorso', 'banco': 'banco', 'banco/breadboard': 'breadboard', 'banco/pcb': 'pcb-libera' };
 var app, area, cur = null, handlers = [], H = 844;
 
 // Tre impaginazioni. Telefono: la colonna da 390 punti di sempre. Tablet in piedi: la stessa, più larga e più grande.

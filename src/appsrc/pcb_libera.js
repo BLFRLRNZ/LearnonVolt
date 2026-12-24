@@ -313,7 +313,7 @@ class Component extends DCLogic {
     v.picking = ph === 'scegli'; v.working = !v.picking; v.making = ph === 'fabbrica'; v.testing = ph === 'prova'; v.bare = ph === 'pezzi' && S.src === 'vuota'; v.warn = false; v.hasColors = v.hasFinish = v.hasName = v.listing = false; v.told = true; v.steps = []; v.kits = []; v.text = ''; v.title = '';
     v.sh = v.picking ? 394 : v.making ? 394 : v.testing ? 330 : v.bare ? 344 : 240;
     v.cls = v.bare ? 'libera' : '';                       // col pannello dei pezzi il foglio è più alto, e ancora di più dove i pezzi stanno su tre file
-    v.hasSize = ph === 'pezzi'; v.hasFlip = v.making || v.testing; v.sizeLabel = D ? mmOf(D.W) + ' × ' + mmOf(D.H) + ' mm' : ''; v.sizeAria = 'Scheda da ' + (D ? mmOf(D.W) + ' per ' + mmOf(D.H) : '') + ' millimetri. Tocca per allargarla o stringerla';
+    v.hasSize = ph === 'pezzi'; v.hasFlip = v.making || v.testing; v.sizeLabel = D ? mmOf(D.W) + ' × ' + mmOf(D.H) : ''; v.sizeUnit = 'mm'; v.sizeAria = 'Scheda da ' + (D ? mmOf(D.W) + ' per ' + mmOf(D.H) : '') + ' millimetri. Tocca per allargarla o stringerla';
     v.grow = function () { self.grow(); };
     v.flip = function () { var q = LOV3D.pose(); LOV3D.goTo(null, q && q.pol > 90 ? 48 : 138); self.lastPose = null; };
     var i0 = PHASES.map(function (q) { return q[0]; }).indexOf(ph);

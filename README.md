@@ -10,7 +10,16 @@ Un'app per imparare l'elettricità facendo. Ci sono tre laboratori, ognuno parte
 
 L'alone arancione dice dove c'è tensione, i trattini che scorrono dicono dove passa corrente, e i due display in basso le misurano.
 
-## Cosa c'è nella versione 0.11
+## Cosa c'è nella versione 0.12
+
+- **La breadboard**: il banco ha una terza faccia, tra Circuito e PCB. È una basetta vera: i binari del + e del −, le colonne da cinque fori, il solco al centro. La pila da 9 V è già attaccata ai binari in alto.
+- **Si impara a usarla in sette passi**: le colonne, i binari, il solco, poi un circuito costruito un pezzo alla volta fino al LED acceso. Ogni passo aspetta che tu lo faccia, e se sbagli dice che cosa non va.
+- **Si guarda dentro**: con un tocco la plastica diventa trasparente e si vedono le lamelle di metallo. Toccando un foro si accende la lamella a cui appartiene; l'alone arancione mostra fin dove arriva la tensione.
+- **I pezzi si infilano da foro a foro**: tocchi il primo foro e poi il secondo, oppure trascini il dito. Ci sono cavetti, resistenze, LED, pulsante (a cavallo del solco), cicalino, condensatore, diodo, fotoresistenza e transistor, su basette da 17, 23 o 29 colonne.
+- **Riconosce gli errori tipici**: due gambe sulla stessa lamella, il LED al contrario o senza resistenza, i binari in basso non collegati alla pila, una gamba rimasta sola nella sua colonna, il cortocircuito.
+- **Banco libero coi fori più fitti**: il passo è dimezzato, da 9 × 7 fino a 23 × 17 fori. I fili vanno anche in diagonale e si stendono trascinando il dito da un foro all'altro. I circuiti salvati prima si convertono da soli.
+
+Dalla versione 0.11:
 
 - **Luce vera**: una luce principale di lato con le sue ombre morbide, una stanza di pannelli luminosi che si specchia negli oggetti, colori mescolati in luce lineare. I pezzi fanno ombra sul banco, sulla scheda e l'uno sull'altro.
 - **Materia**: il metallo riflette (ottone, acciaio, rame, stagno), la plastica ha il suo lucido, il vetro è trasparente e prende i riflessi, gli spigoli sono smussati.
@@ -63,7 +72,7 @@ Dalle versioni precedenti:
 - **Otto pezzi di Schede e PCB con la loro scheda** e un modello da rigirare: via, strato di sotto, montaggio a foro passante, montaggio superficiale, piano di massa, schema, pannello, pasta saldante.
 - **Banco libero che vive nel tempo**: venticinque pezzi da appoggiare tra due punti, e ognuno fa qualcosa. Ci sono anche i pezzi a tre piedini: il deviatore, che sceglie tra due strade, e il transistor, che una piccola corrente in base apre o chiude. Il motorino fa girare l'elica, il cicalino suona, il condensatore si carica piano, la corrente alternata va e viene, il fusibile salta, la fotoresistenza reagisce a luce e buio, il potenziometro regola, il pulsante torna su da solo. Un LED senza resistenza brilla troppo e dopo un attimo si brucia.
 - **Il banco capisce che cosa monti** e lo dice: pile in fila (in serie) o affiancate (in parallelo), lampadine che si dividono la tensione, il LED al contrario o con pochi volt, il cortocircuito.
-- **Banco che si allarga**: quattro grandezze, da 5 × 4 a 12 × 9 punti. Con due dita (o il tasto destro del mouse) sposti la vista.
+- **Banco che si allarga**: quattro grandezze. Con due dita (o il tasto destro del mouse) sposti la vista.
 - **Bobina col magnete**: l'esperimento da cui è nata l'app. Lasci cadere il magnete nel tubo e, al rallentatore, vedi il lampo del LED e la corrente che frena la caduta.
 - **Una scheda per ogni pezzo**: nei laboratori e sul banco ogni pezzo si isola, si rigira e racconta com'è fatto, come funziona e a che cosa stare attenti. Hanno la loro scheda anche fili, scatole di derivazione, quarzo, connettore e i deviatori della lezione 6. Contatore e quadro elettrico si aprono; all'interruttore a parete si toglie la placca per vedere meccanismo e morsetti.
 - **Scene in 3D vero**: un dito gira, due dita avvicinano e spostano; col mouse trascini, usi la rotella e il doppio clic riporta alla vista iniziale.
@@ -105,6 +114,7 @@ python3 src/appwalk.py                  # percorre le lezioni dei tre laboratori
 - `src/appsrc/lov3d.js`: il motore 3D (modelli, luci e ombre, materiali, camera, gesti, punti toccabili, gruppi che si muovono, inquadrature).
 - `src/appsrc/parts3d.js`: i pezzi, modellati una volta sola (resistenza, LED, condensatore, lampadina, interruttori, pila, motorino e gli altri) e usati dal banco, dalle schede e dai laboratori.
 - `src/appsrc/banco_libero.js`: il banco libero; il circuito lo risolve `src/banco/bench.js`.
+- `src/appsrc/breadboard.js`: la breadboard (lamelle, pezzi da foro a foro, guida, errori tipici); usa lo stesso motore del banco.
 - `src/appsrc/pcb_model.js`: la scheda come la vede un programma di progetto (collegamenti, impronte dei pezzi, disposizione, tracciatura delle piste su due facce, piano di massa, distanze).
 - `src/appsrc/pcb_scene.js`: la scheda in 3D (pezzi montati, strati, macchine della fabbrica); `src/appsrc/pcb_libera.js`: la schermata.
 - `src/appsrc/magnete.js`: il magnete che cade nella bobina (flusso, tensione indotta, frenata).

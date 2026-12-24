@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="version" content="0.11">
+<meta name="version" content="0.12">
 <title>LearnOnVolt</title>
 <meta name="description" content="Impara l’elettricità in tre laboratori 3D: i circuiti sul banco, l’impianto di casa e le schede elettroniche. Ogni lezione fa comparire un pezzo e te lo fa provare.">
 <meta name="theme-color" content="#081F19">
@@ -80,8 +80,12 @@ body[data-mode=wide] #strip{display:none}
 #app[data-rows=lato] .pal .s{display:inline}
 #app[data-mode=wide] .staged section.glass>.say{flex:1 0 188px!important}
 #app[data-mode=phone] .bench h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);flex:none}
-.duo{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:3px;width:176px}
-#app[data-mode=phone] .duo{flex:1;width:auto}
+.duo{flex:none;display:flex;gap:3px}
+.duo>a{flex:1 1 auto}
+#app[data-mode=phone] .duo{flex:1;--tf:15px}
+#app[data-mode=phone] .duo>a{padding:0 3px!important}
+.bench header .wd:empty{display:none}
+#app[data-mode=phone] .bench header .wd{display:none}
 .fasi{flex:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 .kits{flex:1;min-height:0;overflow-y:auto;margin:6px -6px 0;display:flex;flex-direction:column;gap:2px}
 .scelte{flex:none;display:flex;gap:8px;margin-top:10px}
@@ -495,13 +499,16 @@ noscript p{position:fixed;left:0;right:0;top:40%;margin:0;padding:0 24px;text-al
 <a href="#/banco" class="key" style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:8px;padding:0;border:1px solid rgba(255,255,255,.13);border-radius:13px;background:linear-gradient(180deg,#30343B,#23262C);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 2px 0 rgba(0,0,0,.55);color:#F4F2EC;cursor:pointer;text-decoration:none;justify-content:flex-start;gap:12px;text-align:left;padding:11px 12px 12px 14px">
 <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:3px"><span style="font:600 17px/21px Barlow,Arial,sans-serif">Banco libero</span>
 <span style="font:400 15px/20px Barlow,Arial,sans-serif;color:#C6C8CC">Un ripiano vuoto e 25 pezzi da montare come vuoi: pile, lampadine, motorini, relè, strumenti di misura, una bobina col magnete.</span></span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;color:#979BA3"><path d="m9 5 7 7-7 7"></path></svg></a>
+<a href="#/banco/breadboard" class="key" style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:8px;padding:0;border:1px solid rgba(255,255,255,.13);border-radius:13px;background:linear-gradient(180deg,#30343B,#23262C);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 2px 0 rgba(0,0,0,.55);color:#F4F2EC;cursor:pointer;text-decoration:none;justify-content:flex-start;gap:12px;text-align:left;margin-top:6px;padding:11px 12px 12px 14px">
+<span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:3px"><span style="font:600 17px/21px Barlow,Arial,sans-serif">Breadboard</span>
+<span style="font:400 15px/20px Barlow,Arial,sans-serif;color:#C6C8CC">La basetta coi fori dove i pezzi si infilano senza saldare: impara a usarla passo passo, guardando le lamelle che ci sono sotto.</span></span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;color:#979BA3"><path d="m9 5 7 7-7 7"></path></svg></a>
 <a href="#/banco/pcb" class="key" style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:8px;padding:0;border:1px solid rgba(255,255,255,.13);border-radius:13px;background:linear-gradient(180deg,#30343B,#23262C);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 2px 0 rgba(0,0,0,.55);color:#F4F2EC;cursor:pointer;text-decoration:none;justify-content:flex-start;gap:12px;text-align:left;margin-top:6px;padding:11px 12px 12px 14px">
 <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:3px"><span style="font:600 17px/21px Barlow,Arial,sans-serif">La tua scheda</span>
 <span style="font:400 15px/20px Barlow,Arial,sans-serif;color:#C6C8CC">Progetta un PCB: disponi i pezzi, traccia le piste e fabbricalo in 17 passaggi, dal piano di massa al montaggio. Poi accendilo.</span></span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;color:#979BA3"><path d="m9 5 7 7-7 7"></path></svg></a>
 </section>
 <section style="margin-top:28px">
 <button type="button" onClick="{{ reset }}" class="key" style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:8px;padding:0;border:1px solid rgba(255,255,255,.13);border-radius:13px;background:linear-gradient(180deg,#30343B,#23262C);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 2px 0 rgba(0,0,0,.55);color:#F4F2EC;cursor:pointer;text-decoration:none;width:100%;min-height:48px;padding:0 14px;font:600 16px/20px Barlow,Arial,sans-serif;color:{{ resetFg }}">{{ resetLabel }}</button>
-<p style="margin:18px 0 0;text-align:center;font:400 14px/18px Barlow,Arial,sans-serif;color:#979BA3">LearnOnVolt, versione 0.11</p>
+<p style="margin:18px 0 0;text-align:center;font:400 14px/18px Barlow,Arial,sans-serif;color:#979BA3">LearnOnVolt, versione 0.12</p>
 </section>
 </div>
 <nav aria-label="Sezioni" style="position:absolute;left:0;right:0;bottom:0;height:67px;box-sizing:border-box;padding:6px 16px 12px;background:rgba(17,19,23,.92);border-top:1px solid rgba(255,255,255,.12);display:grid;grid-template-columns:repeat(4, minmax(0, 1fr))"><a href="#/" style="height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font:600 13px/16px Barlow,Arial,sans-serif;color:#979BA3;text-decoration:none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5z"></path><path d="m3 13 9 5 9-5"></path></svg>Laboratori</a><a href="#/banco" style="height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font:600 13px/16px Barlow,Arial,sans-serif;color:#979BA3;text-decoration:none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3 8h18v4H3zM6 12v8M18 12v8"></path></svg>Banco</a><a href="#/atlante" style="height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font:600 13px/16px Barlow,Arial,sans-serif;color:#979BA3;text-decoration:none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h5v16H4z"></path><path d="M9 4h4v16H9z"></path><path d="m14.5 5 3.8-1 3.2 15-3.8 1z"></path></svg>Atlante</a><a href="#/percorso" aria-current="page" style="height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font:600 13px/16px Barlow,Arial,sans-serif;color:#F4F2EC;text-decoration:none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 21h18"></path><path d="M6 17v-5"></path><path d="M11 17V7"></path><path d="M16 17v-8"></path><path d="M21 17V4"></path></svg>Percorso</a></nav>
@@ -513,8 +520,8 @@ noscript p{position:fixed;left:0;right:0;top:40%;margin:0;padding:0 24px;text-al
 <header style="position:absolute;left:0;right:0;top:0;display:flex;align-items:center;gap:10px;padding:14px 16px 0">
 <a href="#/" aria-label="Torna ai laboratori" class="key" style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:8px;padding:0;border:1px solid rgba(255,255,255,.13);border-radius:13px;background:linear-gradient(180deg,#30343B,#23262C);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 2px 0 rgba(0,0,0,.55);color:#F4F2EC;cursor:pointer;text-decoration:none;width:44px;height:44px;flex:none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"></path></svg></a>
 <h1 style="margin:0;flex:1;min-width:0;font:700 26px/28px 'Barlow Semi Condensed',Arial,sans-serif">Banco libero</h1>
-<nav class="duo" aria-label="Che cosa vuoi fare sul banco" style="box-sizing:border-box;height:44px;padding:3px;border-radius:14px;border:1px solid rgba(255,255,255,.13);background:#17191D;box-shadow:inset 0 2px 3px rgba(0,0,0,.65)"><a href="#/banco" aria-current="page" class="key" style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:8px;padding:0;border:1px solid rgba(255,255,255,.13);border-radius:13px;background:linear-gradient(180deg,#30343B,#23262C);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 2px 0 rgba(0,0,0,.55);color:#F4F2EC;cursor:pointer;text-decoration:none;border-radius:11px;border-color:transparent;min-width:0;font:600 17px/20px 'Barlow Semi Condensed',Arial,sans-serif;color:#1A1300;background:linear-gradient(180deg,#FFD84A,#F7BB00);box-shadow:inset 0 1px 0 rgba(255,255,255,.6)">Circuito</a><a href="#/banco/pcb" class="key" style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:8px;padding:0;border:1px solid rgba(255,255,255,.13);border-radius:13px;background:linear-gradient(180deg,#30343B,#23262C);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 2px 0 rgba(0,0,0,.55);color:#F4F2EC;cursor:pointer;text-decoration:none;border-radius:11px;border-color:transparent;min-width:0;font:600 17px/20px 'Barlow Semi Condensed',Arial,sans-serif;background:transparent;box-shadow:none;color:#F4F2EC">PCB</a></nav>
-<button type="button" onClick="{{ grow }}" aria-label="{{ sizeAria }}" class="key" style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:8px;padding:0;border:1px solid rgba(255,255,255,.13);border-radius:13px;background:linear-gradient(180deg,#30343B,#23262C);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 2px 0 rgba(0,0,0,.55);color:#F4F2EC;cursor:pointer;text-decoration:none;height:44px;padding:0 11px;flex:none;gap:6px;white-space:nowrap;font:600 15px/20px Barlow,Arial,sans-serif;color:#B9E86B"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 15v5h-5M4 4l6 6M20 20l-6-6"></path></svg>{{ sizeLabel }}</button>
+<nav class="duo" aria-label="Che cosa vuoi fare sul banco" style="box-sizing:border-box;height:44px;padding:3px;border-radius:14px;border:1px solid rgba(255,255,255,.13);background:#17191D;box-shadow:inset 0 2px 3px rgba(0,0,0,.65)"><a href="#/banco" aria-current="page" class="key" style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:8px;padding:0;border:1px solid rgba(255,255,255,.13);border-radius:13px;background:linear-gradient(180deg,#30343B,#23262C);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 2px 0 rgba(0,0,0,.55);color:#F4F2EC;cursor:pointer;text-decoration:none;border-radius:11px;border-color:transparent;min-width:0;padding:0 7px;font:600 var(--tf,17px)/20px 'Barlow Semi Condensed',Arial,sans-serif;color:#1A1300;background:linear-gradient(180deg,#FFD84A,#F7BB00);box-shadow:inset 0 1px 0 rgba(255,255,255,.6)">Circuito</a><a href="#/banco/breadboard" class="key" style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:8px;padding:0;border:1px solid rgba(255,255,255,.13);border-radius:13px;background:linear-gradient(180deg,#30343B,#23262C);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 2px 0 rgba(0,0,0,.55);color:#F4F2EC;cursor:pointer;text-decoration:none;border-radius:11px;border-color:transparent;min-width:0;padding:0 7px;font:600 var(--tf,17px)/20px 'Barlow Semi Condensed',Arial,sans-serif;background:transparent;box-shadow:none;color:#F4F2EC">Breadboard</a><a href="#/banco/pcb" class="key" style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:8px;padding:0;border:1px solid rgba(255,255,255,.13);border-radius:13px;background:linear-gradient(180deg,#30343B,#23262C);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 2px 0 rgba(0,0,0,.55);color:#F4F2EC;cursor:pointer;text-decoration:none;border-radius:11px;border-color:transparent;min-width:0;padding:0 7px;font:600 var(--tf,17px)/20px 'Barlow Semi Condensed',Arial,sans-serif;background:transparent;box-shadow:none;color:#F4F2EC">PCB</a></nav>
+<button type="button" onClick="{{ grow }}" aria-label="{{ sizeAria }}" class="key" style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:8px;padding:0;border:1px solid rgba(255,255,255,.13);border-radius:13px;background:linear-gradient(180deg,#30343B,#23262C);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 2px 0 rgba(0,0,0,.55);color:#F4F2EC;cursor:pointer;text-decoration:none;height:44px;padding:0 11px;flex:none;gap:6px;white-space:nowrap;font:600 15px/20px Barlow,Arial,sans-serif;color:#B9E86B"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 15v5h-5M4 4l6 6M20 20l-6-6"></path></svg>{{ sizeLabel }}<span class="wd">{{ sizeUnit }}</span></button>
 </header>
 <section class="glass" style="position:absolute;left:0;right:0;bottom:0;box-sizing:border-box;padding:14px 16px 18px;border-radius:22px 22px 0 0;background:rgba(17,19,23,.74);border-top:1px solid rgba(255,255,255,.16);display:flex;flex-direction:column;height:var(--sh)">
 <sc-if value="{{ plain }}" hint-placeholder-val="{{ true }}"><div style="flex:none;display:flex;gap:10px">
@@ -541,6 +548,35 @@ noscript p{position:fixed;left:0;right:0;top:40%;margin:0;padding:0 24px;text-al
 <sc-if value="{{ plain }}" hint-placeholder-val="{{ true }}"><div role="group" aria-label="Pezzi da appoggiare" class="pal"><div class="fix"><button type="button" aria-label="Filo" aria-pressed="{{ tools.0.pressed }}" onClick="{{ tools.0.pick }}" class="key" style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:8px;padding:0;border:1px solid rgba(255,255,255,.13);border-radius:13px;background:linear-gradient(180deg,#30343B,#23262C);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 2px 0 rgba(0,0,0,.55);color:#F4F2EC;cursor:pointer;text-decoration:none;position:relative;flex-direction:column;gap:1px;min-width:0;padding:1px 0 0;font:600 var(--fs,11.5px)/13px 'Barlow Semi Condensed',Arial,sans-serif;background:{{ tools.0.bg }};box-shadow:{{ tools.0.sh }};color:{{ tools.0.fg }}"><span aria-hidden="true" style="position:absolute;right:4px;top:4px;width:5px;height:5px;border-radius:50%;background:{{ tools.0.led }};box-shadow:{{ tools.0.glow }}"></span><svg width="22" height="22" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M3 13h20"></path></svg><span>Filo</span></button><button type="button" aria-label="Gomma" aria-pressed="{{ tools.25.pressed }}" onClick="{{ tools.25.pick }}" class="key" style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:8px;padding:0;border:1px solid rgba(255,255,255,.13);border-radius:13px;background:linear-gradient(180deg,#30343B,#23262C);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 2px 0 rgba(0,0,0,.55);color:#F4F2EC;cursor:pointer;text-decoration:none;position:relative;flex-direction:column;gap:1px;min-width:0;padding:1px 0 0;font:600 var(--fs,11.5px)/13px 'Barlow Semi Condensed',Arial,sans-serif;background:{{ tools.25.bg }};box-shadow:{{ tools.25.sh }};color:{{ tools.25.fg }}"><span aria-hidden="true" style="position:absolute;right:4px;top:4px;width:5px;height:5px;border-radius:50%;background:{{ tools.25.led }};box-shadow:{{ tools.25.glow }}"></span><svg width="22" height="22" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="m7 21 12-12-5-5L4 14l4 7zM11 21h10"></path></svg><span>Gomma</span></button></div><div class="bay scroll"><button type="button" aria-label="Pila" aria-pressed="{{ tools.1.pressed }}" onClick="{{ tools.1.pick }}" class="key" style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:8px;padding:0;border:1px solid rgba(255,255,255,.13);border-radius:13px;background:linear-gradient(180deg,#30343B,#23262C);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 2px 0 rgba(0,0,0,.55);color:#F4F2EC;cursor:pointer;text-decoration:none;position:relative;flex-direction:column;gap:1px;min-width:0;padding:1px 0 0;font:600 var(--fs,11.5px)/13px 'Barlow Semi Condensed',Arial,sans-serif;--p:1/1;--q:1/1;background:{{ tools.1.bg }};box-shadow:{{ tools.1.sh }};color:{{ tools.1.fg }}"><span aria-hidden="true" style="position:absolute;right:4px;top:4px;width:5px;height:5px;border-radius:50%;background:{{ tools.1.led }};box-shadow:{{ tools.1.glow }}"></span><svg width="22" height="22" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M3 13h7M16 13h7M10 6v14M16 9.5v7"></path></svg><span>Pila</span></button><button type="button" aria-label="Cella solare" aria-pressed="{{ tools.2.pressed }}" onClick="{{ tools.2.pick }}" class="key" style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:8px;padding:0;border:1px solid rgba(255,255,255,.13);border-radius:13px;background:linear-gradient(180deg,#30343B,#23262C);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 2px 0 rgba(0,0,0,.55);color:#F4F2EC;cursor:pointer;text-decoration:none;position:relative;flex-direction:column;gap:1px;min-width:0;padding:1px 0 0;font:600 var(--fs,11.5px)/13px 'Barlow Semi Condensed',Arial,sans-serif;--p:1/8;--q:1/8;background:{{ tools.2.bg }};box-shadow:{{ tools.2.sh }};color:{{ tools.2.fg }}"><span aria-hidden="true" style="position:absolute;right:4px;top:4px;width:5px;height:5px;border-radius:50%;background:{{ tools.2.led }};box-shadow:{{ tools.2.glow }}"></span><svg width="22" height="22" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M3 16h7M16 16h7M10 10v12M16 13v6M5.5 2.5l4 4M9.5 6.5V3.3M9.5 6.5H6.3M12.5 2.5l4 4M16.5 6.5V3.3M16.5 6.5h-3.2"></path></svg><span>Cella solare</span></button><button type="button" aria-label="Alternata" aria-pressed="{{ tools.3.pressed }}" onClick="{{ tools.3.pick }}" class="key" style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:8px;padding:0;border:1px solid rgba(255,255,255,.13);border-radius:13px;background:linear-gradient(180deg,#30343B,#23262C);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 2px 0 rgba(0,0,0,.55);color:#F4F2EC;cursor:pointer;text-decoration:none;position:relative;flex-direction:column;gap:1px;min-width:0;padding:1px 0 0;font:600 var(--fs,11.5px)/13px 'Barlow Semi Condensed',Arial,sans-serif;--p:1/9;--q:3/7;background:{{ tools.3.bg }};box-shadow:{{ tools.3.sh }};color:{{ tools.3.fg }}"><span aria-hidden="true" style="position:absolute;right:4px;top:4px;width:5px;height:5px;border-radius:50%;background:{{ tools.3.led }};box-shadow:{{ tools.3.glow }}"></span><svg width="22" height="22" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><circle cx="13" cy="13" r="7"></circle><path d="M3 13h3M20 13h3M9 13c1.3-4 2.7-4 4 0s2.7 4 4 0"></path></svg><span>Alternata</span></button><button type="button" aria-label="Bobina col magnete" aria-pressed="{{ tools.4.pressed }}" onClick="{{ tools.4.pick }}" class="key" style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:8px;padding:0;border:1px solid rgba(255,255,255,.13);border-radius:13px;background:linear-gradient(180deg,#30343B,#23262C);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 2px 0 rgba(0,0,0,.55);color:#F4F2EC;cursor:pointer;text-decoration:none;position:relative;flex-direction:column;gap:1px;min-width:0;padding:1px 0 0;font:600 var(--fs,11.5px)/13px 'Barlow Semi Condensed',Arial,sans-serif;--p:1/10;--q:3/8;background:{{ tools.4.bg }};box-shadow:{{ tools.4.sh }};color:{{ tools.4.fg }}"><span aria-hidden="true" style="position:absolute;right:4px;top:4px;width:5px;height:5px;border-radius:50%;background:{{ tools.4.led }};box-shadow:{{ tools.4.glow }}"></span><svg width="22" height="22" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M2.5 18H6a2.35 2.35 0 0 1 4.7 0a2.35 2.35 0 0 1 4.7 0a2.35 2.35 0 0 1 4.7 0h3.4"></path><circle cx="13" cy="6" r="3" fill="currentColor" stroke="none"></circle><path d="M13 11.5v1.6"></path></svg><span class="s">Bobina</span><span class="f">Bobina</span></button><button type="button" aria-label="Lampadina" aria-pressed="{{ tools.5.pressed }}" onClick="{{ tools.5.pick }}" class="key" style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:8px;padding:0;border:1px solid rgba(255,255,255,.13);border-radius:13px;background:linear-gradient(180deg,#30343B,#23262C);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 2px 0 rgba(0,0,0,.55);color:#F4F2EC;cursor:pointer;text-decoration:none;position:relative;flex-direction:column;gap:1px;min-width:0;padding:1px 0 0;font:600 var(--fs,11.5px)/13px 'Barlow Semi Condensed',Arial,sans-serif;--p:1/2;--q:1/2;background:{{ tools.5.bg }};box-shadow:{{ tools.5.sh }};color:{{ tools.5.fg }}"><span aria-hidden="true" style="position:absolute;right:4px;top:4px;width:5px;height:5px;border-radius:50%;background:{{ tools.5.led }};box-shadow:{{ tools.5.glow }}"></span><svg width="22" height="22" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><circle cx="13" cy="13" r="6.5"></circle><path d="M3 13h3.5M19.5 13H23M8.4 8.4l9.2 9.2M17.6 8.4l-9.2 9.2"></path></svg><span>Lampadina</span></button><button type="button" aria-label="LED" aria-pressed="{{ tools.6.pressed }}" onClick="{{ tools.6.pick }}" class="key" style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:8px;padding:0;border:1px solid rgba(255,255,255,.13);border-radius:13px;background:linear-gradient(180deg,#30343B,#23262C);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 2px 0 rgba(0,0,0,.55);color:#F4F2EC;cursor:pointer;text-decoration:none;position:relative;flex-direction:column;gap:1px;min-width:0;padding:1px 0 0;font:600 var(--fs,11.5px)/13px 'Barlow Semi Condensed',Arial,sans-serif;--p:1/3;--q:1/3;background:{{ tools.6.bg }};box-shadow:{{ tools.6.sh }};color:{{ tools.6.fg }}"><span aria-hidden="true" style="position:absolute;right:4px;top:4px;width:5px;height:5px;border-radius:50%;background:{{ tools.6.led }};box-shadow:{{ tools.6.glow }}"></span><svg width="22" height="22" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M3 13h6M17 13h6M9 8v10l8-5zM17 8v10M15 5.5l3-3M19 7.5l3-3"></path></svg><span>LED</span></button><button type="button" aria-label="Cicalino" aria-pressed="{{ tools.7.pressed }}" onClick="{{ tools.7.pick }}" class="key" style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:8px;padding:0;border:1px solid rgba(255,255,255,.13);border-radius:13px;background:linear-gradient(180deg,#30343B,#23262C);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 2px 0 rgba(0,0,0,.55);color:#F4F2EC;cursor:pointer;text-decoration:none;position:relative;flex-direction:column;gap:1px;min-width:0;padding:1px 0 0;font:600 var(--fs,11.5px)/13px 'Barlow Semi Condensed',Arial,sans-serif;--p:1/5;--q:1/5;background:{{ tools.7.bg }};box-shadow:{{ tools.7.sh }};color:{{ tools.7.fg }}"><span aria-hidden="true" style="position:absolute;right:4px;top:4px;width:5px;height:5px;border-radius:50%;background:{{ tools.7.led }};box-shadow:{{ tools.7.glow }}"></span><svg width="22" height="22" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M6 15a7 7 0 0 1 14 0zM9.5 15v6M16.5 15v6"></path></svg><span>Cicalino</span></button><button type="button" aria-label="Motorino" aria-pressed="{{ tools.8.pressed }}" onClick="{{ tools.8.pick }}" class="key" style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:8px;padding:0;border:1px solid rgba(255,255,255,.13);border-radius:13px;background:linear-gradient(180deg,#30343B,#23262C);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 2px 0 rgba(0,0,0,.55);color:#F4F2EC;cursor:pointer;text-decoration:none;position:relative;flex-direction:column;gap:1px;min-width:0;padding:1px 0 0;font:600 var(--fs,11.5px)/13px 'Barlow Semi Condensed',Arial,sans-serif;--p:1/4;--q:1/4;background:{{ tools.8.bg }};box-shadow:{{ tools.8.sh }};color:{{ tools.8.fg }}"><span aria-hidden="true" style="position:absolute;right:4px;top:4px;width:5px;height:5px;border-radius:50%;background:{{ tools.8.led }};box-shadow:{{ tools.8.glow }}"></span><svg width="22" height="22" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><circle cx="13" cy="13" r="7"></circle><path d="M3 13h3M20 13h3M9.8 16v-6l3.2 4 3.2-4v6"></path></svg><span>Motorino</span></button><button type="button" aria-label="Interruttore" aria-pressed="{{ tools.9.pressed }}" onClick="{{ tools.9.pick }}" class="key" style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:8px;padding:0;border:1px solid rgba(255,255,255,.13);border-radius:13px;background:linear-gradient(180deg,#30343B,#23262C);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 2px 0 rgba(0,0,0,.55);color:#F4F2EC;cursor:pointer;text-decoration:none;position:relative;flex-direction:column;gap:1px;min-width:0;padding:1px 0 0;font:600 var(--fs,11.5px)/13px 'Barlow Semi Condensed',Arial,sans-serif;--p:2/1;--q:2/1;background:{{ tools.9.bg }};box-shadow:{{ tools.9.sh }};color:{{ tools.9.fg }}"><span aria-hidden="true" style="position:absolute;right:4px;top:4px;width:5px;height:5px;border-radius:50%;background:{{ tools.9.led }};box-shadow:{{ tools.9.glow }}"></span><svg width="22" height="22" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M3 13h5M18 13h5M8 13l9-5.5"></path><circle cx="8" cy="13" r="1.3"></circle><circle cx="18" cy="13" r="1.3"></circle></svg><span>Interruttore</span></button><button type="button" aria-label="Pulsante" aria-pressed="{{ tools.10.pressed }}" onClick="{{ tools.10.pick }}" class="key" style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:8px;padding:0;border:1px solid rgba(255,255,255,.13);border-radius:13px;background:linear-gradient(180deg,#30343B,#23262C);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 2px 0 rgba(0,0,0,.55);color:#F4F2EC;cursor:pointer;text-decoration:none;position:relative;flex-direction:column;gap:1px;min-width:0;padding:1px 0 0;font:600 var(--fs,11.5px)/13px 'Barlow Semi Condensed',Arial,sans-serif;--p:2/3;--q:2/3;background:{{ tools.10.bg }};box-shadow:{{ tools.10.sh }};color:{{ tools.10.fg }}"><span aria-hidden="true" style="position:absolute;right:4px;top:4px;width:5px;height:5px;border-radius:50%;background:{{ tools.10.led }};box-shadow:{{ tools.10.glow }}"></span><svg width="22" height="22" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M3 16h5M18 16h5M7 11.5h12M13 11.5V5.5M10 5.5h6"></path><circle cx="8" cy="16" r="1.3"></circle><circle cx="18" cy="16" r="1.3"></circle></svg><span>Pulsante</span></button><button type="button" aria-label="Deviatore" aria-pressed="{{ tools.11.pressed }}" onClick="{{ tools.11.pick }}" class="key" style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:8px;padding:0;border:1px solid rgba(255,255,255,.13);border-radius:13px;background:linear-gradient(180deg,#30343B,#23262C);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 2px 0 rgba(0,0,0,.55);color:#F4F2EC;cursor:pointer;text-decoration:none;position:relative;flex-direction:column;gap:1px;min-width:0;padding:1px 0 0;font:600 var(--fs,11.5px)/13px 'Barlow Semi Condensed',Arial,sans-serif;--p:2/6;--q:2/5;background:{{ tools.11.bg }};box-shadow:{{ tools.11.sh }};color:{{ tools.11.fg }}"><span aria-hidden="true" style="position:absolute;right:4px;top:4px;width:5px;height:5px;border-radius:50%;background:{{ tools.11.led }};box-shadow:{{ tools.11.glow }}"></span><svg width="22" height="22" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M3 13h5M18 7.5h5M18 18.5h5M8 13l9.5-5"></path><circle cx="8" cy="13" r="1.3"></circle><circle cx="18" cy="7.5" r="1.3"></circle><circle cx="18" cy="18.5" r="1.3"></circle></svg><span>Deviatore</span></button><button type="button" aria-label="Relè" aria-pressed="{{ tools.12.pressed }}" onClick="{{ tools.12.pick }}" class="key" style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:8px;padding:0;border:1px solid rgba(255,255,255,.13);border-radius:13px;background:linear-gradient(180deg,#30343B,#23262C);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 2px 0 rgba(0,0,0,.55);color:#F4F2EC;cursor:pointer;text-decoration:none;position:relative;flex-direction:column;gap:1px;min-width:0;padding:1px 0 0;font:600 var(--fs,11.5px)/13px 'Barlow Semi Condensed',Arial,sans-serif;--p:2/7;--q:2/6;background:{{ tools.12.bg }};box-shadow:{{ tools.12.sh }};color:{{ tools.12.fg }}"><span aria-hidden="true" style="position:absolute;right:4px;top:4px;width:5px;height:5px;border-radius:50%;background:{{ tools.12.led }};box-shadow:{{ tools.12.glow }}"></span><svg width="22" height="22" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><rect x="3" y="7.5" width="8.5" height="11" rx="1"></rect><path d="M3 18.5l8.5-11M15 18.5h2.5M21 18.5h2.5M17.5 18.5l4.5-4.5"></path><path d="M11.5 11h7.5" stroke-dasharray="1.6 2.6"></path></svg><span>Relè</span></button><button type="button" aria-label="Resistenza" aria-pressed="{{ tools.13.pressed }}" onClick="{{ tools.13.pick }}" class="key" style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:8px;padding:0;border:1px solid rgba(255,255,255,.13);border-radius:13px;background:linear-gradient(180deg,#30343B,#23262C);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 2px 0 rgba(0,0,0,.55);color:#F4F2EC;cursor:pointer;text-decoration:none;position:relative;flex-direction:column;gap:1px;min-width:0;padding:1px 0 0;font:600 var(--fs,11.5px)/13px 'Barlow Semi Condensed',Arial,sans-serif;--p:2/2;--q:2/2;background:{{ tools.13.bg }};box-shadow:{{ tools.13.sh }};color:{{ tools.13.fg }}"><span aria-hidden="true" style="position:absolute;right:4px;top:4px;width:5px;height:5px;border-radius:50%;background:{{ tools.13.led }};box-shadow:{{ tools.13.glow }}"></span><svg width="22" height="22" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M3 13h4M19 13h4"></path><rect x="7" y="9.5" width="12" height="7" rx="1"></rect></svg><span>Resistenza</span></button><button type="button" aria-label="Potenziometro" aria-pressed="{{ tools.14.pressed }}" onClick="{{ tools.14.pick }}" class="key" style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:8px;padding:0;border:1px solid rgba(255,255,255,.13);border-radius:13px;background:linear-gradient(180deg,#30343B,#23262C);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 2px 0 rgba(0,0,0,.55);color:#F4F2EC;cursor:pointer;text-decoration:none;position:relative;flex-direction:column;gap:1px;min-width:0;padding:1px 0 0;font:600 var(--fs,11.5px)/13px 'Barlow Semi Condensed',Arial,sans-serif;--p:2/4;--q:2/4;background:{{ tools.14.bg }};box-shadow:{{ tools.14.sh }};color:{{ tools.14.fg }}"><span aria-hidden="true" style="position:absolute;right:4px;top:4px;width:5px;height:5px;border-radius:50%;background:{{ tools.14.led }};box-shadow:{{ tools.14.glow }}"></span><svg width="22" height="22" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M3 15h4M19 15h4M8 21 18 6M18 6h-4M18 6v4"></path><rect x="7" y="11.5" width="12" height="7" rx="1"></rect></svg><span class="s">Potenziom.</span><span class="f">Potenziometro</span></button><button type="button" aria-label="Fotoresistenza" aria-pressed="{{ tools.15.pressed }}" onClick="{{ tools.15.pick }}" class="key" style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:8px;padding:0;border:1px solid rgba(255,255,255,.13);border-radius:13px;background:linear-gradient(180deg,#30343B,#23262C);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 2px 0 rgba(0,0,0,.55);color:#F4F2EC;cursor:pointer;text-decoration:none;position:relative;flex-direction:column;gap:1px;min-width:0;padding:1px 0 0;font:600 var(--fs,11.5px)/13px 'Barlow Semi Condensed',Arial,sans-serif;--p:2/11;--q:2/7;background:{{ tools.15.bg }};box-shadow:{{ tools.15.sh }};color:{{ tools.15.fg }}"><span aria-hidden="true" style="position:absolute;right:4px;top:4px;width:5px;height:5px;border-radius:50%;background:{{ tools.15.led }};box-shadow:{{ tools.15.glow }}"></span><svg width="22" height="22" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M3 16h4M19 16h4M6 3l4 4M10 7V4M10 7H7M13 3l4 4M17 7V4M17 7h-3"></path><rect x="7" y="12.5" width="12" height="7" rx="1"></rect></svg><span class="s">Fotoresist.</span><span class="f">Fotoresistenza</span></button><button type="button" aria-label="Termistore" aria-pressed="{{ tools.16.pressed }}" onClick="{{ tools.16.pick }}" class="key" style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:8px;padding:0;border:1px solid rgba(255,255,255,.13);border-radius:13px;background:linear-gradient(180deg,#30343B,#23262C);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 2px 0 rgba(0,0,0,.55);color:#F4F2EC;cursor:pointer;text-decoration:none;position:relative;flex-direction:column;gap:1px;min-width:0;padding:1px 0 0;font:600 var(--fs,11.5px)/13px 'Barlow Semi Condensed',Arial,sans-serif;--p:2/12;--q:2/8;background:{{ tools.16.bg }};box-shadow:{{ tools.16.sh }};color:{{ tools.16.fg }}"><span aria-hidden="true" style="position:absolute;right:4px;top:4px;width:5px;height:5px;border-radius:50%;background:{{ tools.16.led }};box-shadow:{{ tools.16.glow }}"></span><svg width="22" height="22" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M3 13h4M19 13h4M5 21h3.5L18.5 5"></path><rect x="7" y="9.5" width="12" height="7" rx="1"></rect></svg><span>Termistore</span></button><button type="button" aria-label="Condensatore" aria-pressed="{{ tools.17.pressed }}" onClick="{{ tools.17.pick }}" class="key" style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:8px;padding:0;border:1px solid rgba(255,255,255,.13);border-radius:13px;background:linear-gradient(180deg,#30343B,#23262C);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 2px 0 rgba(0,0,0,.55);color:#F4F2EC;cursor:pointer;text-decoration:none;position:relative;flex-direction:column;gap:1px;min-width:0;padding:1px 0 0;font:600 var(--fs,11.5px)/13px 'Barlow Semi Condensed',Arial,sans-serif;--p:2/5;--q:3/3;background:{{ tools.17.bg }};box-shadow:{{ tools.17.sh }};color:{{ tools.17.fg }}"><span aria-hidden="true" style="position:absolute;right:4px;top:4px;width:5px;height:5px;border-radius:50%;background:{{ tools.17.led }};box-shadow:{{ tools.17.glow }}"></span><svg width="22" height="22" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M3 13h8M15 13h8M11 6v14M15 6v14"></path></svg><span class="s">Condensat.</span><span class="f">Condensatore</span></button><button type="button" aria-label="Diodo" aria-pressed="{{ tools.18.pressed }}" onClick="{{ tools.18.pick }}" class="key" style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:8px;padding:0;border:1px solid rgba(255,255,255,.13);border-radius:13px;background:linear-gradient(180deg,#30343B,#23262C);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 2px 0 rgba(0,0,0,.55);color:#F4F2EC;cursor:pointer;text-decoration:none;position:relative;flex-direction:column;gap:1px;min-width:0;padding:1px 0 0;font:600 var(--fs,11.5px)/13px 'Barlow Semi Condensed',Arial,sans-serif;--p:2/8;--q:3/4;background:{{ tools.18.bg }};box-shadow:{{ tools.18.sh }};color:{{ tools.18.fg }}"><span aria-hidden="true" style="position:absolute;right:4px;top:4px;width:5px;height:5px;border-radius:50%;background:{{ tools.18.led }};box-shadow:{{ tools.18.glow }}"></span><svg width="22" height="22" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M3 13h6M17 13h6M9 8v10l8-5zM17 8v10"></path></svg><span>Diodo</span></button><button type="button" aria-label="Transistor" aria-pressed="{{ tools.19.pressed }}" onClick="{{ tools.19.pick }}" class="key" style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:8px;padding:0;border:1px solid rgba(255,255,255,.13);border-radius:13px;background:linear-gradient(180deg,#30343B,#23262C);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 2px 0 rgba(0,0,0,.55);color:#F4F2EC;cursor:pointer;text-decoration:none;position:relative;flex-direction:column;gap:1px;min-width:0;padding:1px 0 0;font:600 var(--fs,11.5px)/13px 'Barlow Semi Condensed',Arial,sans-serif;--p:2/9;--q:3/5;background:{{ tools.19.bg }};box-shadow:{{ tools.19.sh }};color:{{ tools.19.fg }}"><span aria-hidden="true" style="position:absolute;right:4px;top:4px;width:5px;height:5px;border-radius:50%;background:{{ tools.19.led }};box-shadow:{{ tools.19.glow }}"></span><svg width="22" height="22" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><circle cx="14" cy="13" r="8"></circle><path d="M3 13h7M10 8.5v9M10 11l7-4.5V3M10 15l7 4.5V23"></path></svg><span>Transistor</span></button><button type="button" aria-label="Fusibile" aria-pressed="{{ tools.20.pressed }}" onClick="{{ tools.20.pick }}" class="key" style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:8px;padding:0;border:1px solid rgba(255,255,255,.13);border-radius:13px;background:linear-gradient(180deg,#30343B,#23262C);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 2px 0 rgba(0,0,0,.55);color:#F4F2EC;cursor:pointer;text-decoration:none;position:relative;flex-direction:column;gap:1px;min-width:0;padding:1px 0 0;font:600 var(--fs,11.5px)/13px 'Barlow Semi Condensed',Arial,sans-serif;--p:2/10;--q:3/6;background:{{ tools.20.bg }};box-shadow:{{ tools.20.sh }};color:{{ tools.20.fg }}"><span aria-hidden="true" style="position:absolute;right:4px;top:4px;width:5px;height:5px;border-radius:50%;background:{{ tools.20.led }};box-shadow:{{ tools.20.glow }}"></span><svg width="22" height="22" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M3 13h20"></path><rect x="7" y="9.5" width="12" height="7" rx="3.5"></rect></svg><span>Fusibile</span></button><button type="button" aria-label="Filo caldo" aria-pressed="{{ tools.21.pressed }}" onClick="{{ tools.21.pick }}" class="key" style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:8px;padding:0;border:1px solid rgba(255,255,255,.13);border-radius:13px;background:linear-gradient(180deg,#30343B,#23262C);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 2px 0 rgba(0,0,0,.55);color:#F4F2EC;cursor:pointer;text-decoration:none;position:relative;flex-direction:column;gap:1px;min-width:0;padding:1px 0 0;font:600 var(--fs,11.5px)/13px 'Barlow Semi Condensed',Arial,sans-serif;--p:1/6;--q:1/6;background:{{ tools.21.bg }};box-shadow:{{ tools.21.sh }};color:{{ tools.21.fg }}"><span aria-hidden="true" style="position:absolute;right:4px;top:4px;width:5px;height:5px;border-radius:50%;background:{{ tools.21.led }};box-shadow:{{ tools.21.glow }}"></span><svg width="22" height="22" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M3 18h3l1.5-3.5 3 7 3-7 3 7 1.5-3.5h5M8.5 10c-1.3-1.4 1.3-2.9 0-4.3M13 10c-1.3-1.4 1.3-2.9 0-4.3M17.5 10c-1.3-1.4 1.3-2.9 0-4.3"></path></svg><span>Filo caldo</span></button><button type="button" aria-label="Elettrocalamita" aria-pressed="{{ tools.22.pressed }}" onClick="{{ tools.22.pick }}" class="key" style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:8px;padding:0;border:1px solid rgba(255,255,255,.13);border-radius:13px;background:linear-gradient(180deg,#30343B,#23262C);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 2px 0 rgba(0,0,0,.55);color:#F4F2EC;cursor:pointer;text-decoration:none;position:relative;flex-direction:column;gap:1px;min-width:0;padding:1px 0 0;font:600 var(--fs,11.5px)/13px 'Barlow Semi Condensed',Arial,sans-serif;--p:1/7;--q:1/7;background:{{ tools.22.bg }};box-shadow:{{ tools.22.sh }};color:{{ tools.22.fg }}"><span aria-hidden="true" style="position:absolute;right:4px;top:4px;width:5px;height:5px;border-radius:50%;background:{{ tools.22.led }};box-shadow:{{ tools.22.glow }}"></span><svg width="22" height="22" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M2.5 19H6a2.35 2.35 0 0 1 4.7 0a2.35 2.35 0 0 1 4.7 0a2.35 2.35 0 0 1 4.7 0h3.4M6 12h14M6 8.5h14"></path></svg><span class="s">Elettrocal.</span><span class="f">Elettrocalamita</span></button><button type="button" aria-label="Voltmetro" aria-pressed="{{ tools.23.pressed }}" onClick="{{ tools.23.pick }}" class="key" style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:8px;padding:0;border:1px solid rgba(255,255,255,.13);border-radius:13px;background:linear-gradient(180deg,#30343B,#23262C);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 2px 0 rgba(0,0,0,.55);color:#F4F2EC;cursor:pointer;text-decoration:none;position:relative;flex-direction:column;gap:1px;min-width:0;padding:1px 0 0;font:600 var(--fs,11.5px)/13px 'Barlow Semi Condensed',Arial,sans-serif;--p:1/11;--q:3/1;background:{{ tools.23.bg }};box-shadow:{{ tools.23.sh }};color:{{ tools.23.fg }}"><span aria-hidden="true" style="position:absolute;right:4px;top:4px;width:5px;height:5px;border-radius:50%;background:{{ tools.23.led }};box-shadow:{{ tools.23.glow }}"></span><svg width="22" height="22" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><circle cx="13" cy="13" r="7"></circle><path d="M3 13h3M20 13h3M10.2 10.2l2.8 6 2.8-6"></path></svg><span>Voltmetro</span></button><button type="button" aria-label="Amperometro" aria-pressed="{{ tools.24.pressed }}" onClick="{{ tools.24.pick }}" class="key" style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:8px;padding:0;border:1px solid rgba(255,255,255,.13);border-radius:13px;background:linear-gradient(180deg,#30343B,#23262C);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 2px 0 rgba(0,0,0,.55);color:#F4F2EC;cursor:pointer;text-decoration:none;position:relative;flex-direction:column;gap:1px;min-width:0;padding:1px 0 0;font:600 var(--fs,11.5px)/13px 'Barlow Semi Condensed',Arial,sans-serif;--p:1/12;--q:3/2;background:{{ tools.24.bg }};box-shadow:{{ tools.24.sh }};color:{{ tools.24.fg }}"><span aria-hidden="true" style="position:absolute;right:4px;top:4px;width:5px;height:5px;border-radius:50%;background:{{ tools.24.led }};box-shadow:{{ tools.24.glow }}"></span><svg width="22" height="22" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><circle cx="13" cy="13" r="7"></circle><path d="M3 13h3M20 13h3M10.2 16.3l2.8-6.4 2.8 6.4M11.3 14.2h3.4"></path></svg><span class="s">Amperom.</span><span class="f">Amperometro</span></button></div></div></sc-if>
 </section>
 </div></script>
+<script type="text/x-lov" data-kind="screen" data-name="breadboard" data-title="Breadboard" data-edge="#081F19"><div class="bench bread" style="position:relative;width:390px;height:100%;overflow:hidden;background:radial-gradient(95% 58% at 50% 30%,#17604F 0%,#0D362C 54%,#081F19 100%);color:#F4F2EC;font-family:Barlow,Arial,sans-serif">
+<div class="stage3d" data-keep="1" style="position:absolute;left:0;top:0;right:0;bottom:calc(var(--sh) - 24px)"></div>
+<div aria-hidden="true" style="position:absolute;left:0;right:0;top:0;bottom:calc(var(--sh) - 24px);pointer-events:none;background:radial-gradient(80% 64% at 50% 50%,rgba(0,0,0,0) 56%,#081F19 100%)"></div>
+<div aria-hidden="true" style="position:absolute;left:0;right:0;top:0;height:132px;pointer-events:none;background:linear-gradient(180deg,#081F19 0%,#081F19 60%,rgba(8,31,25,0) 100%)"></div>
+<header style="position:absolute;left:0;right:0;top:0;display:flex;align-items:center;gap:10px;padding:14px 16px 0">
+<a href="#/" aria-label="Torna ai laboratori" class="key" style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:8px;padding:0;border:1px solid rgba(255,255,255,.13);border-radius:13px;background:linear-gradient(180deg,#30343B,#23262C);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 2px 0 rgba(0,0,0,.55);color:#F4F2EC;cursor:pointer;text-decoration:none;width:44px;height:44px;flex:none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"></path></svg></a>
+<h1 style="margin:0;flex:1;min-width:0;font:700 26px/28px 'Barlow Semi Condensed',Arial,sans-serif">Banco libero</h1>
+<nav class="duo" aria-label="Che cosa vuoi fare sul banco" style="box-sizing:border-box;height:44px;padding:3px;border-radius:14px;border:1px solid rgba(255,255,255,.13);background:#17191D;box-shadow:inset 0 2px 3px rgba(0,0,0,.65)"><a href="#/banco" class="key" style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:8px;padding:0;border:1px solid rgba(255,255,255,.13);border-radius:13px;background:linear-gradient(180deg,#30343B,#23262C);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 2px 0 rgba(0,0,0,.55);color:#F4F2EC;cursor:pointer;text-decoration:none;border-radius:11px;border-color:transparent;min-width:0;padding:0 7px;font:600 var(--tf,17px)/20px 'Barlow Semi Condensed',Arial,sans-serif;background:transparent;box-shadow:none;color:#F4F2EC">Circuito</a><a href="#/banco/breadboard" aria-current="page" class="key" style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:8px;padding:0;border:1px solid rgba(255,255,255,.13);border-radius:13px;background:linear-gradient(180deg,#30343B,#23262C);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 2px 0 rgba(0,0,0,.55);color:#F4F2EC;cursor:pointer;text-decoration:none;border-radius:11px;border-color:transparent;min-width:0;padding:0 7px;font:600 var(--tf,17px)/20px 'Barlow Semi Condensed',Arial,sans-serif;color:#1A1300;background:linear-gradient(180deg,#FFD84A,#F7BB00);box-shadow:inset 0 1px 0 rgba(255,255,255,.6)">Breadboard</a><a href="#/banco/pcb" class="key" style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:8px;padding:0;border:1px solid rgba(255,255,255,.13);border-radius:13px;background:linear-gradient(180deg,#30343B,#23262C);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 2px 0 rgba(0,0,0,.55);color:#F4F2EC;cursor:pointer;text-decoration:none;border-radius:11px;border-color:transparent;min-width:0;padding:0 7px;font:600 var(--tf,17px)/20px 'Barlow Semi Condensed',Arial,sans-serif;background:transparent;box-shadow:none;color:#F4F2EC">PCB</a></nav>
+<button type="button" onClick="{{ grow }}" aria-label="{{ sizeAria }}" class="key" style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:8px;padding:0;border:1px solid rgba(255,255,255,.13);border-radius:13px;background:linear-gradient(180deg,#30343B,#23262C);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 2px 0 rgba(0,0,0,.55);color:#F4F2EC;cursor:pointer;text-decoration:none;height:44px;padding:0 11px;flex:none;gap:6px;white-space:nowrap;font:600 15px/20px Barlow,Arial,sans-serif;color:#B9E86B"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 15v5h-5M4 4l6 6M20 20l-6-6"></path></svg>{{ sizeLabel }}<span class="wd">{{ sizeUnit }}</span></button>
+</header>
+<section class="glass" style="position:absolute;left:0;right:0;bottom:0;box-sizing:border-box;padding:14px 16px 18px;border-radius:22px 22px 0 0;background:rgba(17,19,23,.74);border-top:1px solid rgba(255,255,255,.16);display:flex;flex-direction:column;height:var(--sh)">
+<sc-if value="{{ plain }}" hint-placeholder-val="{{ true }}"><div style="flex:none;display:flex;gap:10px">
+<div role="img" aria-label="{{ vAria }}" style="flex:1;min-width:0;display:flex;flex-direction:column;gap:5px">
+<span style="display:flex;align-items:center;gap:8px;font:500 14px/16px Barlow,Arial,sans-serif;color:#C6C8CC"><span style="width:18px;height:8px;border-radius:4px;background:#FF7A1A;box-shadow:0 0 8px rgba(255,122,26,.8)"></span>Tensione</span>
+<span style="height:42px;box-sizing:border-box;border-radius:8px;background:linear-gradient(180deg,#B9C5B2,#CDD8C6);box-shadow:inset 0 2px 4px rgba(0,0,0,.4),0 1px 0 rgba(255,255,255,.1);display:flex;align-items:center;justify-content:flex-end;gap:3px;padding:0 10px"><sc-for list="{{ vDigits }}" as="d" hint-placeholder-count="3"><svg width="20" height="28" viewBox="0 0 30 36" aria-hidden="true" style="flex:none"><g fill="#17231B" transform="skewX(-5) translate(3 0)"><rect x="5" y="0" width="12" height="5" rx="1.8" opacity="{{d.a}}"></rect><rect x="17" y="3" width="5" height="14" rx="1.8" opacity="{{d.b}}"></rect><rect x="17" y="19" width="5" height="14" rx="1.8" opacity="{{d.c}}"></rect><rect x="5" y="31" width="12" height="5" rx="1.8" opacity="{{d.d}}"></rect><rect x="0" y="19" width="5" height="14" rx="1.8" opacity="{{d.e}}"></rect><rect x="0" y="3" width="5" height="14" rx="1.8" opacity="{{d.f}}"></rect><rect x="5" y="15.5" width="12" height="5" rx="1.8" opacity="{{d.g}}"></rect><rect x="24" y="31" width="5" height="5" rx="1.6" opacity="{{d.p}}"></rect></g></svg></sc-for><span style="margin-left:6px;align-self:flex-end;padding-bottom:7px;font:700 16px/16px 'Barlow Semi Condensed',Arial,sans-serif;color:#17231B">V</span></span>
+</div>
+<div role="img" aria-label="{{ aAria }}" style="flex:1;min-width:0;display:flex;flex-direction:column;gap:5px">
+<span style="display:flex;align-items:center;gap:8px;font:500 14px/16px Barlow,Arial,sans-serif;color:#C6C8CC"><svg width="22" height="8" viewBox="0 0 22 8" aria-hidden="true"><path d="M2 4h18" stroke="#FFF0B0" stroke-width="3" stroke-linecap="round" stroke-dasharray="1.5 5.5"></path></svg>Corrente</span>
+<span style="height:42px;box-sizing:border-box;border-radius:8px;background:linear-gradient(180deg,#B9C5B2,#CDD8C6);box-shadow:inset 0 2px 4px rgba(0,0,0,.4),0 1px 0 rgba(255,255,255,.1);display:flex;align-items:center;justify-content:flex-end;gap:3px;padding:0 10px"><sc-for list="{{ aDigits }}" as="d" hint-placeholder-count="3"><svg width="20" height="28" viewBox="0 0 30 36" aria-hidden="true" style="flex:none"><g fill="#17231B" transform="skewX(-5) translate(3 0)"><rect x="5" y="0" width="12" height="5" rx="1.8" opacity="{{d.a}}"></rect><rect x="17" y="3" width="5" height="14" rx="1.8" opacity="{{d.b}}"></rect><rect x="17" y="19" width="5" height="14" rx="1.8" opacity="{{d.c}}"></rect><rect x="5" y="31" width="12" height="5" rx="1.8" opacity="{{d.d}}"></rect><rect x="0" y="19" width="5" height="14" rx="1.8" opacity="{{d.e}}"></rect><rect x="0" y="3" width="5" height="14" rx="1.8" opacity="{{d.f}}"></rect><rect x="5" y="15.5" width="12" height="5" rx="1.8" opacity="{{d.g}}"></rect><rect x="24" y="31" width="5" height="5" rx="1.6" opacity="{{d.p}}"></rect></g></svg></sc-for><span style="margin-left:6px;align-self:flex-end;padding-bottom:7px;font:700 16px/16px 'Barlow Semi Condensed',Arial,sans-serif;color:#17231B">{{ aUnit }}</span></span>
+</div>
+</div></sc-if>
+<div aria-live="polite" class="say" style="flex:1;min-height:0;display:flex;flex-direction:column;padding-top:14px">
+<h2 style="margin:0;font:700 26px/30px 'Barlow Semi Condensed',Arial,sans-serif;color:{{ titleColor }}">{{ title }}</h2>
+<p style="margin:6px 0 0;font:400 16px/22px Barlow,Arial,sans-serif;color:#C6C8CC">{{ text }}</p>
+<div style="margin-top:auto;padding-top:10px;display:flex;gap:8px;min-height:48px"><sc-for list="{{ acts }}" as="a" hint-placeholder-count="2"><button type="button" onClick="{{ a.pick }}" aria-label="{{ a.aria }}" class="key" style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;height:48px;padding:{{ a.pad }};flex:{{ a.flex }};min-width:0;margin-left:{{ a.ml }};border:1px solid {{ a.bd }};border-radius:13px;background:{{ a.bg }};box-shadow:{{ a.sh }};color:{{ a.fg }};cursor:pointer;white-space:nowrap;font:{{ a.font }} 'Barlow Semi Condensed',Arial,sans-serif">{{ a.label }}</button></sc-for></div>
+</div>
+<div role="group" aria-label="Pezzi da infilare" class="pal"><div class="fix"><button type="button" aria-label="Cavetto" aria-pressed="{{ tools.0.pressed }}" onClick="{{ tools.0.pick }}" class="key" style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:8px;padding:0;border:1px solid rgba(255,255,255,.13);border-radius:13px;background:linear-gradient(180deg,#30343B,#23262C);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 2px 0 rgba(0,0,0,.55);color:#F4F2EC;cursor:pointer;text-decoration:none;position:relative;flex-direction:column;gap:1px;min-width:0;padding:1px 0 0;font:600 var(--fs,11.5px)/13px 'Barlow Semi Condensed',Arial,sans-serif;background:{{ tools.0.bg }};box-shadow:{{ tools.0.sh }};color:{{ tools.0.fg }}"><span aria-hidden="true" style="position:absolute;right:4px;top:4px;width:5px;height:5px;border-radius:50%;background:{{ tools.0.led }};box-shadow:{{ tools.0.glow }}"></span><svg width="22" height="22" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M3 13h20"></path></svg><span>Cavetto</span></button><button type="button" aria-label="Gomma" aria-pressed="{{ tools.9.pressed }}" onClick="{{ tools.9.pick }}" class="key" style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:8px;padding:0;border:1px solid rgba(255,255,255,.13);border-radius:13px;background:linear-gradient(180deg,#30343B,#23262C);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 2px 0 rgba(0,0,0,.55);color:#F4F2EC;cursor:pointer;text-decoration:none;position:relative;flex-direction:column;gap:1px;min-width:0;padding:1px 0 0;font:600 var(--fs,11.5px)/13px 'Barlow Semi Condensed',Arial,sans-serif;background:{{ tools.9.bg }};box-shadow:{{ tools.9.sh }};color:{{ tools.9.fg }}"><span aria-hidden="true" style="position:absolute;right:4px;top:4px;width:5px;height:5px;border-radius:50%;background:{{ tools.9.led }};box-shadow:{{ tools.9.glow }}"></span><svg width="22" height="22" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="m7 21 12-12-5-5L4 14l4 7zM11 21h10"></path></svg><span>Gomma</span></button></div><div class="bay scroll"><button type="button" aria-label="Resistenza" aria-pressed="{{ tools.1.pressed }}" onClick="{{ tools.1.pick }}" class="key" style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:8px;padding:0;border:1px solid rgba(255,255,255,.13);border-radius:13px;background:linear-gradient(180deg,#30343B,#23262C);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 2px 0 rgba(0,0,0,.55);color:#F4F2EC;cursor:pointer;text-decoration:none;position:relative;flex-direction:column;gap:1px;min-width:0;padding:1px 0 0;font:600 var(--fs,11.5px)/13px 'Barlow Semi Condensed',Arial,sans-serif;--p:1/1;--q:1/1;background:{{ tools.1.bg }};box-shadow:{{ tools.1.sh }};color:{{ tools.1.fg }}"><span aria-hidden="true" style="position:absolute;right:4px;top:4px;width:5px;height:5px;border-radius:50%;background:{{ tools.1.led }};box-shadow:{{ tools.1.glow }}"></span><svg width="22" height="22" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M3 13h4M19 13h4"></path><rect x="7" y="9.5" width="12" height="7" rx="1"></rect></svg><span>Resistenza</span></button><button type="button" aria-label="LED" aria-pressed="{{ tools.2.pressed }}" onClick="{{ tools.2.pick }}" class="key" style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:8px;padding:0;border:1px solid rgba(255,255,255,.13);border-radius:13px;background:linear-gradient(180deg,#30343B,#23262C);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 2px 0 rgba(0,0,0,.55);color:#F4F2EC;cursor:pointer;text-decoration:none;position:relative;flex-direction:column;gap:1px;min-width:0;padding:1px 0 0;font:600 var(--fs,11.5px)/13px 'Barlow Semi Condensed',Arial,sans-serif;--p:1/2;--q:1/2;background:{{ tools.2.bg }};box-shadow:{{ tools.2.sh }};color:{{ tools.2.fg }}"><span aria-hidden="true" style="position:absolute;right:4px;top:4px;width:5px;height:5px;border-radius:50%;background:{{ tools.2.led }};box-shadow:{{ tools.2.glow }}"></span><svg width="22" height="22" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M3 13h6M17 13h6M9 8v10l8-5zM17 8v10M15 5.5l3-3M19 7.5l3-3"></path></svg><span>LED</span></button><button type="button" aria-label="Pulsante" aria-pressed="{{ tools.3.pressed }}" onClick="{{ tools.3.pick }}" class="key" style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:8px;padding:0;border:1px solid rgba(255,255,255,.13);border-radius:13px;background:linear-gradient(180deg,#30343B,#23262C);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 2px 0 rgba(0,0,0,.55);color:#F4F2EC;cursor:pointer;text-decoration:none;position:relative;flex-direction:column;gap:1px;min-width:0;padding:1px 0 0;font:600 var(--fs,11.5px)/13px 'Barlow Semi Condensed',Arial,sans-serif;--p:1/3;--q:1/3;background:{{ tools.3.bg }};box-shadow:{{ tools.3.sh }};color:{{ tools.3.fg }}"><span aria-hidden="true" style="position:absolute;right:4px;top:4px;width:5px;height:5px;border-radius:50%;background:{{ tools.3.led }};box-shadow:{{ tools.3.glow }}"></span><svg width="22" height="22" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M3 16h5M18 16h5M7 11.5h12M13 11.5V5.5M10 5.5h6"></path><circle cx="8" cy="16" r="1.3"></circle><circle cx="18" cy="16" r="1.3"></circle></svg><span>Pulsante</span></button><button type="button" aria-label="Cicalino" aria-pressed="{{ tools.4.pressed }}" onClick="{{ tools.4.pick }}" class="key" style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:8px;padding:0;border:1px solid rgba(255,255,255,.13);border-radius:13px;background:linear-gradient(180deg,#30343B,#23262C);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 2px 0 rgba(0,0,0,.55);color:#F4F2EC;cursor:pointer;text-decoration:none;position:relative;flex-direction:column;gap:1px;min-width:0;padding:1px 0 0;font:600 var(--fs,11.5px)/13px 'Barlow Semi Condensed',Arial,sans-serif;--p:1/4;--q:2/1;background:{{ tools.4.bg }};box-shadow:{{ tools.4.sh }};color:{{ tools.4.fg }}"><span aria-hidden="true" style="position:absolute;right:4px;top:4px;width:5px;height:5px;border-radius:50%;background:{{ tools.4.led }};box-shadow:{{ tools.4.glow }}"></span><svg width="22" height="22" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M6 15a7 7 0 0 1 14 0zM9.5 15v6M16.5 15v6"></path></svg><span>Cicalino</span></button><button type="button" aria-label="Condensatore" aria-pressed="{{ tools.5.pressed }}" onClick="{{ tools.5.pick }}" class="key" style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:8px;padding:0;border:1px solid rgba(255,255,255,.13);border-radius:13px;background:linear-gradient(180deg,#30343B,#23262C);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 2px 0 rgba(0,0,0,.55);color:#F4F2EC;cursor:pointer;text-decoration:none;position:relative;flex-direction:column;gap:1px;min-width:0;padding:1px 0 0;font:600 var(--fs,11.5px)/13px 'Barlow Semi Condensed',Arial,sans-serif;--p:2/1;--q:2/2;background:{{ tools.5.bg }};box-shadow:{{ tools.5.sh }};color:{{ tools.5.fg }}"><span aria-hidden="true" style="position:absolute;right:4px;top:4px;width:5px;height:5px;border-radius:50%;background:{{ tools.5.led }};box-shadow:{{ tools.5.glow }}"></span><svg width="22" height="22" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M3 13h8M15 13h8M11 6v14M15 6v14"></path></svg><span class="s">Condensat.</span><span class="f">Condensatore</span></button><button type="button" aria-label="Diodo" aria-pressed="{{ tools.6.pressed }}" onClick="{{ tools.6.pick }}" class="key" style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:8px;padding:0;border:1px solid rgba(255,255,255,.13);border-radius:13px;background:linear-gradient(180deg,#30343B,#23262C);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 2px 0 rgba(0,0,0,.55);color:#F4F2EC;cursor:pointer;text-decoration:none;position:relative;flex-direction:column;gap:1px;min-width:0;padding:1px 0 0;font:600 var(--fs,11.5px)/13px 'Barlow Semi Condensed',Arial,sans-serif;--p:2/2;--q:2/3;background:{{ tools.6.bg }};box-shadow:{{ tools.6.sh }};color:{{ tools.6.fg }}"><span aria-hidden="true" style="position:absolute;right:4px;top:4px;width:5px;height:5px;border-radius:50%;background:{{ tools.6.led }};box-shadow:{{ tools.6.glow }}"></span><svg width="22" height="22" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M3 13h6M17 13h6M9 8v10l8-5zM17 8v10"></path></svg><span>Diodo</span></button><button type="button" aria-label="Fotoresistenza" aria-pressed="{{ tools.7.pressed }}" onClick="{{ tools.7.pick }}" class="key" style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:8px;padding:0;border:1px solid rgba(255,255,255,.13);border-radius:13px;background:linear-gradient(180deg,#30343B,#23262C);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 2px 0 rgba(0,0,0,.55);color:#F4F2EC;cursor:pointer;text-decoration:none;position:relative;flex-direction:column;gap:1px;min-width:0;padding:1px 0 0;font:600 var(--fs,11.5px)/13px 'Barlow Semi Condensed',Arial,sans-serif;--p:2/3;--q:3/1;background:{{ tools.7.bg }};box-shadow:{{ tools.7.sh }};color:{{ tools.7.fg }}"><span aria-hidden="true" style="position:absolute;right:4px;top:4px;width:5px;height:5px;border-radius:50%;background:{{ tools.7.led }};box-shadow:{{ tools.7.glow }}"></span><svg width="22" height="22" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M3 16h4M19 16h4M6 3l4 4M10 7V4M10 7H7M13 3l4 4M17 7V4M17 7h-3"></path><rect x="7" y="12.5" width="12" height="7" rx="1"></rect></svg><span class="s">Fotoresist.</span><span class="f">Fotoresistenza</span></button><button type="button" aria-label="Transistor" aria-pressed="{{ tools.8.pressed }}" onClick="{{ tools.8.pick }}" class="key" style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:8px;padding:0;border:1px solid rgba(255,255,255,.13);border-radius:13px;background:linear-gradient(180deg,#30343B,#23262C);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 2px 0 rgba(0,0,0,.55);color:#F4F2EC;cursor:pointer;text-decoration:none;position:relative;flex-direction:column;gap:1px;min-width:0;padding:1px 0 0;font:600 var(--fs,11.5px)/13px 'Barlow Semi Condensed',Arial,sans-serif;--p:2/4;--q:3/2;background:{{ tools.8.bg }};box-shadow:{{ tools.8.sh }};color:{{ tools.8.fg }}"><span aria-hidden="true" style="position:absolute;right:4px;top:4px;width:5px;height:5px;border-radius:50%;background:{{ tools.8.led }};box-shadow:{{ tools.8.glow }}"></span><svg width="22" height="22" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><circle cx="14" cy="13" r="8"></circle><path d="M3 13h7M10 8.5v9M10 11l7-4.5V3M10 15l7 4.5V23"></path></svg><span>Transistor</span></button></div></div>
+</section>
+</div></script>
 <script type="text/x-lov" data-kind="screen" data-name="pcb-libera" data-title="La tua scheda" data-edge="#0F0B1C"><div class="bench pcb {{ cls }}" style="position:relative;width:390px;height:100%;overflow:hidden;--s0:{{ sh }}px;background:radial-gradient(95% 58% at 50% 30%,#372A57 0%,#1C1533 54%,#0F0B1C 100%);color:#F4F2EC;font-family:Barlow,Arial,sans-serif">
 <div class="stage3d" data-keep="1" style="position:absolute;left:0;top:0;right:0;bottom:calc(var(--sh) - 24px)"></div>
 <div aria-hidden="true" style="position:absolute;left:0;right:0;top:0;bottom:calc(var(--sh) - 24px);pointer-events:none;background:radial-gradient(84% 70% at 50% 50%,rgba(0,0,0,0) 60%,#0F0B1C 100%)"></div>
@@ -548,8 +584,8 @@ noscript p{position:fixed;left:0;right:0;top:40%;margin:0;padding:0 24px;text-al
 <header style="position:absolute;left:0;right:0;top:0;display:flex;align-items:center;gap:10px;padding:14px 16px 0">
 <a href="#/" aria-label="Torna ai laboratori" class="key" style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:8px;padding:0;border:1px solid rgba(255,255,255,.13);border-radius:13px;background:linear-gradient(180deg,#30343B,#23262C);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 2px 0 rgba(0,0,0,.55);color:#F4F2EC;cursor:pointer;text-decoration:none;width:44px;height:44px;flex:none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"></path></svg></a>
 <h1 style="margin:0;flex:1;min-width:0;font:700 26px/28px 'Barlow Semi Condensed',Arial,sans-serif">Banco libero</h1>
-<nav class="duo" aria-label="Che cosa vuoi fare sul banco" style="box-sizing:border-box;height:44px;padding:3px;border-radius:14px;border:1px solid rgba(255,255,255,.13);background:#17191D;box-shadow:inset 0 2px 3px rgba(0,0,0,.65)"><a href="#/banco" class="key" style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:8px;padding:0;border:1px solid rgba(255,255,255,.13);border-radius:13px;background:linear-gradient(180deg,#30343B,#23262C);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 2px 0 rgba(0,0,0,.55);color:#F4F2EC;cursor:pointer;text-decoration:none;border-radius:11px;border-color:transparent;min-width:0;font:600 17px/20px 'Barlow Semi Condensed',Arial,sans-serif;background:transparent;box-shadow:none;color:#F4F2EC">Circuito</a><a href="#/banco/pcb" aria-current="page" class="key" style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:8px;padding:0;border:1px solid rgba(255,255,255,.13);border-radius:13px;background:linear-gradient(180deg,#30343B,#23262C);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 2px 0 rgba(0,0,0,.55);color:#F4F2EC;cursor:pointer;text-decoration:none;border-radius:11px;border-color:transparent;min-width:0;font:600 17px/20px 'Barlow Semi Condensed',Arial,sans-serif;color:#1A1300;background:linear-gradient(180deg,#FFD84A,#F7BB00);box-shadow:inset 0 1px 0 rgba(255,255,255,.6)">PCB</a></nav>
-<sc-if value="{{ hasSize }}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{ grow }}" aria-label="{{ sizeAria }}" class="key" style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:8px;padding:0;border:1px solid rgba(255,255,255,.13);border-radius:13px;background:linear-gradient(180deg,#30343B,#23262C);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 2px 0 rgba(0,0,0,.55);color:#F4F2EC;cursor:pointer;text-decoration:none;height:44px;padding:0 11px;flex:none;gap:6px;white-space:nowrap;font:600 15px/20px Barlow,Arial,sans-serif;color:#CDB2FF"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 15v5h-5M4 4l6 6M20 20l-6-6"></path></svg>{{ sizeLabel }}</button></sc-if><sc-if value="{{ hasFlip }}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{ flip }}" aria-label="Capovolgi la scheda" class="key" style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:8px;padding:0;border:1px solid rgba(255,255,255,.13);border-radius:13px;background:linear-gradient(180deg,#30343B,#23262C);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 2px 0 rgba(0,0,0,.55);color:#F4F2EC;cursor:pointer;text-decoration:none;height:44px;padding:0 11px;flex:none;gap:6px;font:600 15px/20px Barlow,Arial,sans-serif;color:#CDB2FF"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5C5.500 6.300 8.500 4.500 12 4.500c4.500 0 8 3 8 7M20 14.500c-1.500 3.200-4.500 5-8 5-4.500 0-8-3-8-7M20 6.500v5h-5M4 17.500v-5h5"></path></svg>Capovolgi</button></sc-if>
+<nav class="duo" aria-label="Che cosa vuoi fare sul banco" style="box-sizing:border-box;height:44px;padding:3px;border-radius:14px;border:1px solid rgba(255,255,255,.13);background:#17191D;box-shadow:inset 0 2px 3px rgba(0,0,0,.65)"><a href="#/banco" class="key" style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:8px;padding:0;border:1px solid rgba(255,255,255,.13);border-radius:13px;background:linear-gradient(180deg,#30343B,#23262C);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 2px 0 rgba(0,0,0,.55);color:#F4F2EC;cursor:pointer;text-decoration:none;border-radius:11px;border-color:transparent;min-width:0;padding:0 7px;font:600 var(--tf,17px)/20px 'Barlow Semi Condensed',Arial,sans-serif;background:transparent;box-shadow:none;color:#F4F2EC">Circuito</a><a href="#/banco/breadboard" class="key" style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:8px;padding:0;border:1px solid rgba(255,255,255,.13);border-radius:13px;background:linear-gradient(180deg,#30343B,#23262C);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 2px 0 rgba(0,0,0,.55);color:#F4F2EC;cursor:pointer;text-decoration:none;border-radius:11px;border-color:transparent;min-width:0;padding:0 7px;font:600 var(--tf,17px)/20px 'Barlow Semi Condensed',Arial,sans-serif;background:transparent;box-shadow:none;color:#F4F2EC">Breadboard</a><a href="#/banco/pcb" aria-current="page" class="key" style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:8px;padding:0;border:1px solid rgba(255,255,255,.13);border-radius:13px;background:linear-gradient(180deg,#30343B,#23262C);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 2px 0 rgba(0,0,0,.55);color:#F4F2EC;cursor:pointer;text-decoration:none;border-radius:11px;border-color:transparent;min-width:0;padding:0 7px;font:600 var(--tf,17px)/20px 'Barlow Semi Condensed',Arial,sans-serif;color:#1A1300;background:linear-gradient(180deg,#FFD84A,#F7BB00);box-shadow:inset 0 1px 0 rgba(255,255,255,.6)">PCB</a></nav>
+<sc-if value="{{ hasSize }}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{ grow }}" aria-label="{{ sizeAria }}" class="key" style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:8px;padding:0;border:1px solid rgba(255,255,255,.13);border-radius:13px;background:linear-gradient(180deg,#30343B,#23262C);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 2px 0 rgba(0,0,0,.55);color:#F4F2EC;cursor:pointer;text-decoration:none;height:44px;padding:0 11px;flex:none;gap:6px;white-space:nowrap;font:600 15px/20px Barlow,Arial,sans-serif;color:#CDB2FF"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 15v5h-5M4 4l6 6M20 20l-6-6"></path></svg>{{ sizeLabel }}<span class="wd">{{ sizeUnit }}</span></button></sc-if><sc-if value="{{ hasFlip }}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{ flip }}" aria-label="Capovolgi la scheda" class="key" style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:8px;padding:0;border:1px solid rgba(255,255,255,.13);border-radius:13px;background:linear-gradient(180deg,#30343B,#23262C);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 2px 0 rgba(0,0,0,.55);color:#F4F2EC;cursor:pointer;text-decoration:none;height:44px;padding:0 11px;flex:none;gap:6px;font:600 15px/20px Barlow,Arial,sans-serif;color:#CDB2FF"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5C5.500 6.300 8.500 4.500 12 4.500c4.500 0 8 3 8 7M20 14.500c-1.500 3.200-4.500 5-8 5-4.500 0-8-3-8-7M20 6.500v5h-5M4 17.500v-5h5"></path></svg><span class="wd">Capovolgi</span></button></sc-if>
 </header>
 <section class="glass" style="position:absolute;left:0;right:0;bottom:0;box-sizing:border-box;padding:14px 16px 18px;border-radius:22px 22px 0 0;background:rgba(17,19,23,.74);border-top:1px solid rgba(255,255,255,.16);display:flex;flex-direction:column;height:var(--sh)">
 <sc-if value="{{ working }}" hint-placeholder-val="{{ true }}"><nav class="fasi" aria-label="Le fasi della scheda"><sc-for list="{{ tabs }}" as="t" hint-placeholder-count="4"><button type="button" onClick="{{ t.pick }}" aria-current="{{ t.cur }}" class="key" style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:8px;padding:0;border:1px solid rgba(255,255,255,.13);border-radius:13px;background:linear-gradient(180deg,#30343B,#23262C);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 2px 0 rgba(0,0,0,.55);color:#F4F2EC;cursor:pointer;text-decoration:none;position:relative;height:44px;min-width:0;border-radius:11px;font:600 16px/20px 'Barlow Semi Condensed',Arial,sans-serif;background:{{ t.bg }};box-shadow:{{ t.sh }};color:{{ t.fg }}"><span aria-hidden="true" style="position:absolute;right:5px;top:5px;width:5px;height:5px;border-radius:50%;background:{{ t.led }};box-shadow:{{ t.glow }}"></span>{{ t.name }}</button></sc-for></nav></sc-if>
@@ -714,7 +750,7 @@ window.DCLogic = DCLogic;
 
 // ---------------------------------------------------------------- schermate, percorsi, misure
 var ROUTES = { '': 'home', 'circuiti': 'lab-circuiti', 'elettricista': 'lab-elettricista', 'pcb': 'lab-pcb',
-  'elettricista/deviatore': 'deviatore', 'atlante': 'atlante', 'percorso': 'percorso', 'banco': 'banco', 'banco/pcb': 'pcb-libera' };
+  'elettricista/deviatore': 'deviatore', 'atlante': 'atlante', 'percorso': 'percorso', 'banco': 'banco', 'banco/breadboard': 'breadboard', 'banco/pcb': 'pcb-libera' };
 var app, area, cur = null, handlers = [], H = 844;
 
 // Tre impaginazioni. Telefono: la colonna da 390 punti di sempre. Tablet in piedi: la stessa, più larga e più grande.
@@ -2489,7 +2525,7 @@ LOV.logic['percorso'] = Component;
    Condensatori e induttori con Eulero implicito, diodi e LED lineari a tratti. */
 const Bench = (() => {
   'use strict';
-  const NX = 12, NY = 9;
+  const NX = 23, NY = 17;           // i fori del banco più grande
   const TYPES = {
     W: { name: 'Filo' },
     R: { name: 'Resistenza', unit: 'Ω', def: 220, min: 1, max: 1e5, log: true },
@@ -2531,8 +2567,13 @@ const Bench = (() => {
   const R_RL = 150, I_PULL = 0.02, I_DROP = 0.01, T_RL = 0.05;   // relè: resistenza della bobina, corrente che lo fa scattare e che lo fa rilasciare, tempo che l'ancora ci mette a muoversi
   const BETA = 100, R_BE = 50, V_BE = 0.65, G_SAT = 0.5;   // transistor NPN: guadagno, resistenza e soglia della base, conduttanza massima tra collettore ed emettitore
   const rgen = (it) => 0.055 * (it.v || 1500);   // filo da 0,15 mm su un raggio medio di 9 mm: 0,055 Ω per spira
-  const ends = (k) => { const [o, x, y] = k.split(','); const X = +x, Y = +y; return o === 'h' ? [[X, Y], [X + 1, Y]] : [[X, Y], [X, Y + 1]]; };
-  const keyOK = (k) => { const m = /^([hv]),(\d+),(\d+)$/.exec(k); if (!m) return false; const x = +m[2], y = +m[3]; return m[1] === 'h' ? x < NX - 1 && y < NY : x < NX && y < NY - 1; };
+  // Un lato della griglia dei fori: h e v uniscono due fori vicini (i fili), H e V due fori a distanza doppia (i pezzi, che sono lunghi due passi),
+  // d e u le due diagonali di un quadretto (ancora fili).
+  const ends = (k) => {
+    const [o, x, y] = k.split(','); const X = +x, Y = +y;
+    switch (o) { case 'h': return [[X, Y], [X + 1, Y]]; case 'v': return [[X, Y], [X, Y + 1]]; case 'H': return [[X, Y], [X + 2, Y]]; case 'V': return [[X, Y], [X, Y + 2]]; case 'd': return [[X, Y], [X + 1, Y + 1]]; default: return [[X, Y + 1], [X + 1, Y]]; }
+  };
+  const keyOK = (k) => { const m = /^([hvHVdu]),(\d+),(\d+)$/.exec(k); if (!m) return false; const [, b] = ends(k), a = ends(k)[0]; return Math.max(a[0], b[0]) < NX && Math.max(a[1], b[1]) < NY; };
 
   function create() { return { items: {}, t: 0, st: {}, net: null, warn: {}, win: { start: 0, T: 1, cur: {}, last: {} } }; }
 
@@ -2597,7 +2638,7 @@ const Bench = (() => {
       case 'SOL': { const q = SUN[it.sun | 0] || SUN[0], g = 1 / q[1]; addG(g); addI(g * q[0] * it.dir); break; }
       case 'W': addG(G_W); break;
       case 'R': addG(1 / it.v); break;
-      case 'LAMP': addG(s.burnt ? G_OFF : P_LAMP / (it.v * it.v)); break;
+      case 'LAMP': addG(s.burnt ? G_OFF : P_LAMP / ((it.v || 9) * (it.v || 9))); break;
       case 'SW': case 'PB': addG(it.on ? G_ON : G_OFF); break;
       case 'POT': addG(1 / Math.max(1, it.v)); break;
       case 'LDR': addG(1 / R_LDR[it.dark ? 1 : 0]); break;
@@ -2633,7 +2674,7 @@ const Bench = (() => {
       case 'SOL': { const q = SUN[it.sun | 0] || SUN[0]; return (v + q[0] * it.dir) / q[1]; }
       case 'W': return G_W * v;
       case 'R': return v / it.v;
-      case 'LAMP': return s.burnt ? G_OFF * v : v * P_LAMP / (it.v * it.v);
+      case 'LAMP': return s.burnt ? G_OFF * v : v * P_LAMP / ((it.v || 9) * (it.v || 9));
       case 'SW': case 'PB': return (it.on ? G_ON : G_OFF) * v;
       case 'POT': return v / Math.max(1, it.v);
       case 'LDR': return v / R_LDR[it.dark ? 1 : 0];
@@ -2766,9 +2807,9 @@ if (typeof module !== 'undefined') module.exports = Magnete;
    La bobina col magnete è una sorgente che dà tensione solo mentre il magnete cade (Magnete). */
 (function () {
 'use strict';
-var S = 20, X0 = 13, Y0 = 12, NX = 5, NY = 4, W = 0, D = 0;
-var SIZES = [[5, 4], [7, 5], [9, 7], [12, 9]];           // le grandezze del banco, in punti
-function setSize(i) { NX = SIZES[i][0]; NY = SIZES[i][1]; W = 2 * X0 + (NX - 1) * S; D = 2 * Y0 + (NY - 1) * S; }
+var S = 20, U = 10, X0 = 13, Y0 = 12, NX = 9, NY = 7, W = 0, D = 0;      // S: la lunghezza di un pezzo, da morsetto a morsetto; U: il passo dei fori, la metà
+var SIZES = [[9, 7], [13, 9], [17, 13], [23, 17]];       // le grandezze del banco, in fori
+function setSize(i) { NX = SIZES[i][0]; NY = SIZES[i][1]; W = 2 * X0 + (NX - 1) * U; D = 2 * Y0 + (NY - 1) * U; }
 setSize(0);
 var SAVE = 'learnonvolt-banco-v1';
 var DARK = '#39424F', RED = '#D93A2B', BRASS = '#C9A227', STEEL = '#C9CED6';
@@ -2792,11 +2833,33 @@ function make(t, id) {
   }
 }
 
-function ends(k) { var q = k.split(','), x = +q[1], y = +q[2]; return q[0] === 'h' ? [[x, y], [x + 1, y]] : [[x, y], [x, y + 1]]; }
-// i pezzi a tre piedini (deviatore, transistor) occupano un lato e quello dopo; il relè, con quattro piedini, ne occupa tre.
+// I fori stanno su una griglia fitta. Un filo unisce due fori vicini, anche in diagonale (lati h, v, d, u); un pezzo è lungo due passi (lati H, V).
+var ends = Bench.ends;
+function horiz(k) { var c = k.charAt(0); return c === 'h' || c === 'H'; }
+// i pezzi a tre piedini (deviatore, transistor) occupano un lato lungo e quello dopo; il relè, con quattro piedini, ne occupa tre.
 // Sui lati in più sta un segnaposto X2 che rimanda al primo.
-function next(k) { var q = k.split(','); return q[0] === 'h' ? 'h,' + (+q[1] + 1) + ',' + q[2] : 'v,' + q[1] + ',' + (+q[2] + 1); }
-function prev(k) { var q = k.split(','); return q[0] === 'h' ? (+q[1] > 0 ? 'h,' + (+q[1] - 1) + ',' + q[2] : null) : (+q[2] > 0 ? 'v,' + q[1] + ',' + (+q[2] - 1) : null); }
+function next(k) { var q = k.split(','), o = q[0], n = o === 'H' || o === 'V' ? 2 : 1; return o === 'h' || o === 'H' ? o + ',' + (+q[1] + n) + ',' + q[2] : o === 'v' || o === 'V' ? o + ',' + q[1] + ',' + (+q[2] + n) : null; }
+function prev(k) { var q = k.split(','), o = q[0], n = o === 'H' || o === 'V' ? 2 : 1; return o === 'h' || o === 'H' ? (+q[1] >= n ? o + ',' + (+q[1] - n) + ',' + q[2] : null) : o === 'v' || o === 'V' ? (+q[2] >= n ? o + ',' + q[1] + ',' + (+q[2] - n) : null) : null; }
+// Due cose non stanno nello stesso posto: i tratti di griglia che un lato copre, i fori che un pezzo scavalca, i fori dove arriva.
+function cells(k) { var q = k.split(','), x = +q[1], y = +q[2]; switch (q[0]) { case 'h': return ['h' + x + ',' + y]; case 'v': return ['v' + x + ',' + y]; case 'H': return ['h' + x + ',' + y, 'h' + (x + 1) + ',' + y]; case 'V': return ['v' + x + ',' + y, 'v' + x + ',' + (y + 1)]; default: return ['c' + x + ',' + y]; } }
+function inner(k) { var q = k.split(','), x = +q[1], y = +q[2]; return q[0] === 'H' ? [(x + 1) + ',' + y] : q[0] === 'V' ? [x + ',' + (y + 1)] : []; }
+function taken(m, skip) {                                // che cosa è già occupato, senza contare i lati in skip
+  var T = { cell: {}, over: {}, tip: {} }, k, e;
+  for (k in m) { if (skip && skip[k]) continue; cells(k).forEach(function (c) { T.cell[c] = k; }); inner(k).forEach(function (h) { T.over[h] = k; }); e = ends(k); T.tip[e[0][0] + ',' + e[0][1]] = k; T.tip[e[1][0] + ',' + e[1][1]] = k; }
+  return T;
+}
+function free(T, k) { var e = ends(k); return !cells(k).some(function (c) { return T.cell[c]; }) && !inner(k).some(function (h) { return T.tip[h]; }) && !T.over[e[0][0] + ',' + e[0][1]] && !T.over[e[1][0] + ',' + e[1][1]]; }
+function upgrade(d) {                                    // un circuito salvato quando i fori erano radi: ogni pezzo resta dov'era, ogni filo diventa due fili in fila
+  if (d.fine) return d;
+  var m = {}, k, q, it, x, y;
+  for (k in d.items) {
+    it = d.items[k]; q = k.split(','); x = 2 * q[1]; y = 2 * q[2];
+    if (!it || it.t === 'X2' || !/^[hv]$/.test(q[0]) || !(x >= 0) || !(y >= 0)) continue;
+    if (it.t === 'W') { m[q[0] + ',' + x + ',' + y] = it; m[q[0] === 'h' ? 'h,' + (x + 1) + ',' + y : 'v,' + x + ',' + (y + 1)] = { id: it.id + 'w', t: 'W' }; }
+    else m[q[0].toUpperCase() + ',' + x + ',' + y] = it;
+  }
+  return { items: m, n: d.n, size: d.size, fine: 1 };
+}
 function span(it) { return !it ? 1 : it.t === 'RL' ? 3 : it.t === 'DV' || it.t === 'Q' ? 2 : 1; }      // quanti lati occupa
 function wide(it) { return span(it) > 1; }
 function nextN(k, n) { while (k && n-- > 0) k = next(k); return k; }
@@ -2824,21 +2887,46 @@ function reading(it, st) {
   return sg + num(a, 2) + ' A';
 }
 function fits(k, i) { var e = ends(k)[1]; return e[0] < SIZES[i][0] && e[1] < SIZES[i][1]; }
-function pos(n, z) { return [X0 + n[0] * S, Y0 + n[1] * S, z]; }
+function pos(n, z) { return [X0 + n[0] * U, Y0 + n[1] * U, z]; }
 var EMX = 7.4, EMZ = 10.3;                               // la sferetta dell'elettrocalamita: quanto sta di lato a riposo, e quanto sale quando viene attratta
 function shut(B, k) { var it = B.items[k]; return !!it && (!!(B.st[it.id] || {}).on) !== !!it.nc; }      // il contatto di un relè è chiuso?
 var UNIT = 225, ZC = 16, TUBE = 47;                      // unità di disegno per metro, quota del centro della bobina, cima del tubo
 function zOf(x) { return ZC + x * UNIT; }                // la quota a cui disegnare il magnete che sta a x metri dal centro della bobina
-function mid(k) { var e = ends(k); return [X0 + (e[0][0] + e[1][0]) / 2 * S, Y0 + (e[0][1] + e[1][1]) / 2 * S]; }
+function mid(k) { var e = ends(k); return [X0 + (e[0][0] + e[1][0]) / 2 * U, Y0 + (e[0][1] + e[1][1]) / 2 * U]; }
 function turns(it) { return VALS.GEN.indexOf(it.v) >= 0 ? it.v : 1500; }
-function nearest(pt) {                                   // il lato della griglia più vicino a un punto del ripiano
+function hole(pt, r) {                                   // il foro sotto il dito, se ce n'è uno entro r passi
   if (!pt) return null;
-  var gx = (pt.x - X0) / S, gy = (pt.y - Y0) / S, best = null, d;
-  var ry = Math.round(gy), fx = Math.floor(gx);
-  if (ry >= 0 && ry < NY && fx >= 0 && fx < NX - 1) { d = Math.abs(gy - ry); if (d < 0.42) best = { k: 'h,' + fx + ',' + ry, d: d }; }
-  var rx = Math.round(gx), fy = Math.floor(gy);
-  if (rx >= 0 && rx < NX && fy >= 0 && fy < NY - 1) { d = Math.abs(gx - rx); if (d < 0.42 && (!best || d < best.d)) best = { k: 'v,' + rx + ',' + fy, d: d }; }
-  return best ? best.k : null;
+  var gx = (pt.x - X0) / U, gy = (pt.y - Y0) / U, x = Math.round(gx), y = Math.round(gy);
+  return x >= 0 && y >= 0 && x < NX && y < NY && Math.hypot(gx - x, gy - y) <= r ? [x, y] : null;
+}
+function between(a, b) {                                 // il lato corto che unisce due fori vicini, anche in diagonale
+  var dx = b[0] - a[0], dy = b[1] - a[1], x = Math.min(a[0], b[0]), y = Math.min(a[1], b[1]);
+  if (Math.abs(dx) + Math.abs(dy) === 1) return (dx ? 'h,' : 'v,') + x + ',' + y;
+  if (Math.abs(dx) === 1 && Math.abs(dy) === 1) return (dx === dy ? 'd,' : 'u,') + x + ',' + y;
+  return null;
+}
+function segDist(px, py, a, b) { var vx = b[0] - a[0], vy = b[1] - a[1], t = Math.max(0, Math.min(1, ((px - a[0]) * vx + (py - a[1]) * vy) / (vx * vx + vy * vy))); return Math.hypot(px - a[0] - vx * t, py - a[1] - vy * t); }
+function pick(m, pt, r) {                                // il pezzo o il filo più vicino al dito, tra quelli che ci sono, entro r passi
+  if (!pt) return null;
+  var gx = (pt.x - X0) / U, gy = (pt.y - Y0) / U, best = null, bd = r || 0.45, k, e, d;
+  for (k in m) { e = ends(k); d = segDist(gx, gy, e[0], e[1]); if (d < bd) { bd = d; best = k; } }
+  return best;
+}
+function spot(pt, t) {                                   // dove andrebbe un pezzo nuovo: un filo sul lato corto più vicino (anche in diagonale), un pezzo sul lato lungo che ha il dito al centro
+  if (!pt) return null;
+  var gx = (pt.x - X0) / U, gy = (pt.y - Y0) / U, fx = Math.floor(gx), fy = Math.floor(gy), rx = Math.round(gx), ry = Math.round(gy), best = null, bd = 1e9, d, k;
+  var tryK = function (key, lim) { if (!Bench.keyOK(key)) return; var e = ends(key); if (Math.max(e[0][0], e[1][0]) >= NX || Math.max(e[0][1], e[1][1]) >= NY) return; d = segDist(gx, gy, e[0], e[1]); if (d < lim && d < bd) { bd = d; best = key; } };
+  if (t === 'W') {
+    if (fx < 0 || fy < 0) return null;
+    tryK('h,' + fx + ',' + ry, 0.3); tryK('v,' + rx + ',' + fy, 0.3);
+    if (!best) { tryK('d,' + fx + ',' + fy, 0.36); tryK('u,' + fx + ',' + fy, 0.36); }      // lontano dalle righe e dalle colonne: una diagonale
+    return best;
+  }
+  var sx = Math.round(gx - 1), sy = Math.round(gy - 1), n = span({ t: t });      // il lato lungo che ha il dito in mezzo; i pezzi a più piedini partono un po' prima
+  if (n > 1) { sx = Math.round(gx - n); sy = Math.round(gy - n); }
+  if (Math.abs(gy - ry) <= Math.abs(gx - rx) + 0.12) { if (ry >= 0 && ry < NY) best = 'H,' + Math.max(0, sx) + ',' + ry; }      // su un foro, o lungo una riga: in orizzontale; lungo una colonna, tra due fori: in verticale
+  else if (rx >= 0 && rx < NX) best = 'V,' + rx + ',' + Math.max(0, sy);
+  return best && Math.min(Math.abs(gy - ry), Math.abs(gx - rx)) < 0.46 ? best : null;
 }
 
 // ------------------------------------------------------------------ il disegno del banco come elenco di solidi
@@ -2850,13 +2938,13 @@ function drawing(B, sel) {
   add({ t: 'box', p: [0, 0, -5], s: [W, D, 5], c: '#FFFFFF', rd: 0.7, m: 's' });
   add({ t: 'poly', pts: [[3, 3, 0], [W - 3, 3, 0], [W - 3, D - 3, 0], [3, D - 3, 0]], fill: '#F4F6F9', stroke: '#D9DFE7', sw: 0.3, up: 0.02 });
   var x, y, eye = [];
+  for (y = 0; y < NY; y++) add({ t: 'line', pts: [pos([0, y], 0.05), pos([NX - 1, y], 0.05)], col: y % 2 ? '#E3E8EE' : '#D2DAE3', w: 0.2 });      // le righe pari, più scure, sono quelle di una volta: due fori di passo, la lunghezza di un pezzo
+  for (x = 0; x < NX; x++) add({ t: 'line', pts: [pos([x, 0], 0.05), pos([x, NY - 1], 0.05)], col: x % 2 ? '#E3E8EE' : '#D2DAE3', w: 0.2 });
   for (y = 0; y < NY; y++) for (x = 0; x < NX; x++) {
-    if (x < NX - 1) add({ t: 'line', pts: [pos([x, y], 0.05), pos([x + 1, y], 0.05)], col: '#C9D2DC', w: 0.2, dash: [1.2, 1.6] });
-    if (y < NY - 1) add({ t: 'line', pts: [pos([x, y], 0.05), pos([x, y + 1], 0.05)], col: '#C9D2DC', w: 0.2, dash: [1.2, 1.6] });
-    eye.push([pos([x, y], 0)[0], pos([x, y], 0)[1], 1.75]);
-    add({ t: 'disc', c: pos([x, y], 0), r: 0.85, fill: '#2B323C', up: 0.47 });      // quote fisse: lasciate al caso, ogni tanto un punto finiva sotto il ripiano
+    eye.push([pos([x, y], 0)[0], pos([x, y], 0)[1], 1.3]);
+    add({ t: 'disc', c: pos([x, y], 0), r: 0.62, fill: '#2B323C', up: 0.47 });      // quote fisse: lasciate al caso, ogni tanto un punto finiva sotto il ripiano
   }
-  add({ t: 'dots', list: eye, z: 0, h: 0.45, c: '#C9CED6', metal: 1, m: 'b', n: 18 });      // gli occhielli dove si infilano i reofori
+  add({ t: 'dots', list: eye, z: 0, h: 0.45, c: '#C9CED6', metal: 1, m: 'b', n: 14 });      // gli occhielli dove si infilano i reofori
   var V = B.net ? B.net.V : null, i, tall = false, isl = {}, low = {}, fed = {};
   // la tensione si misura dentro ogni isola di pezzi collegati, a partire dal suo punto più basso; senza una pila, niente alone
   function root(q) { while (isl[q] !== q) { isl[q] = isl[isl[q]]; q = isl[q]; } return q; }
@@ -2874,7 +2962,7 @@ function drawing(B, sel) {
   for (k in B.items) {
     it = B.items[k];
     if (it.t === 'X2') continue;
-    var e = ends(k), a = e[0], b = e[1], hor = k.charAt(0) === 'h', st = B.st[it.id] || { i: 0, p: 0 }, far = ends(nextN(k, span(it) - 1))[1], ux = hor ? 1 : 0, uy = hor ? 0 : 1, px = hor ? 0 : 1, py = hor ? 1 : 0;      // ux,uy: lungo il lato; px,py: di traverso
+    var e = ends(k), a = e[0], b = e[1], hor = horiz(k), st = B.st[it.id] || { i: 0, p: 0 }, far = ends(nextN(k, span(it) - 1))[1], ux = hor ? 1 : 0, uy = hor ? 0 : 1, px = hor ? 0 : 1, py = hor ? 1 : 0;      // ux,uy: lungo il lato; px,py: di traverso
     var A = pos(a, 1.2), Bp = pos(b, 1.2), ax = hor ? 0 : 1, axn = hor ? 'x' : 'y';
     var at = function (t, z) { var p = [A[0] + (Bp[0] - A[0]) * t, A[1] + (Bp[1] - A[1]) * t, z]; return p; };
     var box = function (t0, t1, half, z0, h, c, extra) {   // un blocco lungo il lato, da t0 a t1
@@ -2883,7 +2971,10 @@ function drawing(B, sel) {
       add(o, k);
     };
     var Z = pos(far, 1.2);
-    if (sel === k) add({ t: 'poly', pts: hor ? [[A[0] - 2, A[1] - 5, 0], [Z[0] + 2, A[1] - 5, 0], [Z[0] + 2, A[1] + 5, 0], [A[0] - 2, A[1] + 5, 0]] : [[A[0] - 5, A[1] - 2, 0], [A[0] + 5, A[1] - 2, 0], [A[0] + 5, Z[1] + 2, 0], [A[0] - 5, Z[1] + 2, 0]], fill: '#FFC918', fo: 0.5 });
+    if (sel === k) {                                       // il pezzo scelto: una striscia gialla sotto, lungo il suo lato qualunque sia la direzione
+      var hu = [Z[0] - A[0], Z[1] - A[1]], hl = Math.hypot(hu[0], hu[1]) || 1, hw = it.t === 'W' ? 2.8 : 5; hu = [hu[0] / hl * 2, hu[1] / hl * 2]; var hn = [-hu[1] / 2 * hw, hu[0] / 2 * hw];
+      add({ t: 'poly', pts: [[A[0] - hu[0] - hn[0], A[1] - hu[1] - hn[1], 0], [Z[0] + hu[0] - hn[0], Z[1] + hu[1] - hn[1], 0], [Z[0] + hu[0] + hn[0], Z[1] + hu[1] + hn[1], 0], [A[0] - hu[0] + hn[0], A[1] - hu[1] + hn[1], 0]], fill: '#FFC918', fo: 0.5 });
+    }
     var live = Math.max(volt(a), volt(b)) > 0.3;
     var n = span(it), pins = [], G = [], P = Parts, O = function (extra) { var o = { pins: pins, run: 1.3 }, q; for (q in (extra || {})) o[q] = extra[q]; return o; };      // i pezzi si modellano nel loro sistema: x lungo il lato, dal primo morsetto
     for (i = 0; i <= n; i++) pins.push([i * S, 0]);
@@ -2899,7 +2990,9 @@ function drawing(B, sel) {
     var TXT = function (t, z, txt, size, col) { add({ t: 'text', o: at(t, z), u: hor ? [-1, 0, 0] : [0, 1, 0], v: hor ? [0, 1, 0] : [1, 0, 0], txt: txt, size: size, col: col || '#F4F2EC', weight: 700, anchor: 'middle' }, k); };
     var mine = function (l) { P.stamp(l, k).forEach(function (q) { ops.push(q); }); };      // solidi già in coordinate del banco
     switch (it.t) {
-      case 'W': if (live && Math.min(volt(a), volt(b)) > 0.3) add({ t: 'halo', pts: [at(0, 1.3), at(1, 1.3)], col: '#FF7A1A', w: 1.5 }); part(P.hookup(O({ col: DARK }))); break;
+      case 'W':                                            // un filo: in orizzontale, in verticale o in diagonale
+        if (live && Math.min(volt(a), volt(b)) > 0.3) add({ t: 'halo', pts: [at(0, 1.3), at(1, 1.3)], col: '#FF7A1A', w: 1.5 });
+        ops.push(P.group(P.hookup({ pins: [[0, 0], [Math.hypot(Bp[0] - A[0], Bp[1] - A[1]), 0]], col: DARK }), [A[0], A[1], 0], Math.atan2(Bp[1] - A[1], Bp[0] - A[0]), 0, k)); break;
       case 'BAT':
         hal(0, 0.2, a); hal(0.8, 1, b);
         var plusFirst = hor ? it.dir > 0 : it.dir < 0;      // sui lati orizzontali la scritta corre da b verso a
@@ -3198,7 +3291,7 @@ function fallSay(pk, n, falling) {                     // che cosa è successo n
 class Component extends DCLogic {
   constructor(props) {
     super(props);
-    var d = load(), k, sz = d.size | 0;
+    var d = upgrade(load()), k, sz = d.size | 0;
     this.B = Bench.create();
     for (k in d.items) if (Bench.keyOK(k) && NAME[d.items[k].t] != null) { this.B.items[k] = d.items[k]; if (d.items[k].t === 'PB') d.items[k].on = false; }
     repair(this.B.items);
@@ -3220,7 +3313,7 @@ class Component extends DCLogic {
     LOV.__banco = this;                                  // per le prove
     this.solve();
   }
-  save() { try { localStorage.setItem(SAVE, JSON.stringify({ items: this.B.items, n: this.n, size: this.size })); } catch (e) {} }
+  save() { try { localStorage.setItem(SAVE, JSON.stringify({ items: this.B.items, n: this.n, size: this.size, fine: 1 })); } catch (e) {} }
   solve() {                                              // il circuito è cambiato: si riparte da qui e il tempo riprende a scorrere
     var B = this.B, i, k;
     B.warn = {};
@@ -3308,32 +3401,40 @@ class Component extends DCLogic {
     }
     return best;
   }
+  grab(pt) { var st = this.state, h; if (st.tool !== 'W' || st.look) return null; h = hole(pt, 0.42); return h ? { at: h } : null; }      // col filo in mano, un dito che parte da un foro lo stende
+  drag(g, pt) {
+    var h = hole(pt, 0.4), B = this.B, self = this, guard = 0, laid = false, nx, k;
+    if (!h) return;
+    while ((h[0] !== g.at[0] || h[1] !== g.at[1]) && guard++ < 40) {                                    // un passo alla volta verso il foro sotto il dito, anche in diagonale
+      nx = [g.at[0] + Math.sign(h[0] - g.at[0]), g.at[1] + Math.sign(h[1] - g.at[1])]; k = between(g.at, nx);
+      if (!k || !Bench.keyOK(k) || !fits(k, this.size)) break;
+      if (!B.items[k]) { if (!free(taken(B.items), k)) break; B.items[k] = make('W', 'e' + (this.n++)); laid = true; }
+      else if (B.items[k].t !== 'W') break;                // un pezzo sulla strada: il filo si ferma lì
+      g.at = nx;
+    }
+    if (laid) { this.note = null; this.change(function () {}); this.setState({ sel: null, rev: this.state.rev + 1 }); }
+  }
   push(k) { var it = this.B.items[k]; if (!it || it.t !== 'PB') return; it.on = true; this.press[k] = 1500; this.kick(); this.setState({ sel: k, rev: this.state.rev + 1 }); }
   tap(tag, pt, ray) {
     var st = this.state, B = this.B, self = this;
     audio(true);                                         // il primo tocco dà il permesso di suonare
     if (st.look) return;
-    var k = (tag && B.items[tag] ? tag : null) || (st.tool ? null : this.tubeAt(ray)) || nearest(pt);      // con un attrezzo in mano il tubo trasparente non copre i lati che gli stanno dietro
-    if (!k) { if (st.sel) this.setState({ sel: null }); return; }
-    if (B.items[k] && B.items[k].t === 'X2') k = B.items[k].of;      // la seconda metà di un pezzo a tre piedini
-    var it = B.items[k];
+    var k = (tag && B.items[tag] ? tag : null) || (st.tool ? null : this.tubeAt(ray)) || pick(B.items, pt, st.tool && st.tool !== 'X' ? 0.45 : 0.75);      // quello che c'è sotto il dito (a mani vuote o con la gomma basta arrivarci vicino); con un attrezzo in mano il tubo trasparente non copre i lati che gli stanno dietro
+    if (k && B.items[k].t === 'X2') k = B.items[k].of;     // la seconda metà di un pezzo a tre piedini
+    var it = k ? B.items[k] : null;
     if (st.tool === 'X') { if (it) { this.change(function (m) { wipe(m, k); }); this.setState({ sel: null, rev: st.rev + 1 }); } return; }
     if (st.tool && (!it || it.t !== st.tool)) {
-      var t = st.tool, id = 'e' + (this.n++), k0 = k;
-      var len = span({ t: t }), j;
-      if (len > 1) {                                       // servono tre punti in fila (quattro per il relè): da questo lato in avanti, oppure arrivando qui da prima
-        var mine = {}; for (j = 0; j < span(it); j++) mine[nextN(k, j)] = 1;      // i lati che si liberano togliendo quello che c'è sotto il dito
-        var room = function (q) { var z, e2; if (!q) return false; for (z = 0; z < len; z++) { e2 = nextN(q, z); if (!e2 || !Bench.keyOK(e2) || !fits(e2, self.size) || (B.items[e2] && !mine[e2])) return false; } return true; };
-        k0 = null;
-        if (!(it && it.t === 'X2')) for (j = 0; j < (wide(it) ? 1 : len) && !k0; j++) if (room(prevN(k, j))) k0 = prevN(k, j);      // al posto di un altro pezzo lungo si parte dallo stesso lato
-        if (!k0) { this.note = 'A questo pezzo servono ' + (len > 2 ? 'quattro' : 'tre') + ' punti in fila liberi: prova più in là, o allarga il banco.'; this.setState({ sel: null, tick: st.tick + 1 }); return; }
-        this.note = null;
-        this.change(function (m) { wipe(m, k); m[k0] = make(t, id); for (j = 1; j < len; j++) m[nextN(k0, j)] = { id: hold(id, j), t: 'X2', of: k0 }; });
-        this.setState({ sel: k0, rev: st.rev + 1 });
-        return;
-      }
-      this.change(function (m) { wipe(m, k); m[k] = make(t, id); });
-      this.setState({ sel: t === 'W' ? null : k, rev: st.rev + 1 });
+      var t = st.tool, id = 'e' + (this.n++), len = span({ t: t }), j, mine = {}, k0 = null, c = spot(pt, t), cand = [], T;
+      if (it) for (j = 0; j < span(it); j++) mine[nextN(k, j)] = 1;      // i lati che si liberano togliendo quello che c'è sotto il dito
+      T = taken(B.items, mine);
+      var room = function (q) { var z, e2; if (!q) return false; for (z = 0; z < len; z++) { e2 = nextN(q, z); if (!e2 || !Bench.keyOK(e2) || !fits(e2, self.size) || !free(T, e2)) return false; } return true; };
+      if (it && it.t !== 'W' && t !== 'W') cand.push(k);   // al posto del pezzo che c'è sotto il dito, partendo dallo stesso morsetto
+      if (c) { cand.push(c); if (t !== 'W') { var q0 = c.split(','), sh = function (n) { return q0[0] === 'H' ? 'H,' + (+q0[1] + n) + ',' + q0[2] : 'V,' + q0[1] + ',' + (+q0[2] + n); }; for (j = 1; j < 2 * len; j++) { cand.push(sh(-j)); cand.push(sh(j)); } } }      // se lì non c'è posto, il posto libero più vicino lungo la stessa riga
+      for (j = 0; j < cand.length && !k0; j++) if (cand[j] && cand[j].indexOf('-') < 0 && room(cand[j])) k0 = cand[j];
+      if (!k0) { this.note = !c && !it ? null : len > 1 ? 'A questo pezzo servono ' + (len > 2 ? 'quattro' : 'tre') + ' morsetti in fila liberi: prova più in là, o allarga il banco.' : t === 'W' ? 'Qui un filo non ci sta: incrocerebbe quello che c’è già.' : 'Qui non c’è posto: prova più in là, o allarga il banco.'; this.setState({ sel: null, tick: st.tick + 1 }); return; }
+      this.note = null;
+      this.change(function (m) { if (it) wipe(m, k); m[k0] = make(t, id); for (j = 1; j < len; j++) m[nextN(k0, j)] = { id: hold(id, j), t: 'X2', of: k0 }; });
+      this.setState({ sel: t === 'W' ? null : k0, rev: st.rev + 1 });
       return;
     }
     if (!it) { if (st.sel) this.setState({ sel: null }); return; }
@@ -3384,7 +3485,7 @@ class Component extends DCLogic {
     for (k in B.items) {
       if (B.items[k].t === 'GEN') { x = this.fall && this.fall.k === k ? this.fall.s.x : (this.rest[k] == null ? Magnete.TOP : this.rest[k]); LOV3D.move('M' + k, 0, 0, (x - Magnete.TOP) * UNIT); }
       if (B.items[k].t === 'MOT') LOV3D.turn('P' + k, this.ang[k] || 0);
-      if (B.items[k].t === 'EM') { x = this.pull[k] || 0; var hz = k.charAt(0) === 'h'; LOV3D.move('E' + k, (hz ? 0 : -EMX) * x, (hz ? -EMX : 0) * x, EMZ * x + 2.6 * Math.sin(Math.PI * x)); }      // la sferetta sale ad arco fin sopra il bullone
+      if (B.items[k].t === 'EM') { x = this.pull[k] || 0; var hz = horiz(k); LOV3D.move('E' + k, (hz ? 0 : -EMX) * x, (hz ? -EMX : 0) * x, EMZ * x + 2.6 * Math.sin(Math.PI * x)); }      // la sferetta sale ad arco fin sopra il bullone
       if ((B.items[k].t === 'V' || B.items[k].t === 'A') && ((now || 0) - (this.wrote[k] || 0) > 110 || !now)) { this.wrote[k] = now || 0; LOV3D.write('W' + k, reading(B.items[k], B.st[B.items[k].id] || {})); }      // il numero cambia al più nove volte al secondo: si deve poter leggere
     }
   }
@@ -3469,7 +3570,7 @@ class Component extends DCLogic {
     v.vDigits = lcd((vt.length < 4 ? ' ' : '') + vt); v.aDigits = lcd(('   ' + at).slice(-3));
     v.aUnit = 'mA';
     v.vAria = 'Tensione: ' + vt.replace('.', ',') + ' volt'; v.aAria = 'Corrente: ' + at + ' milliampere';
-    v.sizeLabel = NX + ' × ' + NY; v.sizeAria = 'Banco da ' + NX + ' per ' + NY + ' punti. Tocca per cambiare grandezza';
+    v.sizeLabel = NX + ' × ' + NY; v.sizeUnit = ''; v.sizeAria = 'Banco da ' + NX + ' per ' + NY + ' punti. Tocca per cambiare grandezza';
     v.grow = function () {
       var i = (self.size + 1) % SIZES.length, q, okk;
       for (;;) { okk = true; for (q in B.items) if (!fits(q, i)) okk = false; if (okk) break; i = (i + 1) % SIZES.length; }
@@ -3592,8 +3693,8 @@ class Component extends DCLogic {
     else {
       var tool = st.tool ? TOOLS.filter(function (t) { return t.t === st.tool; })[0] : null, dg;
       if (this.note) { v.title = 'Banco libero'; v.text = this.note; }
-      else if (tool) { v.title = tool.name; v.text = tool.t === 'X' ? 'Tocca un pezzo sul banco per toglierlo.' : tool.hint + ' Tocca il banco tra due punti vicini per appoggiarlo.'; }
-      else if (!n) { v.title = 'Un banco vuoto'; v.text = 'Scegli un pezzo qui sotto e tocca il banco tra due punti. Per far scorrere la corrente il percorso deve chiudersi ad anello.'; }
+      else if (tool) { v.title = tool.name; v.text = tool.t === 'X' ? 'Tocca un pezzo sul banco per toglierlo.' : tool.hint + (tool.t === 'W' ? ' Tocca tra due fori vicini, oppure trascina il dito da un foro all’altro per stenderlo: va anche in diagonale.' : ' Tocca il banco dove lo vuoi: i suoi morsetti prendono due fori.'); }
+      else if (!n) { v.title = 'Un banco vuoto'; v.text = 'Scegli un pezzo qui sotto e tocca il banco dove lo vuoi. Per far scorrere la corrente il percorso deve chiudersi ad anello.'; }
       else if (fall) { v.title = 'Il magnete cade'; v.text = 'Al rallentatore. La corrente scorre solo mentre il magnete attraversa le spire.'; }
       else { dg = this.diagnose(ma); v.title = dg.title; v.text = dg.text; v.warn = !!dg.warn; }
       if (!n && this.old) act('Rimetti com’era', function () {
@@ -3627,7 +3728,7 @@ class Component extends DCLogic {
     }
     if (!window.LOV3D) { no3d(host); return; }
     if (this.__drawn !== key || !this.__ok) {
-      this.__ok = LOV3D.show(host.querySelector('.stage3d'), drawing(this.B, this.__look ? null : this.__sel), null, { top: 84, bottom: 30, planeZ: 0, onTap: function (tag, pt, ray) { self.tap(tag, pt, ray); } });
+      this.__ok = LOV3D.show(host.querySelector('.stage3d'), drawing(this.B, this.__look ? null : this.__sel), null, { top: 84, bottom: 30, planeZ: 0, onTap: function (tag, pt, ray) { self.tap(tag, pt, ray); }, onGrab: function (tag, pt) { return self.grab(pt); }, onDrag: function (g, pt) { self.drag(g, pt); }, onDrop: function () {} });
       this.__drawn = key;
       if (!this.__ok) { no3d(host); return; }
     }
@@ -3637,6 +3738,464 @@ class Component extends DCLogic {
 }
 LOV.logic['banco'] = Component;
 LOV.banco = { SAVE: SAVE, TOOLS: TOOLS, NAME: NAME, VALS: VALS, LCOL: LCOL, SUNS: SUNS, LHEX: LHEX, BAND: BAND, num: num, fmt: fmt, make: make, lights: lights, sounding: sounding, lcd: lcd, audio: audio, beep: beep, turns: turns, fallIn: fallIn, fallSay: fallSay, STILL: STILL, ON: ON, OFF: OFF, SHON: SHON, SHOFF: SHOFF };      // la sezione PCB lavora con gli stessi pezzi
+})();
+/* LearnOnVolt: la breadboard. Una basetta coi fori a passo 2,54 mm (qui 5 unità: mezzo millimetro l'una, come i pezzi).
+   Sotto la plastica, una lamella unisce i cinque fori di ogni mezza colonna; i binari in alto e in basso sono lamelle lunghe quanto la basetta.
+   I pezzi si infilano da foro a foro. Il circuito lo calcola lo stesso motore del banco: ogni lamella è un nodo, ogni pezzo un elemento (Bench.link). */
+(function () {
+'use strict';
+var BL = LOV.banco, P3 = Parts, SAVE = 'learnonvolt-breadboard-v1';
+var TOOLS = [{"t": "W", "name": "Cavetto", "hint": "Tocca il foro di partenza e poi quello d’arrivo, oppure trascina il dito dall’uno all’altro."}, {"t": "R", "name": "Resistenza", "hint": "Tocca il foro per la prima gamba, poi quello per la seconda: in due colonne diverse."}, {"t": "LED", "name": "LED", "hint": "Tocca prima il foro per la gamba + (quella lunga, col segno rosso), poi quello per la gamba −."}, {"t": "PB", "name": "Pulsante", "hint": "Tocca una colonna: il pulsante si mette a cavallo del solco e prende anche la colonna due posti più in là."}, {"t": "BUZ", "name": "Cicalino", "hint": "Tocca prima il foro per la gamba +, poi quello per la gamba −."}, {"t": "C", "name": "Condensatore", "hint": "Tocca prima il foro per la gamba +, poi quello per la gamba − (dal lato della fascia chiara)."}, {"t": "D", "name": "Diodo", "hint": "Tocca il foro da cui la corrente entra, poi quello da cui esce."}, {"t": "LDR", "name": "Fotoresistenza", "hint": "Tocca il foro per la prima gamba, poi quello per la seconda."}, {"t": "Q", "name": "Transistor", "hint": "Tocca un foro: le tre zampe entrano in quella colonna e nelle due accanto."}, {"t": "X", "name": "Gomma", "hint": "Tocca un pezzo o un cavetto per toglierlo."}], GUIDE = [{"k": "strisce", "name": "Le colonne", "xray": 1, "text": "Sotto la plastica ogni mezza colonna di cinque fori è unita da una lamella di metallo: guarda, te la mostro in trasparenza. Tocca un foro qualsiasi delle colonne.", "done": "I cinque fori della lamella gialla sono un punto solo: due gambe infilate lì si toccano, come se le avessi attorcigliate."}, {"k": "binari", "name": "I binari", "xray": 1, "text": "Le file lunghe in alto e in basso sono i binari: portano la pila lungo tutta la basetta. Tocca un foro di un binario.", "done": "Tutta la fila è una sola lamella. I binari in alto sono già attaccati alla pila: filo rosso al +, filo nero al −. Quelli in basso no, finché non li unisci tu."}, {"k": "solco", "name": "Il solco", "xray": 1, "text": "Il solco al centro divide la basetta: la mezza colonna sopra non tocca quella sotto. Prendi il Cavetto e uniscile: tocca un foro sopra il solco, poi uno sotto.", "done": "Ora quelle due mezze colonne sono un punto solo. A cavallo del solco si mettono i pulsanti e i circuiti integrati, con le zampe metà di qua e metà di là."}, {"k": "piu", "name": "Porta il +", "text": "Adesso un circuito vero: un LED acceso. Con il Cavetto unisci il binario + in alto a una colonna qualsiasi.", "done": "In quella colonna adesso c’è il + della pila: l’alone arancione mostra fin dove arriva la tensione."}, {"k": "res", "name": "La resistenza", "text": "Il LED da solo si brucerebbe: prima ci vuole una resistenza. Infila una gamba nella colonna dove arriva il + e l’altra in una colonna libera.", "done": "La corrente dovrà passare dalla resistenza, che la tiene bassa. Le gambe stanno in due colonne diverse: nella stessa colonna la resistenza verrebbe saltata."}, {"k": "led", "name": "Il LED", "text": "Ora il LED: prima la gamba + (quella lunga, col segno rosso) nella colonna dove finisce la resistenza, poi l’altra in una colonna libera.", "done": "Il LED è al suo posto, ma resta spento: alla corrente manca ancora la strada per tornare alla pila."}, {"k": "meno", "name": "Chiudi il giro", "text": "Con un Cavetto unisci la colonna della gamba − del LED al binario − in alto.", "done": "Acceso! La corrente esce dal +, passa nel cavetto, nella resistenza, nel LED e torna al −. Su una breadboard ogni circuito nasce così: una colonna per ogni punto dove due pezzi si incontrano."}];
+var NAME = {}; TOOLS.forEach(function (t) { NAME[t.t] = t.name; });
+var num = BL.num, fmt = BL.fmt, ON = BL.ON, OFF = BL.OFF, SHON = BL.SHON, SHOFF = BL.SHOFF;
+var PT = 5, COLS = [17, 23, 29], YR = [0, 1, 3, 4, 5, 6, 7, 10, 11, 12, 13, 14, 16, 17], MX = 8, MY = 7, TH = 12, LET = 'abcdefghij';
+var N = 17, W = 0, D = 17 * PT + 2 * MY, GY0 = MY + 8.5 * PT - 2.6, GY1 = MY + 8.5 * PT + 2.6;      // GY0, GY1: il solco al centro
+var BODY = '#F1EFE9', COPPER = '#C8752F', RED = '#D93A2B', BLUE = '#2F6FE0';
+var JUMP = ['#E8B500', '#2FA84F', '#F08A3C', '#3C8DFF', '#E9E9E4', '#8A5BD1'];
+var SPAN = { W: [1, 99], R: [2, 9], D: [2, 8], LED: [1, 3], C: [1, 3], BUZ: [1, 4], LDR: [1, 3] };      // quanto possono stare lontane le due gambe, in fori
+function setSize(i) { N = COLS[i]; W = (N - 1) * PT + 2 * MX; }
+function hx(c) { return W - MX - c * PT; }                 // la colonna 1 sta a sinistra per chi guarda
+function hy(r) { return MY + YR[r] * PT; }
+function rail(r) { return r < 2 || r > 11; }
+function isHole(r, c) { return r >= 0 && r < 14 && c >= 0 && c < N && (!rail(r) || c % 6 !== 5); }      // nei binari i fori vanno a gruppi di cinque
+function netOf(h) { var r = h[0]; return r === 0 ? 'P1' : r === 1 ? 'M1' : r === 12 ? 'P2' : r === 13 ? 'M2' : (r < 7 ? 'T' : 'B') + h[1]; }
+function key(h) { return h[0] + ',' + h[1]; }
+function same(a, b) { return !!a && !!b && a[0] === b[0] && a[1] === b[1]; }
+function railName(n) { return 'binario ' + (n.charAt(0) === 'P' ? '+' : '−') + (n.charAt(1) === '1' ? ' in alto' : ' in basso'); }
+function holeName(h) { return rail(h[0]) ? railName(netOf(h)) : LET.charAt(h[0] - 2) + (h[1] + 1); }
+function at(h) { return [hx(h[1]), hy(h[0])]; }
+function dist(a, b) { return Math.hypot(hx(a[1]) - hx(b[1]), hy(a[0]) - hy(b[0])) / PT; }
+function holeAt(pt, tol) {                                 // il foro più vicino al dito
+  if (!pt) return null;
+  var c0 = Math.round((W - MX - pt.x) / PT), best = null, bd = (tol || 0.62) * PT, r, c, d;
+  for (c = c0 - 1; c <= c0 + 1; c++) for (r = 0; r < 14; r++) if (isHole(r, c)) { d = Math.hypot(hx(c) - pt.x, hy(r) - pt.y); if (d < bd) { bd = d; best = [r, c]; } }
+  return best;
+}
+function legs(it) {                                        // i fori dove entrano le gambe di un pezzo
+  if (it.t === 'PB') return [[6, it.a[1]], [7, it.a[1]], [6, it.a[1] + 2], [7, it.a[1] + 2]];      // a cavallo del solco: due zampe sopra e due sotto
+  if (it.t === 'Q') return [it.a, [it.a[0], it.a[1] + 1], [it.a[0], it.a[1] + 2]];
+  return [it.a, it.b];
+}
+function load() { try { var d = JSON.parse(localStorage.getItem(SAVE)); if (d && d.items && typeof d.items === 'object') return d; } catch (e) {} return null; }
+function sound(it) {                                       // un pezzo salvato che sta ancora in piedi
+  if (!it || !it.id || NAME[it.t] == null || it.t === 'X' || !Array.isArray(it.a)) return false;
+  if (it.t !== 'PB' && it.t !== 'Q' && !Array.isArray(it.b)) return false;
+  return legs(it).every(function (h) { return isHole(h[0] | 0, h[1] | 0); });
+}
+function ma(i) { var m = Math.abs(i) * 1000; return m < 10 ? num(m, 1) : String(Math.round(m)); }
+function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+var ART = { W: 'il cavetto', R: 'la resistenza', LED: 'il LED', PB: 'il pulsante', BUZ: 'il cicalino', C: 'il condensatore', D: 'il diodo', LDR: 'la fotoresistenza', Q: 'il transistor' };
+
+// ---------------------------------------------------------------- il disegno della faccia: fori, righe dei binari, lettere e numeri
+var FACE = {};
+function face() {
+  if (FACE[N]) return FACE[N];
+  var Q = 12, cv = document.createElement('canvas'), g, r, c, x, y, s = 2.1 * Q;
+  cv.width = Math.round(W * Q); cv.height = Math.round(D * Q); g = cv.getContext('2d');
+  var X = function (c) { return (MX + c * PT) * Q; }, Y = function (r) { return (MY + YR[r] * PT) * Q; };
+  [[0, -1, RED], [1, 1, BLUE], [12, -1, RED], [13, 1, BLUE]].forEach(function (q) {        // la riga rossa del + e quella blu del −
+    g.strokeStyle = q[2]; g.lineWidth = 0.34 * Q; g.globalAlpha = 0.85; g.beginPath(); g.moveTo(X(0) - 1.6 * Q, Y(q[0]) + q[1] * 2.45 * Q); g.lineTo(X(N - 1) + 1.6 * Q, Y(q[0]) + q[1] * 2.45 * Q); g.stroke(); g.globalAlpha = 1;
+  });
+  for (r = 0; r < 14; r++) for (c = 0; c < N; c++) if (isHole(r, c)) {
+    x = X(c); y = Y(r);
+    g.fillStyle = 'rgba(120,120,112,.55)'; g.fillRect(x - s / 2 - 2.5, y - s / 2 - 2.5, s + 5, s + 5);      // lo smusso attorno al foro
+    g.fillStyle = '#17191D'; g.fillRect(x - s / 2, y - s / 2, s, s);
+    g.fillStyle = '#6F757D'; g.fillRect(x - s / 2 + 3, y - s / 2 + 3, s - 6, s * 0.3);                 // un riflesso della molletta, in fondo
+  }
+  g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#7E858F'; g.font = "600 " + Math.round(2.9 * Q) + "px 'Barlow Semi Condensed', Arial, sans-serif";
+  for (r = 2; r < 12; r++) { g.fillText(LET.charAt(r - 2), X(0) - 4.6 * Q, Y(r) + 1); g.fillText(LET.charAt(r - 2), X(N - 1) + 4.6 * Q, Y(r) + 1); }
+  for (c = 0; c < N; c++) if (c === 0 || (c + 1) % 5 === 0) { g.fillText(String(c + 1), X(c), MY * Q + 2 * PT * Q + 1); g.fillText(String(c + 1), X(c), MY * Q + 15 * PT * Q + 1); }
+  g.font = "700 " + Math.round(3.6 * Q) + "px 'Barlow Semi Condensed', Arial, sans-serif";
+  [[0, '+', RED], [1, '−', BLUE], [12, '+', RED], [13, '−', BLUE]].forEach(function (q) { g.fillStyle = q[2]; g.fillText(q[1], X(0) - 4.6 * Q, Y(q[0])); g.fillText(q[1], X(N - 1) + 4.6 * Q, Y(q[0])); });
+  return (FACE[N] = cv);
+}
+function arc(a, b, lift) {                                 // un cavetto morbido da foro a foro: esce dritto, fa l'arco e rientra
+  var pts = [], i, n = 12, len = Math.hypot(b[0] - a[0], b[1] - a[1]), h = Math.min(15, 3.2 + 0.4 * len) + (lift || 0), t;
+  for (i = 0; i <= n; i++) { t = i / n; pts.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, 1.5 + h * Math.pow(Math.sin(Math.PI * t), 0.75)]); }
+  return pts;
+}
+function strip(n) {                                        // dove sta una lamella: [x0, y0, x1, y1]
+  if (n.charAt(0) === 'T' || n.charAt(0) === 'B') { var c = +n.slice(1), r0 = n.charAt(0) === 'T' ? 2 : 7; return [hx(c) - 1.9, hy(r0) - 2.1, hx(c) + 1.9, hy(r0 + 4) + 2.1]; }
+  var r = n === 'P1' ? 0 : n === 'M1' ? 1 : n === 'P2' ? 12 : 13; return [hx(N - 1) - 2.2, hy(r) - 1.9, hx(0) + 2.2, hy(r) + 1.9];
+}
+function nets() { var l = ['P1', 'M1', 'P2', 'M2'], c; for (c = 0; c < N; c++) l.push('T' + c, 'B' + c); return l; }
+function wireCol(it) { var a = netOf(it.a).charAt(0), b = netOf(it.b).charAt(0); return a === 'P' || b === 'P' ? RED : a === 'M' || b === 'M' ? '#22262E' : JUMP[(parseInt(it.id.slice(1), 10) || 0) % JUMP.length]; }
+
+function drawing(S) {
+  var B = S.B, ops = [], k, it, xr = S.xray;
+  function add(o, tag) { if (tag) o.tag = tag; ops.push(o); return o; }
+  add({ t: 'floor', kind: 'mat', z: -TH });
+  add({ t: 'shadow', pts: [[0, 0, -TH], [W, 0, -TH], [W, D, -TH], [0, D, -TH]], op: 0.22, grow: 3, col: '#02140E' });
+  // il corpo di plastica: due metà e il solco in mezzo. In trasparenza si vedono le lamelle
+  var skin = xr ? { rd: 0.7, m: 'g', op: 0.2 } : { rd: 0.7, m: 's' };
+  add(Object.assign({ t: 'box', p: [0, 0, -TH], s: [W, GY0, TH], c: BODY }, skin));
+  add(Object.assign({ t: 'box', p: [0, GY1, -TH], s: [W, D - GY1, TH], c: BODY }, skin));
+  add(Object.assign({ t: 'box', p: [0.5, GY0 - 0.6, -TH], s: [W - 1, GY1 - GY0 + 1.2, TH - 3.2], c: '#DAD7CF' }, xr ? { m: 'g', op: 0.2 } : { m: 's' }));
+  if (xr) nets().forEach(function (n) { var q = strip(n), railN = n.length === 2 && /^[PM][12]$/.test(n); add({ t: 'box', p: [q[0] + 0.55, q[1] + 0.5, -8.5], s: [q[2] - q[0] - 1.1, q[3] - q[1] - 1, 7.6], c: railN ? (n.charAt(0) === 'P' ? '#D9B8A8' : '#AEB9CF') : '#C9CED6', metal: 1, m: 'b', rd: 0.25 }); });
+  nets().forEach(function (n) {                            // gli aloni: arancione dove arriva la tensione, giallo la lamella che stai guardando
+    var q = strip(n), pts = [[q[0], q[1], 0], [q[2], q[1], 0], [q[2], q[3], 0], [q[0], q[3], 0]];
+    add({ t: 'poly', pts: pts, fill: '#FF7A1A', fo: 0.34, up: 0.03, hole: 'V' + n });
+    add({ t: 'poly', pts: pts, fill: '#FFC918', fo: 0.62, up: 0.05, hole: 'S' + n });
+  });
+  add({ t: 'tex', img: face(), q: [[W, 0, 0.08], [0, 0, 0.08], [0, D, 0.08], [W, D, 0.08]] });
+  // la pila da 9 V, dietro: il filo rosso entra nel binario +, il nero nel −
+  var bx1 = W - 2, bx0 = bx1 - 97, by1 = -5, by0 = by1 - 53, bz = -TH, bt = bz + 35, cy = (by0 + by1) / 2;
+  add({ t: 'box', p: [bx0, by0, bz], s: [97, 53, 35], c: '#252A32', rd: 2.2, m: 's' }, 'bat');
+  add({ t: 'box', p: [bx1 - 20, by0 - 0.05, bz - 0.02], s: [20.05, 53.1, 35.06], c: '#F08A3C', rd: 2.2, m: 's' }, 'bat');
+  add({ t: 'text', o: [(bx0 + bx1) / 2 - 10, cy, bt + 0.1], u: [-1, 0, 0], v: [0, 1, 0], txt: '9 V', size: 15, col: '#F4F2EC', weight: 700, anchor: 'middle' }, 'bat');
+  add({ t: 'box', p: [bx1, cy - 13, bz + 9], s: [5, 26, 17], c: '#17191D', rd: 1.2, m: 's' }, 'bat');       // il cappuccio a pressione coi suoi due fili
+  [[0, RED, 7], [1, '#22262E', -7]].forEach(function (q) {
+    var h = [hx(0), hy(q[0])], a = [bx1 + 5, cy + q[2], bz + 17], pts = [a], i, t, m = [W + 7, -2 + q[0] * 3, 9];
+    for (i = 1; i <= 10; i++) { t = i / 10; pts.push([(1 - t) * (1 - t) * a[0] + 2 * t * (1 - t) * m[0] + t * t * h[0], (1 - t) * (1 - t) * a[1] + 2 * t * (1 - t) * m[1] + t * t * h[1], (1 - t) * (1 - t) * a[2] + 2 * t * (1 - t) * m[2] + t * t * 3.2]); }
+    add({ t: 'cable', pts: pts, col: q[1], w: 1.7, m: 's' }, 'bat');
+    add(P3.wire([[h[0], h[1], -4], [h[0], h[1], 3.4]], 0.34, COPPER, 'b'), 'bat');
+  });
+  // il segno giallo sul foro scelto e il filo che segue il dito
+  add({ t: 'g', dyn: 'cur', hole: 'cur', kids: [{ t: 'disc', c: [0, 0, 0], r: 2.3, fill: '#FFC918', fo: 0.9, up: 0.12 }, { t: 'cyl', c: [0, 0, 0.1], r: 0.9, len: 5, axis: 'z', col: '#FFC918', unlit: 1 }] });
+  add({ t: 'sticks', id: 'prev', col: '#FFC918', r: 0.55, max: 4, over: 1 });
+  for (k in B.items) {
+    it = B.items[k]; var L = legs(it), A = at(L[0]), Z = at(L[L.length - 1]), st = B.st[it.id] || {}, len = Math.hypot(Z[0] - A[0], Z[1] - A[1]), ang = Math.atan2(Z[1] - A[1], Z[0] - A[0]), G = [], pins = [[0, 0], [len, 0]], path = [[A[0], A[1], 2.4], [Z[0], Z[1], 2.4]];
+    var plus = function () { G.push({ t: 'cyl', c: [0, 0, 0.1], r: 0.78, len: 1.5, axis: 'z', col: RED, m: 's' }); };      // il segno rosso alla base della gamba +
+    switch (it.t) {
+      case 'W':
+        path = arc(A, Z, ((parseInt(it.id.slice(1), 10) || 0) % 3) * 1.3);
+        add(P3.wire([[A[0], A[1], -4], [A[0], A[1], 2]], 0.32, COPPER, 'b'), k); add(P3.wire([[Z[0], Z[1], -4], [Z[0], Z[1], 2]], 0.32, COPPER, 'b'), k);
+        add({ t: 'cable', pts: path, col: wireCol(it), w: 1.6, m: 's' }, k); break;
+      case 'R': G = P3.resistor({ pins: pins, dip: 4, run: 3, h: 3, bands: BL.BAND[it.v] }); break;
+      case 'D': G = P3.diode({ pins: pins, dip: 4, run: 2.8, h: 2.8, dir: 1 }); break;
+      case 'LED': G = P3.led({ pins: pins, dip: 4, z0: 4.6, r: 4, col: BL.LHEX[it.col] || BL.LHEX.rosso, lit: 'L' + k, over: 'O' + k, burnt: st.burnt, dir: 1, glow: 15 }); plus(); break;
+      case 'C': G = P3.cap({ pins: pins, dip: 4, z0: 1.4, r: 4, hh: 10, dir: 1 }); plus(); break;
+      case 'BUZ': G = P3.buzzer({ pins: pins, dip: 4, z0: 0.9, r: 6.4, hh: 8.5 }); plus();
+        G.push({ t: 'ring', c: [len / 2, 0, 11], r: 8.5, col: '#FFC918', hole: 'Y' + k }, { t: 'ring', c: [len / 2, 0, 11], r: 11.5, col: '#FFC918', hole: 'Z' + k }); break;
+      case 'LDR': G = P3.ldr({ pins: pins, dip: 4, z0: 4.5, r: 4.2 }); break;
+      case 'Q': G = P3.transistor({ pins: [[0, 0], [PT, 0], [2 * PT, 0]], dip: 4, z0: 5, r: 4.5, hh: 8.5 }); break;      // la faccia piatta guarda chi sta davanti alla basetta
+      case 'PB':                                           // sei millimetri di lato, quattro zampe: due sopra il solco e due sotto
+        var c0 = [(hx(it.a[1]) + hx(it.a[1] + 2)) / 2, (hy(6) + hy(7)) / 2];
+        ops.push(P3.group(P3.button({ pins: [[-5, 0], [5, 0]], bare: 1, f: 1.7, on: it.on, z0: 0.5 }), [c0[0], c0[1], 0], 0, 0, k));
+        L.forEach(function (h) { var p = at(h), sy = p[1] < c0[1] ? -1 : 1; add(P3.wire([[p[0], p[1], -4], [p[0], p[1], 1.6], [p[0], c0[1] + sy * 5.6, 1.6]], 0.42), k); });
+        path = [[at(L[0])[0], c0[1], 4.5], [at(L[2])[0], c0[1], 4.5]]; break;
+    }
+    if (G.length) ops.push(P3.group(G, [A[0], A[1], 0], ang, 0, k));
+    if (S.sel === k) L.forEach(function (h) { var p = at(h); add({ t: 'disc', c: [p[0], p[1], 0], r: 2.2, fill: '#FFC918', fo: 0.75, up: 0.1 }); });
+    if (it.t === 'Q') { add({ t: 'g', hole: 'F' + k, kids: [{ t: 'flow', pts: [[A[0], A[1], 2.4], [Z[0], Z[1], 2.4]] }] }); continue; }
+    add({ t: 'g', hole: 'F' + k, kids: [{ t: 'flow', pts: path }] });
+    add({ t: 'g', hole: 'G' + k, kids: [{ t: 'flow', pts: path.slice().reverse() }] });
+  }
+  return { ops: ops, lo: [-1, -9, -TH], hi: [W + 1, D, 13], center: [W / 2, D / 2 - 3, 0], ink: '#B9E86B', edge: '#081F19', anchors: {}, az: 90, pol: 30 };
+}
+
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    var d = load() || {}, k, sz = Math.max(0, Math.min(COLS.length - 1, d.size | 0)), self = this;
+    setSize(COLS.length - 1);                              // i pezzi salvati si controllano sulla basetta più lunga, poi si sceglie la più corta che li tiene
+    this.B = Bench.create(); this.BAT = { id: 'bat', t: 'BAT', v: 9, dir: 1 };
+    for (k in (d.items || {})) if (sound(d.items[k])) { this.B.items[d.items[k].id] = d.items[k]; if (d.items[k].t === 'PB') d.items[k].on = false; }
+    while (sz < COLS.length - 1 && !this.fitsIn(sz)) sz++;
+    this.size = sz; setSize(sz);
+    this.n = (d.n | 0) + 1; this.seen = !!d.seen;
+    this.press = {}; this.live = false; this.note = null; this.old = null; this.map = {};
+    this.state = { tool: null, sel: null, probe: null, pend: null, hover: null, xray: false, rev: 0, tick: 0, guide: this.seen ? null : 'ask' };
+    LOV.__bread = this;                                    // per le prove
+    this.solve();
+  }
+  fitsIn(sz) { var k, ok = true, n = COLS[sz], items = this.B.items; for (k in items) legs(items[k]).forEach(function (h) { if (h[1] >= n || (rail(h[0]) && h[1] % 6 === 5)) ok = false; }); return ok; }
+  save() { try { localStorage.setItem(SAVE, JSON.stringify({ items: this.B.items, n: this.n, size: this.size, seen: this.seen ? 1 : 0 })); } catch (e) {} }
+  occ() { var o = { '0,0': 'bat', '1,0': 'bat' }, k, items = this.B.items; for (k in items) legs(items[k]).forEach(function (h) { o[key(h)] = k; }); return o; }
+  build() {                                                // le lamelle diventano nodi, i pezzi elementi tra i nodi
+    var B = this.B, map = {}, n = 0, els = [], k, it, L;
+    var nd = function (h) { var q = typeof h === 'string' ? h : netOf(h); if (map[q] == null) map[q] = n++; return map[q]; };
+    els.push({ k: 'bat', it: this.BAT, a: nd('M1'), b: nd('P1'), s: null });
+    for (k in B.items) {
+      it = B.items[k]; L = legs(it);
+      if (it.t === 'PB') {                                 // le zampe della stessa colonna sono unite dentro il pulsante; premuto, unisce le due colonne
+        els.push({ k: k, it: it, a: nd(L[0]), b: nd(L[2]), s: null });
+        els.push({ k: k, it: { id: it.id + ':l', t: 'W' }, a: nd(L[0]), b: nd(L[1]), s: null }); els.push({ k: k, it: { id: it.id + ':r', t: 'W' }, a: nd(L[2]), b: nd(L[3]), s: null });
+      } else if (it.t === 'Q') { els.push({ k: k, it: it, a: nd(L[1]), b: nd(L[2]), s: null, kind: 'QBE' }); els.push({ k: k, it: it, a: nd(L[0]), b: nd(L[2]), s: null, kind: 'QCE', sub: ':c' }); }
+      else els.push({ k: k, it: it, a: nd(L[0]), b: nd(L[1]), s: null });
+    }
+    Bench.link(B, n, els); this.map = map;
+  }
+  solve() {
+    var i; this.B.warn = {}; this.build();
+    for (i = 0; i < 4; i++) Bench.step(this.B, 1 / 240);
+    this.save(); this.kick();
+  }
+  groups(mode) {                                           // quali lamelle sono unite tra loro: 'w' dai soli cavetti, 'c' da qualunque pezzo che conduce, 'b' anche attraverso la pila
+    var p = {}, els = this.B.net ? this.B.net.els : [], inv = {}, k;
+    var root = function (q) { if (p[q] == null) p[q] = q; while (p[q] !== q) { p[q] = p[p[q]]; q = p[q]; } return q; };
+    for (k in this.map) inv[this.map[k]] = k;
+    els.forEach(function (e) {
+      var t = e.kind || e.it.t;
+      if (mode === 'w' ? t !== 'W' : ((t === 'PB' && !e.it.on) || (t === 'BAT' && mode !== 'b'))) return;
+      var a = root(inv[e.a]), b = root(inv[e.b]); if (a !== b) p[a] = b;
+    });
+    return root;
+  }
+  volt(n) { var V = this.B.net && this.B.net.V, m = this.map; return V && m[n] != null && m.M1 != null ? V[m[n]] - V[m.M1] : 0; }
+  liveNets() { var root = this.groups('b'), base = root('M1'), o = {}, k; for (k in this.map) if (root(k) === base && this.volt(k) > 0.3) o[k] = 1; return o; }
+  sign() { var B = this.B, s = '', k, q; for (k in B.st) { q = B.st[k]; s += Math.round((q.i || 0) * 2e3) + (q.burnt ? 'x' : '') + (q.on ? 'o' : '') + ','; } return s + (B.warn.short ? 'S' : ''); }
+  busy() { var k; for (k in this.press) return true; for (k in this.B.items) { var it = this.B.items[k], q = this.B.st[it.id] || {}; if ((it.t === 'C' && Math.abs(q.i || 0) > 2e-5) || (it.t === 'LED' && !q.burnt && Math.abs(q.i || 0) > Bench.I_LED)) return true; } return false; }
+  kick() {
+    var self = this, B = this.B;
+    if (this.live) return;
+    this.live = true; this.calm = 0; this.lastT = 0; this.lastSig = ''; this.shownSig = '';
+    function frame(now) {
+      if (!self.live) return;
+      if (self.__host && !self.__host.isConnected) { self.live = false; BL.beep(false); return; }
+      var dt = self.lastT ? Math.min(50, now - self.lastT) : 16, n = Math.max(1, Math.min(12, Math.round(dt * 0.24))), i, k, it, loud = false, redraw = false, q;
+      self.lastT = now;
+      for (i = 0; i < n; i++) Bench.step(B, 1 / 240);
+      for (k in B.items) {
+        it = B.items[k];
+        if (it.t === 'PB' && it.on && !(now < self.press[k])) { it.on = false; delete self.press[k]; redraw = true; }      // il dito si alza dopo un secondo e mezzo vero, anche se lo schermo va piano
+        if (it.t === 'BUZ' && BL.sounding(it, B.st[it.id] || {})) loud = true;
+      }
+      BL.beep(loud);
+      q = self.sign(); self.calm = q === self.lastSig ? self.calm + 1 : 0; self.lastSig = q;
+      if (redraw) { self.calm = 0; self.shownSig = ''; self.setState({ rev: self.state.rev + 1 }); }      // il pulsante si è rialzato: il calcolo riparte da lì
+      else if (q !== self.shownSig && self.calm > 2) { self.shownSig = q; self.setState({ rev: /x/.test(q) !== /x/.test(self.drawnSig || '') ? self.state.rev + 1 : self.state.rev, tick: self.state.tick + 1 }); self.drawnSig = q; }
+      else self.paint(now);
+      if (self.calm > 50 && !self.busy()) { self.live = false; BL.beep(false); self.paint(now); return; }
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  }
+  shown() {                                                // le lamelle da accendere di giallo: quella del foro toccato, quelle dove entra il pezzo scelto
+    var st = this.state, B = this.B, l = [];
+    if (st.probe) l.push(netOf(st.probe));
+    if (st.pend) l.push(netOf(st.pend));
+    if (st.hover) l.push(netOf(st.hover));
+    if (st.sel && B.items[st.sel]) legs(B.items[st.sel]).forEach(function (h) { l.push(netOf(h)); });
+    if (st.sel === 'bat') l.push('P1', 'M1');
+    return l;
+  }
+  paint(now) {
+    if (!window.LOV3D || !this.__ok) return;
+    var v = BL.lights(this.B, now || 0, {}), st = this.state, k, p = st.hover || st.pend;
+    for (k in this.liveNets()) v['V' + k] = 1;
+    this.shown().forEach(function (n) { v['S' + n] = 1; });
+    v.cur = p ? 1 : 0; if (p) LOV3D.move('cur', hx(p[1]), hy(p[0]), 0);
+    LOV3D.set(v);
+  }
+  say(txt) { this.note = txt; this.setState({ tick: this.state.tick + 1 }); }
+  changed(extra) { this.note = null; this.solve(); var s = { rev: this.state.rev + 1, pend: null, hover: null }, k; for (k in (extra || {})) s[k] = extra[k]; this.setState(s); }
+  drop(k) { var it = this.B.items[k], st = this.B.st; if (!it) return; delete this.B.items[k]; delete st[it.id]; delete st[it.id + ':c']; delete st[it.id + ':l']; delete st[it.id + ':r']; delete this.press[k]; }
+  place(t, a, b) {                                         // un pezzo a due gambe, da foro a foro
+    var occ = this.occ(), d = dist(a, b), lim = SPAN[t], it;
+    if (!isHole(a[0], a[1]) || !isHole(b[0], b[1]) || same(a, b)) return false;
+    if (occ[key(a)] || occ[key(b)]) { this.say('In quel foro c’è già una gamba: ogni foro ne tiene una sola. Usa un altro foro della stessa colonna, tanto sono uniti.'); return false; }
+    if (d < lim[0] - 0.01) { this.say('Troppo vicino: le due gambe devono stare ad almeno ' + lim[0] + ' fori l’una dall’altra.'); return false; }
+    if (d > lim[1] + 0.01) { this.say('Troppo lontano: le gambe di questo pezzo arrivano al massimo a ' + lim[1] + ' fori di distanza. Per andare più in là usa un cavetto.'); return false; }
+    it = BL.make(t, 'b' + (this.n++)); it.a = a; it.b = b; if (it.dir != null) it.dir = 1;
+    this.B.items[it.id] = it; this.changed({ sel: null, probe: null });
+    return true;
+  }
+  placeAt(t, h) {                                          // un pezzo con più zampe: basta un tocco
+    var occ = this.occ(), it = BL.make(t, 'b' + this.n), L;
+    if (t === 'PB') { it.a = [6, Math.min(h[1], N - 3)]; }
+    else { if (rail(h[0])) { this.say('Il transistor va nelle colonne: tre zampe in tre colonne vicine, mai nei binari.'); return false; } it.a = [h[0], Math.min(h[1], N - 3)]; it.dir = 1; }
+    L = legs(it);
+    if (L.some(function (q) { return occ[key(q)]; })) { this.say('Lì non c’è posto: ' + (t === 'PB' ? 'al pulsante servono i fori e ed f di due colonne, una sì e una no.' : 'al transistor servono tre fori liberi in fila.')); return false; }
+    this.n++; this.B.items[it.id] = it; this.changed({ sel: null, probe: null });
+    return true;
+  }
+  near(pt) {                                               // un pezzo a due gambe che passa sotto il dito
+    var items = this.B.items, best = null, bd = 0.5 * PT, k, L, a, b, t, d, dx, dy;
+    if (!pt) return null;
+    for (k in items) { L = legs(items[k]); a = at(L[0]); b = at(L[L.length - 1]); dx = b[0] - a[0]; dy = b[1] - a[1]; t = Math.max(0, Math.min(1, ((pt.x - a[0]) * dx + (pt.y - a[1]) * dy) / (dx * dx + dy * dy || 1))); d = Math.hypot(pt.x - a[0] - dx * t, pt.y - a[1] - dy * t); if (d < bd) { bd = d; best = k; } }
+    return best;
+  }
+  push(k) { var it = this.B.items[k]; if (!it || it.t !== 'PB') return; it.on = true; this.press[k] = performance.now() + 1600; this.note = null; this.kick(); this.setState({ sel: k, probe: null, rev: this.state.rev + 1 }); }
+  tap(tag, pt) {
+    var st = this.state, B = this.B, h = holeAt(pt), occ = this.occ(), it = tag && (B.items[tag] || tag === 'bat') ? tag : null, t = st.tool;
+    BL.audio(true);                                        // il primo tocco dà il permesso di suonare
+    if (t && t !== 'X') {
+      if (!h) { this.say('Tocca un foro della basetta.'); return; }
+      if (t === 'PB' || t === 'Q') { this.placeAt(t, h); return; }
+      if (occ[key(h)]) { this.say('In quel foro c’è già una gamba: ogni foro ne tiene una sola. Usa un altro foro della stessa colonna, tanto sono uniti.'); return; }
+      if (!st.pend) { this.note = null; this.setState({ pend: h, probe: null, sel: null }); return; }
+      if (same(st.pend, h)) { this.note = null; this.setState({ pend: null }); return; }
+      if (!this.place(t, st.pend, h)) this.setState({ pend: null });
+      return;
+    }
+    if (!it && h && occ[key(h)]) it = occ[key(h)];           // un foro con dentro una gamba: è il suo pezzo
+    if (!it && (t === 'X' || !h || Math.hypot(hx(h[1]) - pt.x, hy(h[0]) - pt.y) > 0.3 * PT)) it = this.near(pt);      // tra un foro e l'altro: il pezzo che passa lì sopra
+    if (t === 'X') {
+      if (it && it !== 'bat') { this.drop(it); this.changed({ sel: null, probe: null }); }
+      else this.say(it === 'bat' ? 'La pila resta: è lei che fa girare la corrente.' : 'Tocca un pezzo o un cavetto per toglierlo.');
+      return;
+    }
+    this.note = null;
+    if (it && it !== 'bat' && B.items[it].t === 'PB') { this.push(it); return; }
+    if (it) { this.setState({ sel: it, probe: null }); return; }
+    this.setState({ sel: null, probe: h || null });
+  }
+  grab(pt) { var t = this.state.tool, h; if (!t || !SPAN[t]) return null; h = holeAt(pt, 0.55); return h && !this.occ()[key(h)] ? { a: h } : null; }      // col pezzo in mano, un dito che parte da un foro lo stende fino a dove si alza
+  drag(g, pt) {
+    var h = holeAt(pt, 0.7), a = at(g.a), self = this;
+    if (!pt) return;
+    LOV3D.sticks('prev', [[a[0], a[1], 2.2, h ? hx(h[1]) : pt.x, h ? hy(h[0]) : pt.y, 2.2]]);
+    if (!same(h, g.to) || !this.state.pend) { g.to = h; self.note = null; self.setState({ pend: g.a, hover: h && !same(h, g.a) ? h : null, probe: null, sel: null }); }
+  }
+  leave(g, pt) {
+    var h = holeAt(pt, 0.7);
+    LOV3D.sticks('prev', []);
+    if (h && !same(h, g.a)) { if (!this.place(this.state.tool, g.a, h)) this.setState({ pend: null, hover: null }); }
+    else this.setState({ pend: null, hover: null });
+  }
+  // ---------------------------------------------------------------- che cosa sta succedendo sulla basetta
+  diagnose() {
+    var B = this.B, items = B.items, self = this, k, it, st, L, n = Object.keys(items).length, lit = null, buzz = false, m, wr = this.groups('w'), all = this.groups('c'), use = {}, lone = null;
+    if (!n) return { title: 'La tua breadboard', text: 'Scegli un pezzo e infilalo: tocca il foro della prima gamba, poi quello della seconda. Oppure tocca un foro per vedere con quali è unito.' };
+    if (B.warn.short) return { warn: 1, title: 'Cortocircuito!', text: 'Il + e il − della pila sono uniti senza niente in mezzo: la pila si scarica di colpo e scalda. Togli il cavetto che li unisce.' };
+    for (k in items) { it = items[k]; st = B.st[it.id] || {}; if (it.t === 'LED' && st.burnt) return { warn: 1, title: 'LED bruciato', text: 'Ha preso troppa corrente: niente la frenava. Tocca il LED per metterne uno nuovo e dagli una resistenza in fila, almeno 220 Ω.' }; }
+    for (k in items) {
+      it = items[k]; L = legs(it);
+      if (it.t !== 'PB' && it.t !== 'Q' && netOf(L[0]) === netOf(L[1])) return { warn: 1, title: 'Gambe sulla stessa lamella', text: cap(ART[it.t]) + ' tra ' + holeName(L[0]) + ' e ' + holeName(L[1]) + ' ha le due gambe sulla stessa lamella: ' + (it.t === 'W' ? 'non unisce niente di nuovo.' : 'la corrente passa dal metallo e salta il pezzo.') + ' Sposta una gamba in un’altra colonna.' };
+      if (it.t === 'Q' && rail(L[0][0])) continue;
+    }
+    for (k in items) { it = items[k]; st = B.st[it.id] || {}; if (it.t === 'LED' && !st.on && (st.v || 0) < -1.5) return { warn: 1, title: 'LED al contrario', text: 'La gamba col segno rosso, il +, deve stare dalla parte da cui arriva il + della pila. Tocca il LED e scegli Gira.' }; }
+    for (k in items) { it = items[k]; st = B.st[it.id] || {}; if (it.t === 'LED' && Math.abs(st.i || 0) > 0.001) lit = lit && Math.abs((B.st[lit.id] || {}).i) >= Math.abs(st.i) ? lit : it; if (it.t === 'BUZ' && BL.sounding(it, st)) buzz = true; }
+    m = Math.abs((B.st.bat || {}).i || 0);
+    if (lit) { st = B.st[lit.id]; return Math.abs(st.i) > Bench.I_LED ? { warn: 1, title: 'Troppa corrente nel LED', text: 'Ci passano ' + ma(st.i) + ' mA: regge poco e poi si brucia. Mettigli in fila una resistenza più grande.' } : { title: 'Il LED è acceso', text: 'Ci passano ' + ma(st.i) + ' mA. La corrente esce dal +, attraversa i pezzi una colonna dopo l’altra e torna al −.' + (buzz ? ' E il cicalino suona.' : '') }; }
+    if (buzz) return { title: 'Il cicalino suona', text: 'Gli arrivano più di 2,5 V nel verso giusto. Dalla pila escono ' + ma(m) + ' mA.' };
+    if (m > 0.0005) return { title: 'La corrente gira', text: 'Dalla pila escono ' + ma(m) + ' mA: il giro è chiuso dal + al −.' };
+    // niente corrente: perché?
+    for (k in items) legs(items[k]).forEach(function (h) { var q = netOf(h); (use[q] = use[q] || []).push(items[k].t === 'PB' ? null : h); });
+    if ((use.P2 || use.M2) && ((use.P2 && wr('P2') !== wr('P1')) || (use.M2 && wr('M2') !== wr('M1')))) return { warn: 1, title: 'Binari in basso senza pila', text: 'La pila è attaccata solo ai binari in alto. Per usare quelli in basso uniscili con due cavetti: + con + e − con −.' };
+    if (!use.P1 && !(use.P2 && wr('P2') === wr('P1'))) return { title: 'Manca il +', text: 'Nessun pezzo prende corrente dal binario +. Porta un cavetto dal binario + alla colonna da cui parte il circuito.' };
+    if (!use.M1 && !(use.M2 && wr('M2') === wr('M1'))) return { title: 'Manca il ritorno', text: 'La corrente non ha la strada per tornare alla pila. Porta un cavetto dall’ultima colonna del circuito al binario −.' };
+    for (k in use) if (!lone && use[k].length === 1 && use[k][0] && /^[TB]/.test(k)) lone = use[k][0];
+    if (lone) return { title: 'Una gamba è sola', text: 'La gamba in ' + holeName(lone) + ' è sola nella sua colonna: lì deve entrare anche il pezzo che viene dopo, se no la corrente si ferma.' };
+    if (all('P1') !== all('M1')) return { title: 'Il giro è aperto', text: 'Dal + al − non c’è una strada continua. Segui i pezzi: ognuno deve finire nella colonna dove comincia il successivo.' };
+    return { title: 'Niente corrente', text: 'Il giro c’è, ma qualcosa lo blocca: un LED o un diodo girati, oppure un pulsante non premuto.' };
+  }
+  // ---------------------------------------------------------------- la guida: a che punto siamo
+  stepDone(g) {
+    var B = this.B, items = B.items, st = this.state, k, it, L, wr = this.groups('w'), plus = wr('P1'), self = this, far = {}, ok = false, a, b;
+    switch (g.k) {
+      case 'strisce': return !!st.probe && !rail(st.probe[0]);
+      case 'binari': return !!st.probe && rail(st.probe[0]);
+      case 'solco': for (k in items) { it = items[k]; if (it.t === 'W' && /^[TB]/.test(netOf(it.a)) && /^[TB]/.test(netOf(it.b)) && netOf(it.a).charAt(0) !== netOf(it.b).charAt(0)) return true; } return false;
+      case 'piu': for (k in this.map) if (/^[TB]/.test(k) && wr(k) === plus) return true; return false;
+    }
+    for (k in items) { it = items[k]; if (it.t !== 'R') continue; a = wr(netOf(it.a)); b = wr(netOf(it.b)); if ((a === plus) !== (b === plus)) far[a === plus ? b : a] = 1; }      // le resistenze che partono dal +: dove finiscono
+    if (g.k === 'res') { for (k in far) return true; return false; }
+    if (g.k === 'led') { for (k in items) { it = items[k]; if (it.t === 'LED' && far[wr(netOf(it.a))] && wr(netOf(it.b)) !== wr(netOf(it.a))) ok = true; } return ok; }
+    if (g.k === 'meno') { for (k in items) { it = items[k]; if (it.t === 'LED' && !(B.st[it.id] || {}).burnt && Math.abs((B.st[it.id] || {}).i || 0) > 0.001) ok = true; } return ok; }
+    return false;
+  }
+  stepHint(g) {                                            // l'errore tipico di questo passo, se c'è
+    var items = this.B.items, wr = this.groups('w'), plus = wr('P1'), far = {}, k, it, a, b;
+    if (g.k !== 'led' && g.k !== 'meno') return null;
+    for (k in items) { it = items[k]; if (it.t !== 'R') continue; a = wr(netOf(it.a)); b = wr(netOf(it.b)); if ((a === plus) !== (b === plus)) far[a === plus ? b : a] = 1; }
+    for (k in items) { it = items[k]; if (it.t === 'LED' && far[wr(netOf(it.b))] && !far[wr(netOf(it.a))]) return 'Il LED è girato: la gamba col segno rosso deve stare nella colonna dove finisce la resistenza. Toccalo e scegli Gira.'; }
+    return null;
+  }
+  renderVals() {
+    var st = this.state, B = this.B, self = this, v = {}, items = B.items, sel = st.sel && (items[st.sel] || st.sel === 'bat') ? st.sel : null, it = sel && sel !== 'bat' ? items[sel] : null, s = it ? (B.st[it.id] || {}) : null, acts = [], n = Object.keys(items).length;
+    var act = function (label, pick, o) { o = o || {}; acts.push({ label: label, pick: pick, aria: o.aria || label, flex: o.main ? '1 1 0' : 'none', pad: o.main ? '0 8px' : '0 11px', font: o.main ? '700 17px/20px' : '600 16px/20px',
+      bg: o.main ? 'linear-gradient(180deg,#FFD84A,#F7BB00)' : OFF, fg: o.main ? '#1A1300' : '#F4F2EC', bd: o.main ? '#FFE38A' : 'rgba(255,255,255,.13)', sh: o.main ? 'inset 0 1px 0 rgba(255,255,255,.6),0 2px 0 #8C6A00' : SHOFF, ml: o.right ? 'auto' : '0' }); };
+    var edit = function (f) { return function () { f(items[sel]); self.changed({}); }; };
+    var cycle = function (list, cur) { return list[(list.indexOf(cur) + 1) % list.length]; };
+    var guide = typeof st.guide === 'number' ? GUIDE[st.guide] : null, done, hint, dg, L, tool = st.tool, volts, amps, bs = B.st.bat || {};
+    var leave = function () { self.seen = true; self.save(); self.note = null; self.setState({ guide: null, tool: null, probe: null, pend: null }); };
+    this.xr = st.xray || !!(guide && guide.xray);
+    // gli strumenti: il pezzo scelto, altrimenti la pila
+    if (it) { if (it.t === 'Q') s = B.st[it.id + ':c'] || {}; volts = Math.abs(s.v || 0); amps = Math.abs(s.i || 0); }
+    else { amps = Math.abs(bs.i || 0); volts = Math.max(0, 9 - amps * Bench.rint(this.BAT)); }
+    var vt = Math.min(99.9, volts).toFixed(1), at2 = String(Math.min(999, Math.round(amps * 1000)));
+    v.vDigits = BL.lcd((vt.length < 4 ? ' ' : '') + vt); v.aDigits = BL.lcd(('   ' + at2).slice(-3)); v.aUnit = 'mA';
+    v.vAria = 'Tensione: ' + vt.replace('.', ',') + ' volt'; v.aAria = 'Corrente: ' + at2 + ' milliampere';
+    v.sizeLabel = N + ' col.'; v.sizeUnit = ''; v.sizeAria = 'Basetta da ' + N + ' colonne. Tocca per cambiare lunghezza';
+    v.grow = function () { var i = self.size; do { i = (i + 1) % COLS.length; } while (!self.fitsIn(i) && i !== self.size); self.size = i; setSize(i); self.note = null; self.changed({ probe: null, sel: null }); };
+    v.warn = false;
+    if (st.guide === 'ask') {
+      v.title = 'Breadboard'; v.text = 'Una basetta piena di fori dove i pezzi si infilano e si tolgono senza saldare: è così che si prova un circuito prima di farne una scheda. La pila da 9 V è già attaccata ai binari in alto.';
+      act('Impara a usarla', function () { self.seen = true; self.save(); self.setState({ guide: 0, tool: null, sel: null, probe: null, pend: null }); }, { main: true });
+      act('Prova da te', leave);
+    } else if (this.note) { v.title = tool ? NAME[tool] : 'Così no'; v.text = this.note; v.warn = true; }
+    else if (it) {
+      L = legs(it);
+      var A = holeName(L[0]), Z = holeName(L[L.length - 1]), flow = Math.abs(s.i || 0) > 0.0005;
+      switch (it.t) {
+        case 'W': v.title = 'Cavetto'; v.text = 'Unisce ' + A + ' e ' + Z + ': adesso sono un punto solo.' + (flow ? ' Ci passano ' + ma(s.i) + ' mA.' : ''); break;
+        case 'R': v.title = 'Resistenza da ' + fmt('R', it.v); v.text = 'Tra ' + A + ' e ' + Z + '. ' + (flow ? 'Ci passano ' + ma(s.i) + ' mA e ai suoi capi cadono ' + num(Math.abs(s.v), 1) + ' V.' : 'Adesso non ci passa corrente.');
+          act(fmt('R', it.v), edit(function (q) { q.v = cycle(BL.VALS.R, q.v); }), { aria: 'Cambia il valore: adesso ' + fmt('R', it.v) }); break;
+        case 'LED': v.title = 'LED ' + it.col;
+          v.text = 'Gamba + (segno rosso) in ' + A + ', gamba − in ' + Z + '. ' + (s.burnt ? 'È bruciato: ha preso troppa corrente.' : flow ? 'Acceso: ci passano ' + ma(s.i) + ' mA.' : (s.v || 0) < -1.5 ? 'È al contrario: girato così non lascia passare niente.' : 'Spento: la corrente non gli arriva.');
+          if (s.burnt) act('Mettine uno nuovo', function () { delete B.st[it.id]; self.changed({}); }, { main: true });
+          act('Gira', edit(function (q) { var x = q.a; q.a = q.b; q.b = x; }), { aria: 'Gira il LED: scambia le due gambe' });
+          act(cap(it.col), edit(function (q) { q.col = cycle(BL.LCOL, q.col); }), { aria: 'Cambia colore: adesso ' + it.col }); break;
+        case 'PB': v.title = 'Pulsante'; v.text = 'A cavallo del solco: dentro, le zampe della stessa colonna sono già unite. Premuto, unisce la colonna ' + (it.a[1] + 1) + ' alla ' + (it.a[1] + 3) + '.' + (it.on ? ' Adesso è premuto.' : '');
+          act('Premi', function () { self.push(sel); }, { main: true }); break;
+        case 'BUZ': v.title = 'Cicalino'; v.text = 'Gamba + (segno rosso) in ' + A + ', gamba − in ' + Z + '. ' + (BL.sounding(it, s) ? 'Suona: gli arrivano ' + num(Math.abs(s.v), 1) + ' V.' : 'Zitto: gli servono almeno 2,5 V, e nel verso giusto.');
+          act('Gira', edit(function (q) { var x = q.a; q.a = q.b; q.b = x; })); break;
+        case 'C': v.title = 'Condensatore da ' + fmt('C', it.v); v.text = 'Gamba + (segno rosso) in ' + A + ', gamba − (fascia chiara) in ' + Z + '. Adesso è carico a ' + num(Math.abs(s.vc || 0), 1) + ' V.';
+          act(fmt('C', it.v), edit(function (q) { q.v = cycle(BL.VALS.C, q.v); }), { aria: 'Cambia il valore: adesso ' + fmt('C', it.v) }); act('Gira', edit(function (q) { var x = q.a; q.a = q.b; q.b = x; })); break;
+        case 'D': v.title = 'Diodo'; v.text = 'Lascia passare la corrente solo da ' + A + ' verso ' + Z + ': la fascia chiara segna l’uscita.' + (flow ? ' Adesso ci passano ' + ma(s.i) + ' mA.' : '');
+          act('Gira', edit(function (q) { var x = q.a; q.a = q.b; q.b = x; })); break;
+        case 'LDR': v.title = 'Fotoresistenza'; v.text = 'Tra ' + A + ' e ' + Z + '. ' + (it.dark ? 'Al buio fa molta resistenza' : 'Alla luce fa poca resistenza') + (flow ? ': ci passano ' + ma(s.i) + ' mA.' : '.');
+          act(it.dark ? 'Fai luce' : 'Fai buio', edit(function (q) { q.dark = !q.dark; })); break;
+        case 'Q': v.title = 'Transistor'; v.text = 'Tre zampe in tre colonne: collettore in ' + holeName(L[it.dir > 0 ? 0 : 2]) + ', base in ' + holeName(L[1]) + ', emettitore in ' + holeName(L[it.dir > 0 ? 2 : 0]) + '. ' + (amps > 0.0005 ? 'Conduce: ' + ma(amps) + ' mA dal collettore all’emettitore.' : 'Spento: alla base non arriva corrente.');
+          act('Gira', edit(function (q) { q.dir = -q.dir; }), { aria: 'Gira il transistor: scambia collettore ed emettitore' }); break;
+      }
+      act('Togli', function () { self.drop(sel); self.changed({ sel: null }); }, { right: true });
+    } else if (sel === 'bat') { v.title = 'Pila da 9 V'; v.text = 'Il filo rosso entra nel binario + in alto, il nero nel binario −: da lì la tensione arriva a tutti i fori di quelle due file. Adesso dà ' + ma(amps) + ' mA.'; }
+    else if (guide) {
+      done = this.stepDone(guide); hint = done ? null : this.stepHint(guide); dg = done || hint ? null : this.diagnose();
+      v.title = (st.guide + 1) + ' di ' + GUIDE.length + ' · ' + guide.name;
+      if (done) v.text = guide.done;
+      else if (hint) { v.text = hint; v.warn = true; }
+      else if (dg && dg.warn) { v.title = dg.title; v.text = dg.text; v.warn = true; }
+      else v.text = st.pend ? 'Prima gamba in ' + holeName(st.pend) + (st.hover ? ', seconda in ' + holeName(st.hover) + '.' : '. Ora tocca il foro per la seconda.') : guide.text;
+      if (done) act(st.guide === GUIDE.length - 1 ? 'Ora prova da te' : 'Avanti', function () { if (st.guide === GUIDE.length - 1) leave(); else { self.note = null; self.setState({ guide: st.guide + 1, probe: null, pend: null }); } }, { main: true });
+      act('Esci dalla guida', leave, { right: true });
+    } else if (tool) {
+      v.title = NAME[tool];
+      v.text = st.pend ? 'Prima gamba in ' + holeName(st.pend) + (st.hover ? ', seconda in ' + holeName(st.hover) + '.' : '. Ora tocca il foro per la seconda.') : (TOOLS.filter(function (q) { return q.t === tool; })[0] || {}).hint || '';
+    } else if (st.probe) {
+      var pn = netOf(st.probe), pv = this.liveNets()[pn] ? this.volt(pn) : 0;
+      if (rail(st.probe[0])) { v.title = cap(railName(pn)); v.text = 'Tutta la fila è una sola lamella, da un capo all’altro della basetta. ' + (pn === 'P1' ? 'Qui entra il filo rosso della pila.' : pn === 'M1' ? 'Qui entra il filo nero della pila.' : this.groups('w')(pn) === this.groups('w')(pn.charAt(0) + '1') ? 'Un cavetto la unisce al binario in alto, quindi la pila arriva anche qui.' : 'La pila qui non arriva finché non la unisci al binario in alto con un cavetto.'); }
+      else {
+        var r0 = st.probe[0] < 7 ? 2 : 7, others = [0, 1, 2, 3, 4].map(function (q) { return [r0 + q, st.probe[1]]; }).filter(function (q) { return !same(q, st.probe); }).map(holeName);
+        v.title = 'Foro ' + holeName(st.probe); v.text = 'Sta sulla stessa lamella di ' + others.slice(0, 3).join(', ') + (others[3].charAt(0) === 'e' ? ' ed ' : ' e ') + others[3] + '. Le colonne vicine e quella oltre il solco non le tocca.' + (pv > 0.3 ? ' Qui adesso ci sono ' + num(pv, 1) + ' V.' : '');
+      }
+    } else { dg = this.diagnose(); v.title = dg.title; v.text = dg.text; v.warn = !!dg.warn; }
+    if (!guide && st.guide !== 'ask' && !it && !tool) {
+      act(st.xray ? 'Richiudi' : 'Guarda dentro', function () { self.setState({ xray: !st.xray, rev: st.rev + 1 }); }, { aria: st.xray ? 'Rimetti la plastica opaca' : 'Guarda le lamelle sotto la plastica' });
+      act('Guida', function () { self.note = null; self.setState({ guide: 0, tool: null, sel: null, probe: null, pend: null }); }, { aria: 'Impara a usare la breadboard passo passo' });
+      if (n) act('Svuota', function () { self.old = JSON.parse(JSON.stringify(items)); Object.keys(items).forEach(function (q) { self.drop(q); }); self.changed({ sel: null, probe: null }); }, { right: true, aria: 'Togli tutti i pezzi dalla basetta' });
+      else if (this.old) act('Rimetti', function () { var o = self.old, q; self.old = null; for (q in o) if (sound(o[q]) && self.fitsIn(self.size)) items[q] = o[q]; self.changed({}); }, { right: true, aria: 'Rimetti i pezzi com’erano prima di svuotare' });
+    }
+    v.plain = !guide && st.guide !== 'ask';            // durante la guida gli strumenti lasciano il posto alle spiegazioni
+    v.titleColor = v.warn ? '#FF9B85' : '#F4F2EC';
+    v.acts = acts;
+    v.tools = TOOLS.map(function (t) {
+      var on = st.tool === t.t;
+      return { pressed: String(on), pick: function () { self.note = null; self.setState({ tool: on ? null : t.t, sel: null, pend: null, hover: null, probe: null }); },
+        bg: on ? ON : OFF, sh: on ? SHON : SHOFF, led: on ? '#FFC918' : '#4A4F57', glow: on ? '0 0 6px #FFC918' : 'none', fg: on ? '#FFC918' : '#F4F2EC' };
+    });
+    this.__sel = sel;
+    return v;
+  }
+  afterDraw(host) {
+    var self = this, st = this.state, k = st.rev + '|' + (this.__sel || '') + '|' + this.size + '|' + (this.xr ? 1 : 0);
+    this.__host = host;
+    if (!window.LOV3D) { no3d(host); return; }
+    if (this.__drawn !== k || !this.__ok) {
+      this.__ok = LOV3D.show(host.querySelector('.stage3d'), drawing({ B: this.B, sel: this.__sel, xray: this.xr }), null, { top: 84, bottom: 30, planeZ: 0, polMin: 4,
+        onTap: function (tag, pt) { self.tap(tag, pt); }, onGrab: function (tag, pt) { return self.grab(pt); }, onDrag: function (g, pt) { self.drag(g, pt); }, onDrop: function (g, pt) { self.leave(g, pt); } });
+      this.__drawn = k;
+      if (!this.__ok) { no3d(host); return; }
+    }
+    this.paint(performance.now());
+    LOV3D.sync();
+  }
+}
+LOV.logic['breadboard'] = Component;
+LOV.bread = { holeName: holeName, netOf: netOf, legs: legs, hx: hx, hy: hy, COLS: COLS };
 })();
 /* LearnOnVolt: la scheda come la vede un programma di progetto.
    Le misure sono in mezzi passi (1,27 mm), così i piedini cadono sulla griglia da 2,54. x va a destra, y verso chi guarda, viste da sopra.
@@ -3682,7 +4241,7 @@ const Pcb = (() => {
   function free(D, p, but) { if (!inside(D, p)) return false; const b = box(p); for (const q of D.parts) if (q !== p && q !== but && hit(b, box(q))) return false; return true; }      // il pezzo sta dentro la scheda e non pesta gli altri?
 
   // ---------------------------------------------------------------- dal circuito ai collegamenti
-  const ends = (k) => { const [o, x, y] = k.split(','); return o === 'h' ? [[+x, +y], [+x + 1, +y]] : [[+x, +y], [+x, +y + 1]]; };
+  const ends = (k) => { const [o, x, y] = k.split(','), X = +x, Y = +y; switch (o) { case 'h': return [[X, Y], [X + 1, Y]]; case 'v': return [[X, Y], [X, Y + 1]]; case 'H': return [[X, Y], [X + 2, Y]]; case 'V': return [[X, Y], [X, Y + 2]]; case 'd': return [[X, Y], [X + 1, Y + 1]]; default: return [[X, Y + 1], [X + 1, Y]]; } };      // i lati del banco: corti, lunghi, diagonali (vedi bench.js)
   function fromBench(items) {
     const par = {}, key = (p) => { const k = p[0] + ',' + p[1]; if (par[k] == null) par[k] = k; return k; };
     const find = (k) => { while (par[k] !== k) { par[k] = par[par[k]]; k = par[k]; } return k; };
@@ -4924,7 +5483,7 @@ class Component extends DCLogic {
     v.picking = ph === 'scegli'; v.working = !v.picking; v.making = ph === 'fabbrica'; v.testing = ph === 'prova'; v.bare = ph === 'pezzi' && S.src === 'vuota'; v.warn = false; v.hasColors = v.hasFinish = v.hasName = v.listing = false; v.told = true; v.steps = []; v.kits = []; v.text = ''; v.title = '';
     v.sh = v.picking ? 394 : v.making ? 394 : v.testing ? 330 : v.bare ? 344 : 240;
     v.cls = v.bare ? 'libera' : '';                       // col pannello dei pezzi il foglio è più alto, e ancora di più dove i pezzi stanno su tre file
-    v.hasSize = ph === 'pezzi'; v.hasFlip = v.making || v.testing; v.sizeLabel = D ? mmOf(D.W) + ' × ' + mmOf(D.H) + ' mm' : ''; v.sizeAria = 'Scheda da ' + (D ? mmOf(D.W) + ' per ' + mmOf(D.H) : '') + ' millimetri. Tocca per allargarla o stringerla';
+    v.hasSize = ph === 'pezzi'; v.hasFlip = v.making || v.testing; v.sizeLabel = D ? mmOf(D.W) + ' × ' + mmOf(D.H) : ''; v.sizeUnit = 'mm'; v.sizeAria = 'Scheda da ' + (D ? mmOf(D.W) + ' per ' + mmOf(D.H) : '') + ' millimetri. Tocca per allargarla o stringerla';
     v.grow = function () { self.grow(); };
     v.flip = function () { var q = LOV3D.pose(); LOV3D.goTo(null, q && q.pol > 90 ? 48 : 138); self.lastPose = null; };
     var i0 = PHASES.map(function (q) { return q[0]; }).indexOf(ph);
