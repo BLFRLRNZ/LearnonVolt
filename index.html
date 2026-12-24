@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="version" content="0.12">
+<meta name="version" content="0.13">
 <title>LearnOnVolt</title>
 <meta name="description" content="Impara l’elettricità in tre laboratori 3D: i circuiti sul banco, l’impianto di casa e le schede elettroniche. Ogni lezione fa comparire un pezzo e te lo fa provare.">
 <meta name="theme-color" content="#081F19">
@@ -56,6 +56,8 @@ a:focus-visible,button:focus-visible{outline:3px solid #FFC918;outline-offset:2p
 .stage3d:active{cursor:grabbing}
 body[data-mode=wide] #strip{display:none}
 .bench{--sh:394px}
+.undo{position:absolute;left:16px;top:66px;display:flex;gap:8px}
+#app[data-mode=wide] .undo{top:72px}
 #app[data-rows="3"] .bench{--sh:447px}
 .pal{flex:none;display:flex;gap:6px;margin-top:10px}
 .pal .fix{flex:none;display:grid;grid-template-rows:48px 48px;gap:5px;width:56px}
@@ -508,7 +510,7 @@ noscript p{position:fixed;left:0;right:0;top:40%;margin:0;padding:0 24px;text-al
 </section>
 <section style="margin-top:28px">
 <button type="button" onClick="{{ reset }}" class="key" style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:8px;padding:0;border:1px solid rgba(255,255,255,.13);border-radius:13px;background:linear-gradient(180deg,#30343B,#23262C);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 2px 0 rgba(0,0,0,.55);color:#F4F2EC;cursor:pointer;text-decoration:none;width:100%;min-height:48px;padding:0 14px;font:600 16px/20px Barlow,Arial,sans-serif;color:{{ resetFg }}">{{ resetLabel }}</button>
-<p style="margin:18px 0 0;text-align:center;font:400 14px/18px Barlow,Arial,sans-serif;color:#979BA3">LearnOnVolt, versione 0.12</p>
+<p style="margin:18px 0 0;text-align:center;font:400 14px/18px Barlow,Arial,sans-serif;color:#979BA3">LearnOnVolt, versione 0.13</p>
 </section>
 </div>
 <nav aria-label="Sezioni" style="position:absolute;left:0;right:0;bottom:0;height:67px;box-sizing:border-box;padding:6px 16px 12px;background:rgba(17,19,23,.92);border-top:1px solid rgba(255,255,255,.12);display:grid;grid-template-columns:repeat(4, minmax(0, 1fr))"><a href="#/" style="height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font:600 13px/16px Barlow,Arial,sans-serif;color:#979BA3;text-decoration:none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5z"></path><path d="m3 13 9 5 9-5"></path></svg>Laboratori</a><a href="#/banco" style="height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font:600 13px/16px Barlow,Arial,sans-serif;color:#979BA3;text-decoration:none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3 8h18v4H3zM6 12v8M18 12v8"></path></svg>Banco</a><a href="#/atlante" style="height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font:600 13px/16px Barlow,Arial,sans-serif;color:#979BA3;text-decoration:none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h5v16H4z"></path><path d="M9 4h4v16H9z"></path><path d="m14.5 5 3.8-1 3.2 15-3.8 1z"></path></svg>Atlante</a><a href="#/percorso" aria-current="page" style="height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font:600 13px/16px Barlow,Arial,sans-serif;color:#F4F2EC;text-decoration:none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 21h18"></path><path d="M6 17v-5"></path><path d="M11 17V7"></path><path d="M16 17v-8"></path><path d="M21 17V4"></path></svg>Percorso</a></nav>
@@ -523,6 +525,7 @@ noscript p{position:fixed;left:0;right:0;top:40%;margin:0;padding:0 24px;text-al
 <nav class="duo" aria-label="Che cosa vuoi fare sul banco" style="box-sizing:border-box;height:44px;padding:3px;border-radius:14px;border:1px solid rgba(255,255,255,.13);background:#17191D;box-shadow:inset 0 2px 3px rgba(0,0,0,.65)"><a href="#/banco" aria-current="page" class="key" style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:8px;padding:0;border:1px solid rgba(255,255,255,.13);border-radius:13px;background:linear-gradient(180deg,#30343B,#23262C);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 2px 0 rgba(0,0,0,.55);color:#F4F2EC;cursor:pointer;text-decoration:none;border-radius:11px;border-color:transparent;min-width:0;padding:0 7px;font:600 var(--tf,17px)/20px 'Barlow Semi Condensed',Arial,sans-serif;color:#1A1300;background:linear-gradient(180deg,#FFD84A,#F7BB00);box-shadow:inset 0 1px 0 rgba(255,255,255,.6)">Circuito</a><a href="#/banco/breadboard" class="key" style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:8px;padding:0;border:1px solid rgba(255,255,255,.13);border-radius:13px;background:linear-gradient(180deg,#30343B,#23262C);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 2px 0 rgba(0,0,0,.55);color:#F4F2EC;cursor:pointer;text-decoration:none;border-radius:11px;border-color:transparent;min-width:0;padding:0 7px;font:600 var(--tf,17px)/20px 'Barlow Semi Condensed',Arial,sans-serif;background:transparent;box-shadow:none;color:#F4F2EC">Breadboard</a><a href="#/banco/pcb" class="key" style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:8px;padding:0;border:1px solid rgba(255,255,255,.13);border-radius:13px;background:linear-gradient(180deg,#30343B,#23262C);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 2px 0 rgba(0,0,0,.55);color:#F4F2EC;cursor:pointer;text-decoration:none;border-radius:11px;border-color:transparent;min-width:0;padding:0 7px;font:600 var(--tf,17px)/20px 'Barlow Semi Condensed',Arial,sans-serif;background:transparent;box-shadow:none;color:#F4F2EC">PCB</a></nav>
 <button type="button" onClick="{{ grow }}" aria-label="{{ sizeAria }}" class="key" style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:8px;padding:0;border:1px solid rgba(255,255,255,.13);border-radius:13px;background:linear-gradient(180deg,#30343B,#23262C);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 2px 0 rgba(0,0,0,.55);color:#F4F2EC;cursor:pointer;text-decoration:none;height:44px;padding:0 11px;flex:none;gap:6px;white-space:nowrap;font:600 15px/20px Barlow,Arial,sans-serif;color:#B9E86B"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 15v5h-5M4 4l6 6M20 20l-6-6"></path></svg>{{ sizeLabel }}<span class="wd">{{ sizeUnit }}</span></button>
 </header>
+<sc-if value="{{ plain }}" hint-placeholder-val="{{ true }}"><div class="undo" role="group" aria-label="Mosse"><button type="button" class="key" onClick="{{ undo }}" aria-label="Annulla l’ultima mossa" aria-disabled="{{ undoOff }}" style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:8px;padding:0;border:1px solid rgba(255,255,255,.13);border-radius:13px;background:linear-gradient(180deg,#30343B,#23262C);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 2px 0 rgba(0,0,0,.55);color:#F4F2EC;cursor:pointer;text-decoration:none;width:44px;height:44px;border-radius:14px;opacity:{{ undoDim }}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"></path><path d="M4 9h10.500a5.500 5.500 0 0 1 0 11H11"></path></svg></button><button type="button" class="key" onClick="{{ redo }}" aria-label="Rifai la mossa annullata" aria-disabled="{{ redoOff }}" style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:8px;padding:0;border:1px solid rgba(255,255,255,.13);border-radius:13px;background:linear-gradient(180deg,#30343B,#23262C);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 2px 0 rgba(0,0,0,.55);color:#F4F2EC;cursor:pointer;text-decoration:none;width:44px;height:44px;border-radius:14px;opacity:{{ redoDim }}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 14 5-5-5-5"></path><path d="M20 9H9.500a5.500 5.500 0 0 0 0 11H13"></path></svg></button></div></sc-if>
 <section class="glass" style="position:absolute;left:0;right:0;bottom:0;box-sizing:border-box;padding:14px 16px 18px;border-radius:22px 22px 0 0;background:rgba(17,19,23,.74);border-top:1px solid rgba(255,255,255,.16);display:flex;flex-direction:column;height:var(--sh)">
 <sc-if value="{{ plain }}" hint-placeholder-val="{{ true }}"><div style="flex:none;display:flex;gap:10px">
 <div role="img" aria-label="{{ vAria }}" style="flex:1;min-width:0;display:flex;flex-direction:column;gap:5px">
@@ -558,6 +561,7 @@ noscript p{position:fixed;left:0;right:0;top:40%;margin:0;padding:0 24px;text-al
 <nav class="duo" aria-label="Che cosa vuoi fare sul banco" style="box-sizing:border-box;height:44px;padding:3px;border-radius:14px;border:1px solid rgba(255,255,255,.13);background:#17191D;box-shadow:inset 0 2px 3px rgba(0,0,0,.65)"><a href="#/banco" class="key" style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:8px;padding:0;border:1px solid rgba(255,255,255,.13);border-radius:13px;background:linear-gradient(180deg,#30343B,#23262C);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 2px 0 rgba(0,0,0,.55);color:#F4F2EC;cursor:pointer;text-decoration:none;border-radius:11px;border-color:transparent;min-width:0;padding:0 7px;font:600 var(--tf,17px)/20px 'Barlow Semi Condensed',Arial,sans-serif;background:transparent;box-shadow:none;color:#F4F2EC">Circuito</a><a href="#/banco/breadboard" aria-current="page" class="key" style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:8px;padding:0;border:1px solid rgba(255,255,255,.13);border-radius:13px;background:linear-gradient(180deg,#30343B,#23262C);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 2px 0 rgba(0,0,0,.55);color:#F4F2EC;cursor:pointer;text-decoration:none;border-radius:11px;border-color:transparent;min-width:0;padding:0 7px;font:600 var(--tf,17px)/20px 'Barlow Semi Condensed',Arial,sans-serif;color:#1A1300;background:linear-gradient(180deg,#FFD84A,#F7BB00);box-shadow:inset 0 1px 0 rgba(255,255,255,.6)">Breadboard</a><a href="#/banco/pcb" class="key" style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:8px;padding:0;border:1px solid rgba(255,255,255,.13);border-radius:13px;background:linear-gradient(180deg,#30343B,#23262C);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 2px 0 rgba(0,0,0,.55);color:#F4F2EC;cursor:pointer;text-decoration:none;border-radius:11px;border-color:transparent;min-width:0;padding:0 7px;font:600 var(--tf,17px)/20px 'Barlow Semi Condensed',Arial,sans-serif;background:transparent;box-shadow:none;color:#F4F2EC">PCB</a></nav>
 <button type="button" onClick="{{ grow }}" aria-label="{{ sizeAria }}" class="key" style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:8px;padding:0;border:1px solid rgba(255,255,255,.13);border-radius:13px;background:linear-gradient(180deg,#30343B,#23262C);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 2px 0 rgba(0,0,0,.55);color:#F4F2EC;cursor:pointer;text-decoration:none;height:44px;padding:0 11px;flex:none;gap:6px;white-space:nowrap;font:600 15px/20px Barlow,Arial,sans-serif;color:#B9E86B"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 15v5h-5M4 4l6 6M20 20l-6-6"></path></svg>{{ sizeLabel }}<span class="wd">{{ sizeUnit }}</span></button>
 </header>
+<div class="undo" role="group" aria-label="Mosse"><button type="button" class="key" onClick="{{ undo }}" aria-label="Annulla l’ultima mossa" aria-disabled="{{ undoOff }}" style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:8px;padding:0;border:1px solid rgba(255,255,255,.13);border-radius:13px;background:linear-gradient(180deg,#30343B,#23262C);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 2px 0 rgba(0,0,0,.55);color:#F4F2EC;cursor:pointer;text-decoration:none;width:44px;height:44px;border-radius:14px;opacity:{{ undoDim }}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"></path><path d="M4 9h10.500a5.500 5.500 0 0 1 0 11H11"></path></svg></button><button type="button" class="key" onClick="{{ redo }}" aria-label="Rifai la mossa annullata" aria-disabled="{{ redoOff }}" style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:8px;padding:0;border:1px solid rgba(255,255,255,.13);border-radius:13px;background:linear-gradient(180deg,#30343B,#23262C);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 2px 0 rgba(0,0,0,.55);color:#F4F2EC;cursor:pointer;text-decoration:none;width:44px;height:44px;border-radius:14px;opacity:{{ redoDim }}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 14 5-5-5-5"></path><path d="M20 9H9.500a5.500 5.500 0 0 0 0 11H13"></path></svg></button></div>
 <section class="glass" style="position:absolute;left:0;right:0;bottom:0;box-sizing:border-box;padding:14px 16px 18px;border-radius:22px 22px 0 0;background:rgba(17,19,23,.74);border-top:1px solid rgba(255,255,255,.16);display:flex;flex-direction:column;height:var(--sh)">
 <sc-if value="{{ plain }}" hint-placeholder-val="{{ true }}"><div style="flex:none;display:flex;gap:10px">
 <div role="img" aria-label="{{ vAria }}" style="flex:1;min-width:0;display:flex;flex-direction:column;gap:5px">
@@ -3288,6 +3292,46 @@ function fallSay(pk, n, falling) {                     // che cosa è successo n
   if (pk) return 'Picco di ' + num(pk.v, 1) + ' V e ' + Math.round(pk.i * 1000) + ' mA. La corrente frena il magnete: arriva ' + (late >= 1 ? Math.round(late) + ' millesimi di secondo dopo' : 'un soffio più tardi di') + ' una caduta libera.';
   return 'Un magnete in cima a un tubo avvolto da ' + n + ' spire di rame. Lascialo cadere: mentre attraversa le spire spinge la corrente nel circuito.';
 }
+// ---------------------------------------------------------------- Annulla e Rifai
+// La storia tiene le mosse che costruiscono (un pezzo messo, tolto, girato, un valore cambiato, lo svuota, la grandezza), non quelle che fanno funzionare il circuito:
+// accendere un interruttore, premere un pulsante, fare buio non sono mosse da annullare, e non si mettono in mezzo tra una mossa e l'altra.
+var OPS = { on: 1, pos: 1, dark: 1, hot: 1, sun: 1 };
+function signature(items, size) {
+  return size + '|' + Object.keys(items).sort().map(function (k) { return k + JSON.stringify(items[k], function (q, v) { return OPS[q] || (q === 'v' && this.t === 'POT') ? undefined : v; }); }).join(';');
+}
+function History(read, write) { this.read = read; this.write = write; this.undo = []; this.redo = []; this.cur = null; this.sig = null; this.hold = false; this.mute = false; }
+History.prototype.track = function () {                  // dopo ogni salvataggio: se quello che c'è sul banco è cambiato, la situazione di prima entra nella storia
+  var d = this.read(), s = signature(d.items, d.size);
+  if (this.cur !== null && s !== this.sig && !this.mute) {
+    if (this.hold) return;                               // un filo steso trascinando vale una mossa sola: si segna quando il dito si alza
+    this.undo.push(this.cur); if (this.undo.length > 50) this.undo.shift();
+    this.redo = [];
+  }
+  this.cur = JSON.stringify(d); this.sig = s;
+};
+History.prototype.step = function (fwd) {                // un passo indietro, o di nuovo avanti
+  var from = fwd ? this.redo : this.undo, to = fwd ? this.undo : this.redo;
+  if (!from.length) return false;
+  to.push(this.cur); this.mute = true;
+  try { this.write(JSON.parse(from.pop())); this.track(); } finally { this.mute = false; }
+  return true;
+};
+function keys(self) {                                    // sul computer: Ctrl o Cmd con Z annulla, con Maiusc o con Y rifà
+  if (self.__keys) return;
+  self.__keys = function (e) {
+    if (!self.__host || !self.__host.isConnected) { window.removeEventListener('keydown', self.__keys); self.__keys = null; return; }
+    var k = (e.key || '').toLowerCase();
+    if (!(e.ctrlKey || e.metaKey) || (k !== 'z' && k !== 'y') || /^(input|textarea|select)$/i.test((e.target && e.target.tagName) || '')) return;
+    e.preventDefault(); self.back(k === 'y' || e.shiftKey);
+  };
+  window.addEventListener('keydown', self.__keys);
+}
+function undoVals(v, self) {                             // i due tasti sopra il banco
+  var h = self.hist;
+  v.undo = function () { self.back(false); }; v.redo = function () { self.back(true); };
+  v.undoOff = String(!h.undo.length); v.redoOff = String(!h.redo.length); v.undoDim = h.undo.length ? 1 : 0.36; v.redoDim = h.redo.length ? 1 : 0.36;
+}
+
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -3311,9 +3355,19 @@ class Component extends DCLogic {
     this.live = false; this.note = null;
     this.state = { tool: null, sel: null, rev: 0, tick: 0, look: null };
     LOV.__banco = this;                                  // per le prove
+    var me = this; this.hist = new History(function () { return { items: me.B.items, size: me.size }; }, function (d) { me.putBack(d); });
     this.solve();
   }
-  save() { try { localStorage.setItem(SAVE, JSON.stringify({ items: this.B.items, n: this.n, size: this.size, fine: 1 })); } catch (e) {} }
+  save() { try { localStorage.setItem(SAVE, JSON.stringify({ items: this.B.items, n: this.n, size: this.size, fine: 1 })); } catch (e) {} if (this.hist) this.hist.track(); }
+  putBack(d) {                                           // rimette il banco com'era in un momento della storia
+    var B = this.B, k;
+    for (k in B.items) delete B.items[k];
+    for (k in d.items) B.items[k] = d.items[k];
+    this.size = d.size; setSize(d.size); this.old = null; this.note = null;
+    this.change(function () {});
+    this.setState({ sel: null, look: null, rev: this.state.rev + 1 });
+  }
+  back(fwd) { audio(true); if (!this.hist.step(fwd)) { this.note = fwd ? 'Non c’è niente da rifare.' : 'Non c’è niente da annullare.'; this.setState({ tick: this.state.tick + 1 }); } }
   solve() {                                              // il circuito è cambiato: si riparte da qui e il tempo riprende a scorrere
     var B = this.B, i, k;
     B.warn = {};
@@ -3405,6 +3459,7 @@ class Component extends DCLogic {
   drag(g, pt) {
     var h = hole(pt, 0.4), B = this.B, self = this, guard = 0, laid = false, nx, k;
     if (!h) return;
+    this.hist.hold = true;                                 // tutta la stesa vale una mossa: la storia la segna quando il dito si alza
     while ((h[0] !== g.at[0] || h[1] !== g.at[1]) && guard++ < 40) {                                    // un passo alla volta verso il foro sotto il dito, anche in diagonale
       nx = [g.at[0] + Math.sign(h[0] - g.at[0]), g.at[1] + Math.sign(h[1] - g.at[1])]; k = between(g.at, nx);
       if (!k || !Bench.keyOK(k) || !fits(k, this.size)) break;
@@ -3418,6 +3473,7 @@ class Component extends DCLogic {
   tap(tag, pt, ray) {
     var st = this.state, B = this.B, self = this;
     audio(true);                                         // il primo tocco dà il permesso di suonare
+    this.hist.hold = false;
     if (st.look) return;
     var k = (tag && B.items[tag] ? tag : null) || (st.tool ? null : this.tubeAt(ray)) || pick(B.items, pt, st.tool && st.tool !== 'X' ? 0.45 : 0.75);      // quello che c'è sotto il dito (a mani vuote o con la gomma basta arrivarci vicino); con un attrezzo in mano il tubo trasparente non copre i lati che gli stanno dietro
     if (k && B.items[k].t === 'X2') k = B.items[k].of;     // la seconda metà di un pezzo a tre piedini
@@ -3708,7 +3764,7 @@ class Component extends DCLogic {
     v.titleColor = v.warn ? '#FF9B85' : '#F4F2EC';
     v.acts = acts;
     v.look = function () { self.setState({ look: sel, tool: null }); };
-    v.looking = !!look; v.plain = !look;
+    v.looking = !!look; v.plain = !look; undoVals(v, this);
     v.tools = TOOLS.map(function (t) {                     // tutti i pezzi stanno nel pannello che scorre: un tocco prende l'attrezzo, un altro lo posa
       var on = st.tool === t.t;
       return { pressed: String(on), pick: function () { self.note = null; self.setState({ tool: on ? null : t.t, sel: null }); },
@@ -3719,7 +3775,7 @@ class Component extends DCLogic {
   }
   afterDraw(host) {
     var self = this, st = this.state, key = st.rev + '|' + (this.__sel || '') + '|' + this.size;
-    this.__host = host;
+    this.__host = host; keys(this);
     var bay = host.querySelector('.bay');
     if (bay && !bay.__lov) {                               // il pannello dei pezzi ricorda dov'era arrivato, anche dopo essere stato nascosto dalla scheda di un pezzo
       bay.__lov = true; bay.scrollLeft = this.bayX; bay.scrollTop = this.bayY;
@@ -3728,7 +3784,7 @@ class Component extends DCLogic {
     }
     if (!window.LOV3D) { no3d(host); return; }
     if (this.__drawn !== key || !this.__ok) {
-      this.__ok = LOV3D.show(host.querySelector('.stage3d'), drawing(this.B, this.__look ? null : this.__sel), null, { top: 84, bottom: 30, planeZ: 0, onTap: function (tag, pt, ray) { self.tap(tag, pt, ray); }, onGrab: function (tag, pt) { return self.grab(pt); }, onDrag: function (g, pt) { self.drag(g, pt); }, onDrop: function () {} });
+      this.__ok = LOV3D.show(host.querySelector('.stage3d'), drawing(this.B, this.__look ? null : this.__sel), null, { top: 84, bottom: 30, planeZ: 0, onTap: function (tag, pt, ray) { self.tap(tag, pt, ray); }, onGrab: function (tag, pt) { return self.grab(pt); }, onDrag: function (g, pt) { self.drag(g, pt); }, onDrop: function () { self.hist.hold = false; self.hist.track(); self.setState({ tick: self.state.tick + 1 }); } });
       this.__drawn = key;
       if (!this.__ok) { no3d(host); return; }
     }
@@ -3737,7 +3793,7 @@ class Component extends DCLogic {
   }
 }
 LOV.logic['banco'] = Component;
-LOV.banco = { SAVE: SAVE, TOOLS: TOOLS, NAME: NAME, VALS: VALS, LCOL: LCOL, SUNS: SUNS, LHEX: LHEX, BAND: BAND, num: num, fmt: fmt, make: make, lights: lights, sounding: sounding, lcd: lcd, audio: audio, beep: beep, turns: turns, fallIn: fallIn, fallSay: fallSay, STILL: STILL, ON: ON, OFF: OFF, SHON: SHON, SHOFF: SHOFF };      // la sezione PCB lavora con gli stessi pezzi
+LOV.banco = { SAVE: SAVE, TOOLS: TOOLS, NAME: NAME, VALS: VALS, LCOL: LCOL, SUNS: SUNS, LHEX: LHEX, BAND: BAND, num: num, fmt: fmt, make: make, lights: lights, sounding: sounding, History: History, undoVals: undoVals, keys: keys, lcd: lcd, audio: audio, beep: beep, turns: turns, fallIn: fallIn, fallSay: fallSay, STILL: STILL, ON: ON, OFF: OFF, SHON: SHON, SHOFF: SHOFF };      // la sezione PCB lavora con gli stessi pezzi
 })();
 /* LearnOnVolt: la breadboard. Una basetta coi fori a passo 2,54 mm (qui 5 unità: mezzo millimetro l'una, come i pezzi).
    Sotto la plastica, una lamella unisce i cinque fori di ogni mezza colonna; i binari in alto e in basso sono lamelle lunghe quanto la basetta.
@@ -3881,7 +3937,7 @@ function drawing(S) {
     add({ t: 'g', hole: 'F' + k, kids: [{ t: 'flow', pts: path }] });
     add({ t: 'g', hole: 'G' + k, kids: [{ t: 'flow', pts: path.slice().reverse() }] });
   }
-  return { ops: ops, lo: [-1, -9, -TH], hi: [W + 1, D, 13], center: [W / 2, D / 2 - 3, 0], ink: '#B9E86B', edge: '#081F19', anchors: {}, az: 90, pol: 30 };
+  return { ops: ops, lo: [-1, -3, -TH], hi: [W + 1, D, 7], center: [W / 2, D / 2 - 3, 0], ink: '#B9E86B', edge: '#081F19', anchors: {}, az: 90, pol: 30 };
 }
 
 class Component extends DCLogic {
@@ -3897,10 +3953,19 @@ class Component extends DCLogic {
     this.press = {}; this.live = false; this.note = null; this.old = null; this.map = {};
     this.state = { tool: null, sel: null, probe: null, pend: null, hover: null, xray: false, rev: 0, tick: 0, guide: this.seen ? null : 'ask' };
     LOV.__bread = this;                                    // per le prove
+    this.hist = new BL.History(function () { return { items: self.B.items, size: self.size }; }, function (q) { self.putBack(q); });
     this.solve();
   }
   fitsIn(sz) { var k, ok = true, n = COLS[sz], items = this.B.items; for (k in items) legs(items[k]).forEach(function (h) { if (h[1] >= n || (rail(h[0]) && h[1] % 6 === 5)) ok = false; }); return ok; }
-  save() { try { localStorage.setItem(SAVE, JSON.stringify({ items: this.B.items, n: this.n, size: this.size, seen: this.seen ? 1 : 0 })); } catch (e) {} }
+  save() { try { localStorage.setItem(SAVE, JSON.stringify({ items: this.B.items, n: this.n, size: this.size, seen: this.seen ? 1 : 0 })); } catch (e) {} if (this.hist) this.hist.track(); }
+  putBack(d) {                                             // rimette la basetta com'era in un momento della storia
+    var items = this.B.items, k;
+    for (k in items) { delete items[k]; delete this.press[k]; }
+    for (k in d.items) { items[k] = d.items[k]; if (items[k].t === 'PB') items[k].on = false; }
+    this.size = d.size; setSize(d.size); this.old = null;
+    this.changed({ sel: null, probe: null });
+  }
+  back(fwd) { BL.audio(true); if (!this.hist.step(fwd)) this.say(fwd ? 'Non c’è niente da rifare.' : 'Non c’è niente da annullare.'); }
   occ() { var o = { '0,0': 'bat', '1,0': 'bat' }, k, items = this.B.items; for (k in items) legs(items[k]).forEach(function (h) { o[key(h)] = k; }); return o; }
   build() {                                                // le lamelle diventano nodi, i pezzi elementi tra i nodi
     var B = this.B, map = {}, n = 0, els = [], k, it, L;
@@ -4169,6 +4234,7 @@ class Component extends DCLogic {
       if (n) act('Svuota', function () { self.old = JSON.parse(JSON.stringify(items)); Object.keys(items).forEach(function (q) { self.drop(q); }); self.changed({ sel: null, probe: null }); }, { right: true, aria: 'Togli tutti i pezzi dalla basetta' });
       else if (this.old) act('Rimetti', function () { var o = self.old, q; self.old = null; for (q in o) if (sound(o[q]) && self.fitsIn(self.size)) items[q] = o[q]; self.changed({}); }, { right: true, aria: 'Rimetti i pezzi com’erano prima di svuotare' });
     }
+    BL.undoVals(v, this);
     v.plain = !guide && st.guide !== 'ask';            // durante la guida gli strumenti lasciano il posto alle spiegazioni
     v.titleColor = v.warn ? '#FF9B85' : '#F4F2EC';
     v.acts = acts;
@@ -4182,7 +4248,7 @@ class Component extends DCLogic {
   }
   afterDraw(host) {
     var self = this, st = this.state, k = st.rev + '|' + (this.__sel || '') + '|' + this.size + '|' + (this.xr ? 1 : 0);
-    this.__host = host;
+    this.__host = host; BL.keys(this);
     if (!window.LOV3D) { no3d(host); return; }
     if (this.__drawn !== k || !this.__ok) {
       this.__ok = LOV3D.show(host.querySelector('.stage3d'), drawing({ B: this.B, sel: this.__sel, xray: this.xr }), null, { top: 84, bottom: 30, planeZ: 0, polMin: 4,

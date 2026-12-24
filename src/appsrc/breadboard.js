@@ -140,7 +140,7 @@ function drawing(S) {
     add({ t: 'g', hole: 'F' + k, kids: [{ t: 'flow', pts: path }] });
     add({ t: 'g', hole: 'G' + k, kids: [{ t: 'flow', pts: path.slice().reverse() }] });
   }
-  return { ops: ops, lo: [-1, -9, -TH], hi: [W + 1, D, 13], center: [W / 2, D / 2 - 3, 0], ink: '#B9E86B', edge: '#081F19', anchors: {}, az: 90, pol: 30 };
+  return { ops: ops, lo: [-1, -3, -TH], hi: [W + 1, D, 7], center: [W / 2, D / 2 - 3, 0], ink: '#B9E86B', edge: '#081F19', anchors: {}, az: 90, pol: 30 };
 }
 
 class Component extends DCLogic {
@@ -156,10 +156,19 @@ class Component extends DCLogic {
     this.press = {}; this.live = false; this.note = null; this.old = null; this.map = {};
     this.state = { tool: null, sel: null, probe: null, pend: null, hover: null, xray: false, rev: 0, tick: 0, guide: this.seen ? null : 'ask' };
     LOV.__bread = this;                                    // per le prove
+    this.hist = new BL.History(function () { return { items: self.B.items, size: self.size }; }, function (q) { self.putBack(q); });
     this.solve();
   }
   fitsIn(sz) { var k, ok = true, n = COLS[sz], items = this.B.items; for (k in items) legs(items[k]).forEach(function (h) { if (h[1] >= n || (rail(h[0]) && h[1] % 6 === 5)) ok = false; }); return ok; }
-  save() { try { localStorage.setItem(SAVE, JSON.stringify({ items: this.B.items, n: this.n, size: this.size, seen: this.seen ? 1 : 0 })); } catch (e) {} }
+  save() { try { localStorage.setItem(SAVE, JSON.stringify({ items: this.B.items, n: this.n, size: this.size, seen: this.seen ? 1 : 0 })); } catch (e) {} if (this.hist) this.hist.track(); }
+  putBack(d) {                                             // rimette la basetta com'era in un momento della storia
+    var items = this.B.items, k;
+    for (k in items) { delete items[k]; delete this.press[k]; }
+    for (k in d.items) { items[k] = d.items[k]; if (items[k].t === 'PB') items[k].on = false; }
+    this.size = d.size; setSize(d.size); this.old = null;
+    this.changed({ sel: null, probe: null });
+  }
+  back(fwd) { BL.audio(true); if (!this.hist.step(fwd)) this.say(fwd ? 'Non c’è niente da rifare.' : 'Non c’è niente da annullare.'); }
   occ() { var o = { '0,0': 'bat', '1,0': 'bat' }, k, items = this.B.items; for (k in items) legs(items[k]).forEach(function (h) { o[key(h)] = k; }); return o; }
   build() {                                                // le lamelle diventano nodi, i pezzi elementi tra i nodi
     var B = this.B, map = {}, n = 0, els = [], k, it, L;
@@ -428,6 +437,7 @@ class Component extends DCLogic {
       if (n) act('Svuota', function () { self.old = JSON.parse(JSON.stringify(items)); Object.keys(items).forEach(function (q) { self.drop(q); }); self.changed({ sel: null, probe: null }); }, { right: true, aria: 'Togli tutti i pezzi dalla basetta' });
       else if (this.old) act('Rimetti', function () { var o = self.old, q; self.old = null; for (q in o) if (sound(o[q]) && self.fitsIn(self.size)) items[q] = o[q]; self.changed({}); }, { right: true, aria: 'Rimetti i pezzi com’erano prima di svuotare' });
     }
+    BL.undoVals(v, this);
     v.plain = !guide && st.guide !== 'ask';            // durante la guida gli strumenti lasciano il posto alle spiegazioni
     v.titleColor = v.warn ? '#FF9B85' : '#F4F2EC';
     v.acts = acts;
@@ -441,7 +451,7 @@ class Component extends DCLogic {
   }
   afterDraw(host) {
     var self = this, st = this.state, k = st.rev + '|' + (this.__sel || '') + '|' + this.size + '|' + (this.xr ? 1 : 0);
-    this.__host = host;
+    this.__host = host; BL.keys(this);
     if (!window.LOV3D) { no3d(host); return; }
     if (this.__drawn !== k || !this.__ok) {
       this.__ok = LOV3D.show(host.querySelector('.stage3d'), drawing({ B: this.B, sel: this.__sel, xray: this.xr }), null, { top: 84, bottom: 30, planeZ: 0, polMin: 4,

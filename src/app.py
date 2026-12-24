@@ -29,7 +29,7 @@ ACT_DESC = {('circuiti', 'interruttore'): 'Apre o chiude l’anello del circuito
             ('elettricista', 'interruttore'): 'Interrompe la fase prima della lampada: a luce spenta al portalampada non arriva tensione.',
             ('elettricista', 'guasto'): 'Il filo che sale alla lampada non è stretto nel suo morsetto: la tensione arriva in scatola e lì si ferma.',
             ('pcb', 'morsetto'): 'Porta sulla scheda i 5 volt dell’alimentazione: da qui partono le piste.'}
-VERSION = '0.12'
+VERSION = '0.13'
 # pezzi in più che hanno una scheda: fili, scatole e parti minori delle scene
 EXTRA = {
  'circuiti': [dict(id='fili', frm=2, quiet=5, max=5, side='b', name='Fili', full='Fili di collegamento', desc='Portano la corrente da un pezzo all’altro: rosso per il lato del +, nero per il ritorno al −.', chips=['rame', 'guaina isolante'])],
@@ -657,6 +657,12 @@ def bench_head(cur, right, ink):                         # le tre facce del banc
 
 GROW = (f'<button type="button" onClick="{{{{ grow }}}}" aria-label="{{{{ sizeAria }}}}" class="key" style="{KEY};height:44px;padding:0 11px;flex:none;gap:6px;white-space:nowrap;font:600 15px/20px {FB};color:@@INK@@">'
         '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 15v5h-5M4 4l6 6M20 20l-6-6"></path></svg>{{ sizeLabel }}<span class="wd">{{ sizeUnit }}</span></button>')
+ICON_UNDO = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"></path><path d="M4 9h10.500a5.500 5.500 0 0 1 0 11H11"></path></svg>'
+ICON_REDO = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 14 5-5-5-5"></path><path d="M20 9H9.500a5.500 5.500 0 0 0 0 11H13"></path></svg>'
+# i due tasti sopra il banco: un passo indietro, e di nuovo avanti
+UNDO = (f'<div class="undo" role="group" aria-label="Mosse">'
+        f'<button type="button" class="key" onClick="{{{{ undo }}}}" aria-label="Annulla l’ultima mossa" aria-disabled="{{{{ undoOff }}}}" style="{KEY};width:44px;height:44px;border-radius:14px;opacity:{{{{ undoDim }}}}">{ICON_UNDO}</button>'
+        f'<button type="button" class="key" onClick="{{{{ redo }}}}" aria-label="Rifai la mossa annullata" aria-disabled="{{{{ redoOff }}}}" style="{KEY};width:44px;height:44px;border-radius:14px;opacity:{{{{ redoDim }}}}">{ICON_REDO}</button></div>')
 ACTS = (f'<sc-for list="{{{{ acts }}}}" as="a" hint-placeholder-count="2"><button type="button" onClick="{{{{ a.pick }}}}" aria-label="{{{{ a.aria }}}}" class="key" '
         f'style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;height:48px;padding:{{{{ a.pad }}}};flex:{{{{ a.flex }}}};min-width:0;margin-left:{{{{ a.ml }}}};'
         f'border:1px solid {{{{ a.bd }}}};border-radius:13px;background:{{{{ a.bg }}}};box-shadow:{{{{ a.sh }}}};color:{{{{ a.fg }}}};cursor:pointer;white-space:nowrap;font:{{{{ a.font }}}} {FH}">{{{{ a.label }}}}</button></sc-for>')
@@ -676,6 +682,7 @@ def banco_libero():
 <div aria-hidden="true" style="position:absolute;left:0;right:0;top:0;bottom:calc(var(--sh) - 24px);pointer-events:none;background:radial-gradient(80% 64% at 50% 50%,rgba(0,0,0,0) 56%,{w['edge']} 100%)"></div>
 <div aria-hidden="true" style="position:absolute;left:0;right:0;top:0;height:132px;pointer-events:none;background:linear-gradient(180deg,{w['edge']} 0%,{w['edge']} 60%,{B.rgba0(w['edge'])} 100%)"></div>
 {bench_head(0, GROW.replace('@@INK@@', w['ink']), w['ink'])}
+<sc-if value="{{{{ plain }}}}" hint-placeholder-val="{{{{ true }}}}">{UNDO}</sc-if>
 <section class="glass" style="{B.SHEET};height:var(--sh)">
 <sc-if value="{{{{ plain }}}}" hint-placeholder-val="{{{{ true }}}}">{B.METERS}</sc-if>
 <div aria-live="polite" class="say" style="flex:1;min-height:0;display:flex;flex-direction:column;padding-top:14px">
@@ -794,6 +801,7 @@ def breadboard():
 <div aria-hidden="true" style="position:absolute;left:0;right:0;top:0;bottom:calc(var(--sh) - 24px);pointer-events:none;background:radial-gradient(80% 64% at 50% 50%,rgba(0,0,0,0) 56%,{w['edge']} 100%)"></div>
 <div aria-hidden="true" style="position:absolute;left:0;right:0;top:0;height:132px;pointer-events:none;background:linear-gradient(180deg,{w['edge']} 0%,{w['edge']} 60%,{B.rgba0(w['edge'])} 100%)"></div>
 {bench_head(1, GROW.replace('@@INK@@', w['ink']), w['ink'])}
+{UNDO}
 <section class="glass" style="{B.SHEET};height:var(--sh)">
 <sc-if value="{{{{ plain }}}}" hint-placeholder-val="{{{{ true }}}}">{B.METERS}</sc-if>
 <div aria-live="polite" class="say" style="flex:1;min-height:0;display:flex;flex-direction:column;padding-top:14px">
@@ -1021,6 +1029,8 @@ a:focus-visible,button:focus-visible{outline:3px solid #FFC918;outline-offset:2p
 .stage3d:active{cursor:grabbing}
 body[data-mode=wide] #strip{display:none}
 .bench{--sh:394px}
+.undo{position:absolute;left:16px;top:66px;display:flex;gap:8px}
+#app[data-mode=wide] .undo{top:72px}
 #app[data-rows="3"] .bench{--sh:447px}
 .pal{flex:none;display:flex;gap:6px;margin-top:10px}
 .pal .fix{flex:none;display:grid;grid-template-rows:48px 48px;gap:5px;width:56px}

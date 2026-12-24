@@ -485,6 +485,46 @@ function fallSay(pk, n, falling) {                     // che cosa è successo n
   if (pk) return 'Picco di ' + num(pk.v, 1) + ' V e ' + Math.round(pk.i * 1000) + ' mA. La corrente frena il magnete: arriva ' + (late >= 1 ? Math.round(late) + ' millesimi di secondo dopo' : 'un soffio più tardi di') + ' una caduta libera.';
   return 'Un magnete in cima a un tubo avvolto da ' + n + ' spire di rame. Lascialo cadere: mentre attraversa le spire spinge la corrente nel circuito.';
 }
+// ---------------------------------------------------------------- Annulla e Rifai
+// La storia tiene le mosse che costruiscono (un pezzo messo, tolto, girato, un valore cambiato, lo svuota, la grandezza), non quelle che fanno funzionare il circuito:
+// accendere un interruttore, premere un pulsante, fare buio non sono mosse da annullare, e non si mettono in mezzo tra una mossa e l'altra.
+var OPS = { on: 1, pos: 1, dark: 1, hot: 1, sun: 1 };
+function signature(items, size) {
+  return size + '|' + Object.keys(items).sort().map(function (k) { return k + JSON.stringify(items[k], function (q, v) { return OPS[q] || (q === 'v' && this.t === 'POT') ? undefined : v; }); }).join(';');
+}
+function History(read, write) { this.read = read; this.write = write; this.undo = []; this.redo = []; this.cur = null; this.sig = null; this.hold = false; this.mute = false; }
+History.prototype.track = function () {                  // dopo ogni salvataggio: se quello che c'è sul banco è cambiato, la situazione di prima entra nella storia
+  var d = this.read(), s = signature(d.items, d.size);
+  if (this.cur !== null && s !== this.sig && !this.mute) {
+    if (this.hold) return;                               // un filo steso trascinando vale una mossa sola: si segna quando il dito si alza
+    this.undo.push(this.cur); if (this.undo.length > 50) this.undo.shift();
+    this.redo = [];
+  }
+  this.cur = JSON.stringify(d); this.sig = s;
+};
+History.prototype.step = function (fwd) {                // un passo indietro, o di nuovo avanti
+  var from = fwd ? this.redo : this.undo, to = fwd ? this.undo : this.redo;
+  if (!from.length) return false;
+  to.push(this.cur); this.mute = true;
+  try { this.write(JSON.parse(from.pop())); this.track(); } finally { this.mute = false; }
+  return true;
+};
+function keys(self) {                                    // sul computer: Ctrl o Cmd con Z annulla, con Maiusc o con Y rifà
+  if (self.__keys) return;
+  self.__keys = function (e) {
+    if (!self.__host || !self.__host.isConnected) { window.removeEventListener('keydown', self.__keys); self.__keys = null; return; }
+    var k = (e.key || '').toLowerCase();
+    if (!(e.ctrlKey || e.metaKey) || (k !== 'z' && k !== 'y') || /^(input|textarea|select)$/i.test((e.target && e.target.tagName) || '')) return;
+    e.preventDefault(); self.back(k === 'y' || e.shiftKey);
+  };
+  window.addEventListener('keydown', self.__keys);
+}
+function undoVals(v, self) {                             // i due tasti sopra il banco
+  var h = self.hist;
+  v.undo = function () { self.back(false); }; v.redo = function () { self.back(true); };
+  v.undoOff = String(!h.undo.length); v.redoOff = String(!h.redo.length); v.undoDim = h.undo.length ? 1 : 0.36; v.redoDim = h.redo.length ? 1 : 0.36;
+}
+
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -508,9 +548,19 @@ class Component extends DCLogic {
     this.live = false; this.note = null;
     this.state = { tool: null, sel: null, rev: 0, tick: 0, look: null };
     LOV.__banco = this;                                  // per le prove
+    var me = this; this.hist = new History(function () { return { items: me.B.items, size: me.size }; }, function (d) { me.putBack(d); });
     this.solve();
   }
-  save() { try { localStorage.setItem(SAVE, JSON.stringify({ items: this.B.items, n: this.n, size: this.size, fine: 1 })); } catch (e) {} }
+  save() { try { localStorage.setItem(SAVE, JSON.stringify({ items: this.B.items, n: this.n, size: this.size, fine: 1 })); } catch (e) {} if (this.hist) this.hist.track(); }
+  putBack(d) {                                           // rimette il banco com'era in un momento della storia
+    var B = this.B, k;
+    for (k in B.items) delete B.items[k];
+    for (k in d.items) B.items[k] = d.items[k];
+    this.size = d.size; setSize(d.size); this.old = null; this.note = null;
+    this.change(function () {});
+    this.setState({ sel: null, look: null, rev: this.state.rev + 1 });
+  }
+  back(fwd) { audio(true); if (!this.hist.step(fwd)) { this.note = fwd ? 'Non c’è niente da rifare.' : 'Non c’è niente da annullare.'; this.setState({ tick: this.state.tick + 1 }); } }
   solve() {                                              // il circuito è cambiato: si riparte da qui e il tempo riprende a scorrere
     var B = this.B, i, k;
     B.warn = {};
@@ -602,6 +652,7 @@ class Component extends DCLogic {
   drag(g, pt) {
     var h = hole(pt, 0.4), B = this.B, self = this, guard = 0, laid = false, nx, k;
     if (!h) return;
+    this.hist.hold = true;                                 // tutta la stesa vale una mossa: la storia la segna quando il dito si alza
     while ((h[0] !== g.at[0] || h[1] !== g.at[1]) && guard++ < 40) {                                    // un passo alla volta verso il foro sotto il dito, anche in diagonale
       nx = [g.at[0] + Math.sign(h[0] - g.at[0]), g.at[1] + Math.sign(h[1] - g.at[1])]; k = between(g.at, nx);
       if (!k || !Bench.keyOK(k) || !fits(k, this.size)) break;
@@ -615,6 +666,7 @@ class Component extends DCLogic {
   tap(tag, pt, ray) {
     var st = this.state, B = this.B, self = this;
     audio(true);                                         // il primo tocco dà il permesso di suonare
+    this.hist.hold = false;
     if (st.look) return;
     var k = (tag && B.items[tag] ? tag : null) || (st.tool ? null : this.tubeAt(ray)) || pick(B.items, pt, st.tool && st.tool !== 'X' ? 0.45 : 0.75);      // quello che c'è sotto il dito (a mani vuote o con la gomma basta arrivarci vicino); con un attrezzo in mano il tubo trasparente non copre i lati che gli stanno dietro
     if (k && B.items[k].t === 'X2') k = B.items[k].of;     // la seconda metà di un pezzo a tre piedini
@@ -905,7 +957,7 @@ class Component extends DCLogic {
     v.titleColor = v.warn ? '#FF9B85' : '#F4F2EC';
     v.acts = acts;
     v.look = function () { self.setState({ look: sel, tool: null }); };
-    v.looking = !!look; v.plain = !look;
+    v.looking = !!look; v.plain = !look; undoVals(v, this);
     v.tools = TOOLS.map(function (t) {                     // tutti i pezzi stanno nel pannello che scorre: un tocco prende l'attrezzo, un altro lo posa
       var on = st.tool === t.t;
       return { pressed: String(on), pick: function () { self.note = null; self.setState({ tool: on ? null : t.t, sel: null }); },
@@ -916,7 +968,7 @@ class Component extends DCLogic {
   }
   afterDraw(host) {
     var self = this, st = this.state, key = st.rev + '|' + (this.__sel || '') + '|' + this.size;
-    this.__host = host;
+    this.__host = host; keys(this);
     var bay = host.querySelector('.bay');
     if (bay && !bay.__lov) {                               // il pannello dei pezzi ricorda dov'era arrivato, anche dopo essere stato nascosto dalla scheda di un pezzo
       bay.__lov = true; bay.scrollLeft = this.bayX; bay.scrollTop = this.bayY;
@@ -925,7 +977,7 @@ class Component extends DCLogic {
     }
     if (!window.LOV3D) { no3d(host); return; }
     if (this.__drawn !== key || !this.__ok) {
-      this.__ok = LOV3D.show(host.querySelector('.stage3d'), drawing(this.B, this.__look ? null : this.__sel), null, { top: 84, bottom: 30, planeZ: 0, onTap: function (tag, pt, ray) { self.tap(tag, pt, ray); }, onGrab: function (tag, pt) { return self.grab(pt); }, onDrag: function (g, pt) { self.drag(g, pt); }, onDrop: function () {} });
+      this.__ok = LOV3D.show(host.querySelector('.stage3d'), drawing(this.B, this.__look ? null : this.__sel), null, { top: 84, bottom: 30, planeZ: 0, onTap: function (tag, pt, ray) { self.tap(tag, pt, ray); }, onGrab: function (tag, pt) { return self.grab(pt); }, onDrag: function (g, pt) { self.drag(g, pt); }, onDrop: function () { self.hist.hold = false; self.hist.track(); self.setState({ tick: self.state.tick + 1 }); } });
       this.__drawn = key;
       if (!this.__ok) { no3d(host); return; }
     }
@@ -934,5 +986,5 @@ class Component extends DCLogic {
   }
 }
 LOV.logic['banco'] = Component;
-LOV.banco = { SAVE: SAVE, TOOLS: TOOLS, NAME: NAME, VALS: VALS, LCOL: LCOL, SUNS: SUNS, LHEX: LHEX, BAND: BAND, num: num, fmt: fmt, make: make, lights: lights, sounding: sounding, lcd: lcd, audio: audio, beep: beep, turns: turns, fallIn: fallIn, fallSay: fallSay, STILL: STILL, ON: ON, OFF: OFF, SHON: SHON, SHOFF: SHOFF };      // la sezione PCB lavora con gli stessi pezzi
+LOV.banco = { SAVE: SAVE, TOOLS: TOOLS, NAME: NAME, VALS: VALS, LCOL: LCOL, SUNS: SUNS, LHEX: LHEX, BAND: BAND, num: num, fmt: fmt, make: make, lights: lights, sounding: sounding, History: History, undoVals: undoVals, keys: keys, lcd: lcd, audio: audio, beep: beep, turns: turns, fallIn: fallIn, fallSay: fallSay, STILL: STILL, ON: ON, OFF: OFF, SHON: SHON, SHOFF: SHOFF };      // la sezione PCB lavora con gli stessi pezzi
 })();

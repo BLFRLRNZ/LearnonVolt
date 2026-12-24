@@ -10,7 +10,14 @@ Un'app per imparare l'elettricità facendo. Ci sono tre laboratori, ognuno parte
 
 L'alone arancione dice dove c'è tensione, i trattini che scorrono dicono dove passa corrente, e i due display in basso le misurano.
 
-## Cosa c'è nella versione 0.12
+## Cosa c'è nella versione 0.13
+
+- **Annulla e Rifai sui due banchi**: due tasti sotto la freccia per tornare alla home, su Circuito e Breadboard. Ogni tocco torna indietro di una mossa (un pezzo messo, tolto o girato, un valore cambiato, lo Svuota, la grandezza del banco) e Rifai la rimette. La storia tiene le ultime 50 mosse.
+- **Solo le mosse che costruiscono**: accendere un interruttore, premere un pulsante o fare buio non entrano nella storia, così non si mettono in mezzo. Un filo steso trascinando il dito vale una mossa sola.
+- **Sul computer** vanno anche Ctrl+Z (o Cmd+Z) e Ctrl+Maiusc+Z.
+- **Breadboard più grande sul telefono**: l'inquadratura segue la basetta e i fori vengono un po' più larghi.
+
+Dalla versione 0.12:
 
 - **La breadboard**: il banco ha una terza faccia, tra Circuito e PCB. È una basetta vera: i binari del + e del −, le colonne da cinque fori, il solco al centro. La pila da 9 V è già attaccata ai binari in alto.
 - **Si impara a usarla in sette passi**: le colonne, i binari, il solco, poi un circuito costruito un pezzo alla volta fino al LED acceso. Ogni passo aspetta che tu lo faccia, e se sbagli dice che cosa non va.
